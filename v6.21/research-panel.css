@@ -973,7 +973,10 @@
 }
 .rp.notes-open .rp-notes-head {
   height: 18.626px;
-  margin: 0 16px;
+  /* 688:34314 puts the row at x 22, 356 wide — 17 in from the card's left
+     edge and 14 from its right. Not symmetric, and squaring it up moved both
+     ends off the frame to fix a difference nobody can see. */
+  margin: 0 13.5px 0 17.5px;
   padding: 0;
   border-radius: 0;
   background: none;
@@ -1023,6 +1026,23 @@
 .rp-note-tool:hover { background: #4a4a4a; color: #fff; }
 .rp-note-tool:active { transform: scale(0.96); }
 .rp-note-tool:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+
+/* Neither frame draws a transcript toggle — Take Quote is the only thing on
+   the right of the bar. The control stays, because the transcript is real
+   and has to be reachable, but it stops competing with the button beside it:
+   no pill, no border, just the three bars, and the ground only arrives under
+   the cursor. */
+.rp-note-tool--icon {
+  width: 18.626px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+}
+.rp-note-tool--icon:hover { background: rgb(255 255 255 / 8%); }
+.rp-note-tool--icon[aria-pressed="true"] {
+  border-color: rgb(255 255 255 / 10%);
+  background: #3a3a3a;
+}
 /* Chevron and cross are the same two bars at the same angles — all that
    changes is whether they sit apart or on top of each other. */
 .rp-chev {
@@ -1036,14 +1056,17 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 8px;
+  /* assets/icon-chevron-14.svg is M3.5 5.25 L7 8.75 L10.5 5.25 in a 14 box:
+     two 3.5 x 3.5 arms, so each bar is 4.95 long, not 8. The wider pair read
+     as a caret laid flat next to the frame's. */
+  width: 4.95px;
   height: 1.2px;
   border-radius: 1px;
   background: #fff;
   transition: translate var(--rp-spring-ms) var(--rp-spring);
 }
-.rp-chev i:nth-child(1) { rotate: -45deg; translate: calc(-50% - 1.9px) -50%; }
-.rp-chev i:nth-child(2) { rotate:  45deg; translate: calc(-50% + 1.9px) -50%; }
+.rp-chev i:nth-child(1) { rotate: -45deg; translate: calc(-50% - 1.75px) -50%; }
+.rp-chev i:nth-child(2) { rotate:  45deg; translate: calc(-50% + 1.75px) -50%; }
 .rp.notes-open .rp-chev i:nth-child(1),
 .rp.notes-open .rp-chev i:nth-child(2) { translate: -50% -50%; }
 
@@ -1059,7 +1082,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
-  border-radius: 8px;
   background: none;
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
@@ -1099,11 +1121,13 @@
   line-height: 1.5;
   outline: none;
 }
-/* No ring: the caret is the indicator here, and a blue box around a whole
-   document reads as an error state. The surface lifts a little instead —
-   3% of white on the shell, the same step #333 was on #303030. */
+/* No ring, and nothing lifts either. v6.2's pad was its own #303030 card, so
+   a step to #333 on focus read as that card lighting up. This pad has no
+   surface of its own — it is the shell — so the same step draws a pale
+   rounded box on a frame that has none, and it is the first thing you see
+   when the caret lands. The caret is the indicator, which is what v6.2 said
+   it was in the first place. */
 .rp-note-doc:focus-visible { outline: none; }
-.rp-notes-body:focus-within { background: rgb(255 255 255 / 3%); }
 
 /* The document always holds at least one <p><br>, so neither :empty nor
    :placeholder-shown can find it — JS carries the class instead. */
