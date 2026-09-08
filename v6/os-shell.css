@@ -1,0 +1,253 @@
+/* ---------------------------------------------------------------------------
+   v6 — macOS desktop shell
+   1:1 with Figma "Desktop Template" (node 681:7643, frame 1512 x 982).
+   Every value below is the Figma value; the dock derives everything from a
+   single icon-size variable so it can scale down without losing proportions.
+--------------------------------------------------------------------------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  min-width: 1100px;          /* desktop-only: never reflows to a phone layout */
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: #0d1b26;
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro', Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.desktop {
+  position: relative;
+  min-width: 1100px;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* --- Wallpaper (Figma: image 6344776, 1745.778 x 982, centred, cover) ----- */
+.wallpaper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* --- Menu bar (Figma: 1512 x 34, padding 5px 10px) ----------------------- */
+.menubar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;  /* above dock (3) and windows (2) */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+}
+
+/* 72px scrim behind the bar: a 30px backdrop blur and a black wash, both
+   masked by the same 0.4 -> 0 vertical alpha ramp from the Figma mask. */
+.menubar-scrim,
+.menubar-tint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 72px;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 40%), rgb(0 0 0 / 0%));
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 40%), rgb(0 0 0 / 0%));
+}
+.menubar-scrim {
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
+}
+.menubar-tint { background: rgb(0 0 0 / 75%); }
+
+.menu-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.menu-group.trailing { justify-content: flex-end; }
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 590;              /* Figma: Body/Emphasized, SF Pro Semibold */
+  font-variation-settings: 'wdth' 100;
+  white-space: nowrap;
+  cursor: default;
+  transition: background-color 120ms ease;
+}
+.menu-item.app-name { font-weight: 700; }   /* Figma: Headline/Regular, Bold */
+.menu-item:hover { background: rgb(255 255 255 / 18%); }
+
+.apple-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 33px;
+  height: 24px;
+  border-radius: 4px;
+  transition: background-color 120ms ease;
+}
+.apple-logo:hover { background: rgb(255 255 255 / 18%); }
+.apple-logo svg { width: 13px; height: 16px; }
+
+.menu-item svg { display: block; fill: none; stroke: #fff; }
+.menu-item .glyph-wifi { width: 18px; height: 16px; }
+.menu-item .glyph-search,
+.menu-item .glyph-person,
+.menu-item .glyph-control { width: 16px; height: 16px; }
+.menu-clock { font-variant-numeric: tabular-nums; }
+
+/* --- Dock ---------------------------------------------------------------
+   Figma: bottom 5px, centred. All spacing is a fixed ratio of the 45.629px
+   icon, so shrinking --icon keeps the proportions exact.                    */
+.dock {
+  --icon: 45.629px;
+
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;                 /* above app windows (2) but below menu bar (10) */
+  display: flex;
+  align-items: center;
+  gap: calc(var(--icon) * 0.25);                    /* 11.407 */
+  max-width: calc(100vw - 24px);
+  padding: calc(var(--icon) * 0.2778)               /* 12.675 top */
+           calc(var(--icon) * 0.2222)               /* 10.140 sides */
+           calc(var(--icon) * 0.3056);              /* 13.942 bottom */
+}
+
+.dock-background {
+  position: absolute;
+  inset: 0;
+  border: calc(var(--icon) * 0.02777) solid rgb(255 255 255 / 22%);   /* liquid glass rim */
+  border-radius: calc(var(--icon) * 0.41666);                         /* 19.012 */
+  background: rgb(246 246 246 / 38%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    0 8px 32px rgb(0 0 0 / 28%),
+    0 2px 8px rgb(0 0 0 / 16%),
+    inset 0 1px 0 rgb(255 255 255 / 30%);
+}
+
+.dock-item {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--icon);
+  height: var(--icon);
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: default;
+  transition: transform 180ms cubic-bezier(0.34, 1.3, 0.64, 1);
+  transform-origin: bottom center;
+}
+.dock-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+.dock-item:hover { transform: translateY(calc(var(--icon) * -0.11)) scale(1.06); }
+
+.dock-separator {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 0 calc(var(--icon) * 0.13889);          /* 6.337 */
+}
+.dock-separator span {
+  display: block;
+  width: 1px;
+  height: calc(var(--icon) * 1.13889);             /* 51.967 */
+  background: rgb(60 60 67 / 29%);
+}
+
+/* Open-app dot — shown when the app has an active window */
+.dock-item.is-open::after {
+  content: '';
+  position: absolute;
+  bottom: calc(var(--icon) * -0.14);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 85%);
+  pointer-events: none;
+}
+
+/* Ria app icon — Figma 685:781, drawn rather than exported. */
+.dock-item.ria {
+  width: calc(var(--icon) * 0.99336);              /* 45.326 */
+  height: calc(var(--icon) * 0.99336);
+  overflow: hidden;
+  border-radius: calc(var(--icon) * 0.25973);      /* 11.851 */
+}
+.ria-face {
+  position: absolute;
+  inset: 1%;
+  border-radius: inherit;
+  background: linear-gradient(149.28deg, #ff6619 7.56%, #fe3b18 92.44%);
+  box-shadow: 0 calc(var(--icon) * 0.0133) calc(var(--icon) * 0.00436) calc(var(--icon) * -0.0657) rgb(0 0 0 / 28%);
+  filter: blur(0.301px);
+}
+.ria-rim {
+  position: absolute;
+  inset: 0;
+  border: calc(var(--icon) * 0.02538) solid #ffb6a2;   /* 1.158 */
+  border-radius: inherit;
+  filter: blur(0.063px);
+}
+.ria-letter {
+  position: absolute;
+  top: calc(var(--icon) * -0.30069);                   /* -13.72 */
+  left: calc(50% - var(--icon) * 0.55755);             /* 50% - 25.44 */
+  margin: 0;
+  color: rgb(255 255 255 / 70%);
+  font-family: 'Ancizar Serif', 'Times New Roman', serif;
+  font-weight: 500;
+  font-size: calc(var(--icon) * 1.84153);              /* 84.027 */
+  line-height: normal;
+  white-space: nowrap;
+}
+
+/* --- Responsive (desktop only) ------------------------------------------
+   This is a desktop OS mock, so it stays a desktop layout. Below the 1512pt
+   reference width the dock scales down as one unit; below 1100px the page
+   stops reflowing and scrolls horizontally instead of becoming a phone
+   layout. No mobile breakpoints.                                           */
+@media (max-width: 1400px) {
+  .dock { --icon: 42px; }
+}
+@media (max-width: 1240px) {
+  .dock { --icon: 38px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
