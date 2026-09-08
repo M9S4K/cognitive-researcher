@@ -1332,7 +1332,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 32px;
+  /* 32 in the frame, but the frame has no "+8 probes". That line hangs out
+     of the metrics row's flow so the three numbers keep one line, which
+     means it eats into this gap without the gap knowing — 32 measured from
+     the labels was 16 measured from the thing you can actually see. 48 puts
+     the CTA back where 32 looked like it was. */
+  gap: 48px;
   width: 357px;
 }
 .rp-done-stack {

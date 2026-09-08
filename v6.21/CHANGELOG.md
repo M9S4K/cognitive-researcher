@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.5`](#v6215--the-summary-settles-rather-than-spins) | the summary settles rather than spins |
 | [`v6.21.4`](#v6214--the-transcript-reads-as-a-conversation) | the transcript reads as a conversation |
 | [`v6.21.3`](#v6213--nothing-yet) | double space with nothing to quote says so |
 | [`v6.21.2`](#v6212--the-countdown-stands-on-the-notes-bar) | the countdown stands on the notes bar |
@@ -20,6 +21,22 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.5 — the summary settles rather than spins
+
+**The counts are gentler.** Two things made the roll frantic rather than lively: a cubic
+ease-out spends its first third at a speed no digit survives, so the opening was a blur
+rather than a count; and stepping every 16ms redrew three numbers 56 times where about half
+of those changed anything. It is 1150ms on a 2.1 exponent, sampled at 32 — the same idea said
+quietly. You can see it counting now, which is the only reason to animate a number.
+
+`ROLL_MS`, `ROLL_EASE` and `ROLL_STEP` sit together at the top of the roll, if it wants
+tuning again.
+
+**More air before the CTA.** The frame's gap is 32, but the frame has no "+8 probes". That
+line hangs out of the metrics row's flow so the three numbers can keep one line, which means
+it eats into the gap without the gap knowing — 32 measured from the labels was 16 measured
+from the thing you can actually see. 48 puts the button back where 32 looked like it was.
 
 ## v6.21.4 — the transcript reads as a conversation
 

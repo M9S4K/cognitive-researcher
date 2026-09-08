@@ -876,8 +876,20 @@
      count you cannot read and settle into the one you can — a tally coming to
      rest rather than a number appearing. Driven on a timer, not rAF, for the
      same reason landOn is: rAF does not run in a background tab and a roll
-     that never finished would leave a zero on screen. */
-  var ROLL_MS = 900;
+     that never finished would leave a zero on screen.
+
+     Backed off from 900ms on a cubic. Two things made it frantic rather than
+     lively: a cubic ease-out spends its first third at a speed no digit
+     survives, so the opening was a blur rather than a count; and stepping
+     every 16ms redrew three numbers 56 times where about half of those
+     changed anything. 1150 on a gentler curve, sampled at 32, is the same
+     idea said quietly — you can see it counting now, which is the only
+     reason to animate a number at all.
+
+     ROLL_EASE is the exponent: 3 is a cubic, 1 is linear. */
+  var ROLL_MS = 1150;
+  var ROLL_EASE = 2.1;
+  var ROLL_STEP = 32;
   var rollTimers = [];
   function stopRolls() {
     rollTimers.forEach(function (t) { window.clearTimeout(t); });
@@ -889,9 +901,9 @@
     var shown = null;
     (function step() {
       var t = Math.min(1, (performance.now() - started) / ROLL_MS);
-      var text = fmt(to * (1 - Math.pow(1 - t, 3)));
+      var text = fmt(to * (1 - Math.pow(1 - t, ROLL_EASE)));
       if (text !== shown) { el.textContent = text; shown = text; }
-      if (t < 1) rollTimers.push(window.setTimeout(step, 16));
+      if (t < 1) rollTimers.push(window.setTimeout(step, ROLL_STEP));
     }());
   }
 
@@ -920,7 +932,7 @@
       roll(elIns, DONE.insights, whole);
       roll(elQ, DONE.questions, whole);
       roll(elTime, DONE.seconds, clockText);
-    }, 380));
+    }, 420));
   }
 
   function end() {
