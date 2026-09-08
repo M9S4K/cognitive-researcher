@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.8`](#v6218--the-highlight-is-a-wash-not-a-band) | the highlight is a wash, not a band |
 | [`v6.21.7`](#v6217--the-notes-bar-lights-up) | the notes bar lights up |
 | [`v6.21.6`](#v6216--the-notes-bar-and-notepad-rebuilt-on-the-revised-frames) | the notes bar and notepad, rebuilt on the revised frames |
 | [`v6.21.5`](#v6215--the-summary-settles-rather-than-spins) | the summary settles rather than spins |
@@ -23,6 +24,29 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.8 — the highlight is a wash, not a band
+
+`688:34147` gained the highlight as a real node — `736:35590`, a 381.98 × 27.22 rectangle at
+(6.69, 767.98). [`v6.21.7`](#v6217--the-notes-bar-lights-up) had been built from a screenshot,
+and it got the idea wrong in two ways.
+
+**It is a gradient, not a fill.** `#4a4a4a` at the left edge, out to nothing by **54.133%**,
+and nothing from there to the right. So it is brightest under the chevron and the words, and
+by the time it reaches Take Quote and the transcript toggle it has gone — those two sit on
+bare shell. Which is the honest thing for it to say: the bar-wide press it announces opens
+the notes. It does not press either of those buttons, and they have grounds of their own for
+that. The flat `#3a3a3a` band .7 drew lit all three equally and made the two pills look
+inert, because it was the same grey as their fill.
+
+**The radii are all different and all small** — 6 top left, 4 top right, 4 bottom right, 14
+bottom left, where it turns the same way the panel's own corner does a few pixels below it.
+Not the card's even 12.
+
+It is also 382 × 27.21 at (6.69, 767.98) rather than .7's 386 × 28 at (6, 766.5).
+
+Everything else from .7 stands: drawn as a pseudo-element so lighting the row up cannot
+resize it, answers focus as well as hover, and only while the pad is shut.
 
 ## v6.21.7 — the notes bar lights up
 

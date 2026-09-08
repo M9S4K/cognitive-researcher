@@ -149,6 +149,7 @@ Measured in the browser against `688:34147` / `688:34234`, panel-relative:
 | Transcript pill | 354.1 → 385, 30.9 × 18.63 | 354 → 385 / 31 × 18.6 |
 | Notepad | 6, 646, 386 × 149 | 6 / 646 / 386 × 149 |
 | Note placeholder | x 14, y 653 | 14 / 653 |
+| Bar highlight | 6.69, 767.98, 381.98 × 27.22 | 6.69 / 767.98 / 382 × 27.21 |
 
 Sub-pixel drift is the two borders, which Figma draws inside the frame and CSS draws around
 the box.

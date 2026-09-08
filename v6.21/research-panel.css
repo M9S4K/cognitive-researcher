@@ -996,27 +996,33 @@
   background: none;
   font: inherit;
 }
-/* The ground the bar stands on when you are about to press it. It is drawn
-   rather than laid out: the row's own box is 23 tall and pinned to a centre
-   the card's cut is measured against, so lighting it up must not resize it.
-   The pseudo-element hangs 2.5 past it either way for a 28px strip, takes
-   the card's own 12px radius, and spans the card's width — the offer is
-   "this whole strip is the button", which is what the pointerdown handler
-   actually does.
+/* The ground the bar stands on when you are about to press it — Figma
+   736:35590, a 381.98 x 27.22 rectangle at (6.69, 767.98).
 
-   Its children are positioned so they paint after it; without that an
-   absolutely-positioned ::before sits in the positioned layer and covers the
-   text it is meant to be behind. */
+   It is a wash, not a band: #4a4a4a at the left edge, out to nothing by
+   54.133%, and nothing from there to the right. So it is brightest under the
+   chevron and the words, and by the time it reaches Take Quote and the
+   transcript toggle it is gone — those two sit on bare shell. Which is the
+   honest thing for it to say: the bar-wide press it is announcing opens the
+   notes. It does not press either of those buttons, and they have their own
+   grounds for that.
+
+   The radii are all different and all small — 6 at the top left, 4 across
+   the top right and bottom right, 14 at the bottom left, where it turns the
+   same way the panel's own corner does a few pixels below it.
+
+   Drawn rather than laid out: the row's box is 23 tall and pinned to a
+   centre the card's cut is measured against, so lighting it up must not
+   resize it. The insets put the rectangle exactly where the frame does
+   without the row moving at all. Its children are positioned so they paint
+   after it; without that an absolutely-positioned ::before sits in the
+   positioned layer and covers the text it is meant to be behind. */
 .rp-notes-head::before {
   content: '';
   position: absolute;
-  inset: -2.5px 0;
-  border-radius: 12px;
-  /* #3a3a3a — the same grey the pills standing on it use, which is what the
-     reference shows: lit, the two buttons are told apart from the strip by
-     their own 10%-white border rather than by their fill. One hover grey for
-     the whole bar, rather than a ladder of three. */
-  background: #3a3a3a;
+  inset: -1.02px 3.32px -3.2px 0.69px;
+  border-radius: 6px 4px 4px 14px;
+  background: linear-gradient(90deg, #4a4a4a 0%, rgb(74 74 74 / 0%) 54.133%);
   opacity: 0;
   transition: opacity 160ms ease;
 }
