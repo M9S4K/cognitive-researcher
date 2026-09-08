@@ -246,11 +246,6 @@
       <div class="rp-body" id="rp-body"><!-- sections are built by the script --></div>
       <div class="rp-topfade" aria-hidden="true"></div>
 
-      <div class="rp-next" id="rp-next">
-        <button class="rp-next-label" id="rp-next-label" type="button">Scrolling to next section</button>
-        <span class="rp-pie" aria-hidden="true"></span>
-      </div>
-
     </div>
 
     <!-- ===== Session complete — Figma 707:35170 ==========================
@@ -315,6 +310,14 @@
     </div>
 
     <p class="rp-announce" id="rp-announce" role="status" aria-live="polite"></p>
+
+    <!-- The countdown rides on the notes bar, above the drawer's own fade,
+         so it is legible wherever the script happens to be under it. Outside
+         the card because the card is clipped when the pad opens. -->
+    <div class="rp-next" id="rp-next">
+      <button class="rp-next-label" id="rp-next-label" type="button">Scrolling to next section</button>
+      <span class="rp-pie" aria-hidden="true"></span>
+    </div>
 
     <div class="rp-notes">
       <div class="rp-notes-fade"></div>

@@ -13,10 +13,28 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.2`](#v6212--the-countdown-stands-on-the-notes-bar) | the countdown stands on the notes bar |
 | [`v6.21.1`](#v6211--the-notes-bar-and-pad-closer-to-the-frames) | the notes bar and pad, closer to the frames |
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.2 — the countdown stands on the notes bar
+
+"Scrolling to next section" was wrong in three ways at the frame's own y 741.6.
+
+It ran **1.6px into the collapsed bar** at 758, which is what read as clipped. With the pad
+**open** the card is cut at 615, so it was not on screen at all. And inside the card it sat
+**under the drawer's fade**, which washed it to the same grey as the script it was lying on.
+
+It now comes out of the card and stands on the panel above that fade, anchored to the bar
+rather than to the frame: 14px of air over wherever the bar is, travelling on the same 420ms
+curve the bar does.
+
+The drawer's fade is **front-loaded** to go with it — same envelope, still starting 92 above
+the script's floor so `readPad` is unchanged, but solid by the two-thirds mark instead of
+only at the bar. That is what gives the row ground: it sits inside the opaque part of the
+ramp, so an unscrolled script no longer reads through the label.
 
 ## v6.21.1 — the notes bar and pad, closer to the frames
 

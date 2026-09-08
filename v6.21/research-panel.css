@@ -529,17 +529,36 @@
   inherits: false;
   initial-value: 100%;
 }
+/* It belongs to the notes bar, not to the card. Three things were wrong with
+   it at the frame's own y 741.6:
+
+     it ran 1.6px *into* the collapsed bar at 758, which is what read as
+       clipped;
+     with the pad open the card is cut at 615, so it was not on screen at all;
+     and inside the card it sat under the drawer's fade, which washed it to
+       the same grey as the script it was lying on top of.
+
+   So it comes out of the card, stands on the panel above the fade, and is
+   anchored to the bar rather than to the frame: 14px of air over whichever
+   position the bar is in, on the same 420ms curve the bar travels on. The
+   fade is now behind it, which is what makes it legible over a script that
+   has not been scrolled. */
 .rp-next {
   position: absolute;
   left: 0;
   right: 0;
-  top: 658.6px;            /* panel 741.6, less the card's 82 and its border */
-  z-index: 3;
+  bottom: var(--rp-next-lift, 56px);   /* bar top 758, less 14 of margin */
+  z-index: 4;
   display: none;
   align-items: center;
   justify-content: center;
   gap: 5px;
   height: 18px;
+  transition: bottom 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.rp.notes-open .rp-next { --rp-next-lift: 189.63px; }   /* bar top 624.37 */
+@media (prefers-reduced-motion: reduce) {
+  .rp-next { transition: none; }
 }
 .rp.is-arming .rp-next { display: flex; }
 .rp-next-label {
@@ -884,7 +903,18 @@
   right: 0;
   top: -48px;
   height: 57.37px;        /* ends at the bar top, 9.37 into the block */
-  background: linear-gradient(180deg, rgb(29 29 29 / 0%) 0%, #1d1d1d 100%);
+  /* Front-loaded rather than linear. The envelope is the same — it still
+     starts 92 above the script's floor, which is the number `readPad` is —
+     but it reaches solid by the two-thirds mark instead of only at the bar.
+     That is what gives the countdown row ground: it sits 14 above the bar,
+     inside the part of the ramp that is now opaque, so a script that has not
+     been scrolled does not read through it. */
+  background: linear-gradient(
+    180deg,
+    rgb(29 29 29 / 0%) 0%,
+    rgb(29 29 29 / 60%) 22%,
+    #1d1d1d 50%
+  );
   transition: height 420ms cubic-bezier(0.16, 1, 0.3, 1);
   /* Shut, it is decoration lying over the script, and a click on the script
      underneath it has to reach the script. Open, it is the drawer's own
