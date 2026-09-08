@@ -1419,22 +1419,43 @@
     transcript.forEach(function (line) {
       var p = document.createElement('p');
       if (line.who !== 'You') p.className = 'is-them';
-      var b = document.createElement('b');
-      b.textContent = line.who + '  ';
-      p.appendChild(b);
-      p.appendChild(document.createTextNode(line.text));
+      /* Side and colour say who is speaking, so the name is not written out
+         any more. It is still on the element for anyone listening rather
+         than looking, where there is no left and no right. */
+      p.setAttribute('aria-label', line.who);
+      p.textContent = line.text;
       elScriptBody.appendChild(p);
     });
     /* Newest at the bottom, and the box follows it. */
     elScriptBody.scrollTop = elScriptBody.scrollHeight;
   }
 
+  /* Opening is one frame's work; closing has to wait for the animation that
+     answers it. `is-going` runs rp-script-out and the element is hidden when
+     it finishes, so the box leaves the way it arrived instead of being cut.
+     Reopening mid-exit clears the timer and the class, which is what lets a
+     double press retarget rather than hide the box a moment later. */
+  var scriptExit = 0;
   function openTranscript(open) {
-    var next = typeof open === 'boolean' ? open : elScript.hidden;
-    elScript.hidden = !next;
-    rp.classList.toggle('transcript-open', next);
+    var showing = !elScript.hidden && !elScript.classList.contains('is-going');
+    var next = typeof open === 'boolean' ? open : !showing;
+    if (next === showing) return;
+
+    window.clearTimeout(scriptExit);
+    elScript.classList.remove('is-going');
     btnScript.setAttribute('aria-pressed', String(next));
-    if (next) paintTranscript();
+    rp.classList.toggle('transcript-open', next);
+
+    if (next) {
+      elScript.hidden = false;
+      paintTranscript();
+    } else {
+      elScript.classList.add('is-going');
+      scriptExit = window.setTimeout(function () {
+        elScript.classList.remove('is-going');
+        elScript.hidden = true;
+      }, 220);
+    }
     say(next ? 'Live transcript shown.' : 'Live transcript hidden.');
   }
 

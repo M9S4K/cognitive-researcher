@@ -13,12 +13,44 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.4`](#v6214--the-transcript-reads-as-a-conversation) | the transcript reads as a conversation |
 | [`v6.21.3`](#v6213--nothing-yet) | double space with nothing to quote says so |
 | [`v6.21.2`](#v6212--the-countdown-stands-on-the-notes-bar) | the countdown stands on the notes bar |
 | [`v6.21.1`](#v6211--the-notes-bar-and-pad-closer-to-the-frames) | the notes bar and pad, closer to the frames |
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.4 — the transcript reads as a conversation
+
+**Bubbles, not paragraphs.** Who is speaking used to be a name in bold at the head of each
+line — the thing you have to read *first* and the thing you least need, because you know who
+the two people are. Side and colour carry it now, the way every messaging app carries it, so
+the eye gets speaker and content in one pass. Ria's transcription of the participant sits
+left on `#4a4a4a`; your own side sits right on `#262626`, with the tail corner turning the
+other way. Bubbles cap at 86% so the alternation is visible as alternation. The name stays on
+the element as an `aria-label` for anyone listening rather than looking, where there is no
+left and no right.
+
+**The box is wider and lighter.** 272 rather than 232: at 232 a bubble wrapped after four
+words and the alternation read as ragged text. And `#2e2e2e` rather than `#202020`, because
+two-tone bubbles need a ground *between* the two tones — on `#202020` your own dark bubble
+was the same colour as the box and stopped being a bubble at all. Type is 11.5px, up from
+10.5.
+
+**The scrollbar has its own lane.** `scrollbar-gutter: stable` plus 4px of padding, so the
+thumb stops riding on the last word of every bubble and the bubbles do not change width the
+first time the box overflows.
+
+**It closes the way it opens.** Closing was `hidden` taking effect on the next frame — the
+one transition in the panel that was a cut. There is now an exit: the same three properties
+reversed, no travel of its own, 220ms against the 260 it arrives on, because an exit should
+be softer than the enter it answers. Pressing the toggle mid-exit retargets rather than
+hiding the box a moment later.
+
+**It gets out of the countdown's way.** While a section is spent, "Scrolling to next section"
+stands in the gap between the box and the bar. The box lifts 34px instead of 8 rather than
+letting the label sit on its floor.
 
 ## v6.21.3 — "Nothing yet"
 
