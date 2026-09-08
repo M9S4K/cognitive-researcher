@@ -11,6 +11,10 @@ all of it still applies. This file is only about what it now looks like.
 
 Open `index.html` directly, or serve the repo and visit `/v6.21/index.html`.
 
+Every tweak since the baseline has its own version number and git tag —
+[CHANGELOG.md](CHANGELOG.md) is the list, and `git checkout v6.21.2` goes back to one.
+This file describes the current state.
+
 ## Switching between the two
 
 Both builds carry a **6.2 / 6.21 switch** on the Teams title bar, top right, next to the
@@ -98,10 +102,25 @@ of its children is one less than the frame says — the section bar at 12 for 13
 padding at 86 for 87, the beats' indent at 26 for 27. The measurements below are what came
 out the other side.
 
+**The countdown belongs to the notes bar, not to the frame.** `688:34147` has nothing at the
+bottom of the script, so v6.2's y 741.6 carried over — and it was wrong three ways: 1.6px
+*inside* the collapsed bar at 758, gone entirely once the pad opens and cuts the card at 615,
+and under the drawer's fade, which washed the label to the grey of the script beneath it. It
+now stands on the panel above that fade, 14px over wherever the bar is. The drawer's fade is
+front-loaded to match — same envelope, so `readPad` is still 92, but solid by two thirds
+instead of only at the bar, which is what gives the row ground.
+
 **The chevron still becomes a cross.** Both frames draw a `^` in both states. v6.2 turns the
 two bars into a cross when the pad is open, which is a truer thing for a control that closes
 what it opened, and it is behaviour rather than skin — so it stays. It is the only place the
 build knowingly disagrees with these two frames.
+
+**The transcript is not in either frame at all.** It is v6.2's, rebuilt as a conversation in
+[`v6.21.4`](CHANGELOG.md#v6214--the-transcript-reads-as-a-conversation): bubbles rather than
+name-prefixed paragraphs, because side and colour give you speaker and content in one pass
+and a name in bold makes you read the thing you least need first. Its toggle also loses the
+pill it had in the notes bar — the frames put one thing on the right of that bar, and Take
+Quote is it.
 
 ## Fidelity
 
@@ -120,13 +139,17 @@ Measured in the browser against `688:34147` / `688:34234`, panel-relative:
 | Clock | x 324, 49 wide | 323.5 / 49 |
 | End / Resume | 235 and 294, 31 and 28.86 tall | 231.5 / 289.5, 31 / 28.86 |
 | Notes bar, shut | 6, 758, 385 × 34.63 | 6 / 758 / 385 × 34.63 |
-| Notes bar, open | 22, 624.37, 356 × 18.63 | 21 / 624.37 / 355 × 18.63 |
+| Notes bar, open | 22, 624.37, 356 × 18.63 | 22.5 / 624.4 / 356 × 18.6 |
 | Card cut, open | 615 | 615 |
 | Note placeholder | x 34, y 651 | 34.5 / 651 |
 
 Sub-pixel drift is the two borders, which Figma draws inside the frame and CSS draws around
-the box. The notes bar is 1px narrower open than the frame because the frame insets it 17
-from the card's left and 14 from its right; it is symmetric here.
+the box.
+
+Two things are deliberately **not** at their frame values, both in
+[`v6.21.2`](CHANGELOG.md#v6212--the-countdown-stands-on-the-notes-bar): the countdown row,
+which the frame puts 1.6px inside the collapsed notes bar, and the top fade, which the frame
+draws as a 94.52px bitmap. Both are explained below.
 
 ## What moved in the JavaScript
 
@@ -145,6 +168,7 @@ changed. Every other measurement it takes, it takes from the DOM.
 
 | | |
 | --- | --- |
+| `CHANGELOG.md` | one version number per tweak, each one a git tag |
 | `index.html` | v6.2's, with the script wrapped in `.rp-card` and the version switch added |
 | `viewport.css` | v6.2's, plus the switch |
 | `research-panel.css` | the skin — the card, the shell, the cut, the two fades, the bar's two shapes |
