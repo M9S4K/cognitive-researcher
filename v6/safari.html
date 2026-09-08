@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1512">
+<title>Ria v6 — Safari</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ancizar+Serif:wght@500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="os-shell.css">
+<style>
+/* ---------------------------------------------------------------------------
+   v6 — Safari window, open on the macOS desktop.
+   1:1 with Figma "Safari Dark" (Term-3 UX Final Project, node 554:6798),
+   a 1500 x 854 window: dark glass title bar + the Teams web app in a call.
+   The desktop behind it is the shared shell (os-shell.css / os-shell.js).
+--------------------------------------------------------------------------- */
+
+/* --- Window frame --------------------------------------------------------
+   Launched apps sit above the dock (the menu bar still wins, as on macOS),
+   and are positioned in px so they can be dragged.                         */
+.window-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.safari {
+  position: absolute;
+  left: 0;
+  top: 52px;
+  width: 1500px;
+  height: 854px;
+  overflow: hidden;
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: 0 16px 48px 0 rgb(0 0 0 / 35%);
+  transform-origin: 0 0;
+  pointer-events: auto;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro', Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* No transition while dragging — the window must track the pointer exactly. */
+.safari.is-dragging { will-change: left, top; }
+
+/* --- Title bar (52px) ----------------------------------------------------
+   Figma stacks #ccc in color-burn under rgba(0,0,0,0.95); over the white
+   window that resolves to #0d0d0d. The glass pills are #333 in color-dodge
+   plus white 8%, which over #0d0d0d resolves to white at 9.1%.             */
+.titlebar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 52px;
+  background: #0d0d0d;
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.glass {
+  border-radius: 296px;
+  background: rgb(255 255 255 / 9.1%);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+
+/* Window controls — Figma I554:6863;1:991 (left 8, top 10, padding 8) */
+.window-controls {
+  position: absolute;
+  left: 17px;
+  top: 19px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.window-controls span {
+  width: 14px;
+  height: 14px;
+  border: 0.5px solid rgb(0 0 0 / 10%);
+  border-radius: 100px;
+}
+.wc-close { background: #ff736a; }
+.wc-min { background: #febc2e; }
+.wc-zoom { background: #19c332; }
+
+.tb-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 100px;
+  background: none;
+  color: #fff;
+  cursor: default;
+}
+.tb-btn svg { display: block; fill: none; stroke: currentColor; }
+
+/* Sidebar pull-down — Figma I554:6863;1:904 (left 95, top 8, h 36, px 8) */
+.tb-sidebar {
+  position: absolute;
+  left: 95px;
+  top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 0 8px;
+}
+.tb-sidebar .chev { color: #c4c4c4; }
+
+/* Back / forward — Figma I554:6863;1:892 (left 163→175 to clear sidebar pill) */
+.tb-nav {
+  position: absolute;
+  left: 175px;
+  top: 8px;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+}
+.tb-nav .sep {
+  display: flex;
+  align-items: center;
+  width: 3px;
+  padding: 0 1px;
+}
+.tb-nav .sep i {
+  display: block;
+  width: 1px;
+  height: 20px;
+  background: rgb(230 230 230 / 20%);
+}
+.tb-nav .forward { color: #555; }
+
+/* Address bar — Figma I554:6863;0:802 (centred, 605 x 36, px 10, gap 6) */
+.tb-address {
+  position: absolute;
+  left: calc(50% - 0.5px);
+  top: 8px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 605px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 100px;
+}
+.tb-address img { display: block; width: 16px; height: 16px; }
+.tb-address .url {
+  flex: 1 0 0;
+  min-width: 0;
+  height: 16px;
+  overflow: hidden;
+  color: #fff;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 510;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-address .reload { flex: 0 0 auto; width: 16px; height: 16px; color: #fff; }
+.tb-address .reload svg { display: block; fill: none; stroke: currentColor; }
+
+/* Right button group — Figma I554:6863;1:898 (right 7, top 8, padding 4) */
+.tb-tools {
+  position: absolute;
+  right: 7px;
+  top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+}
+
+/* --- Teams web app ------------------------------------------------------- */
+.teams {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  background: #f5f5f5;
+  font-size: 14px;
+}
+
+/* Top bar — Figma 554:6929 (1500 x 48, #ebebeb) */
+.teams-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  width: 1500px;
+  height: 48px;
+  border-bottom: 0.8px solid rgb(0 0 0 / 6%);
+  background: #ebebeb;
+}
+.tt-left { position: relative; flex: 0 0 auto; width: 425px; height: 47px; }
+.tt-launcher {
+  position: absolute;
+  left: 19px;
+  top: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 45px;
+}
+.tt-teamsmark { position: absolute; left: 70px; top: 13.5px; width: 20px; height: 20px; }
+.tt-left img { display: block; width: 20px; height: 20px; }
+
+.tt-center { flex: 0 0 auto; width: 636px; padding: 0 6px; }
+.tt-search {
+  display: flex;
+  align-items: center;
+  width: 624px;
+  max-width: 624px;
+  min-width: 468px;
+  height: 32px;
+  border-radius: 4px;
+  background: #fafafa;
+}
+.tt-search .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 51px;
+  min-width: 51px;
+  height: 32px;
+  padding-left: 20px;
+  padding-right: 2px;
+}
+.tt-search .btn img { display: block; width: 18px; height: 20px; }
+.tt-search .field {
+  width: 573px;
+  height: 32px;
+  padding-left: 8px;
+  padding-right: 2px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  color: #707070;
+  font-size: 14px;
+  letter-spacing: -0.1504px;
+}
+
+.tt-right {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 439px;
+  height: 47px;
+  padding-left: 3px;
+}
+.tt-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 31.6px;
+  border-radius: 4px;
+}
+.tt-more img { display: block; width: 20px; height: 20px; }
+.tt-avatar-slot { position: relative; width: 50px; height: 40px; }
+.tt-avatar {
+  position: absolute;
+  left: 5px;
+  top: 0;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10000px;
+}
+.tt-avatar .pic {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 10000px;
+  background: #e6e6e6;
+}
+.tt-avatar .pic img {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 10000px;
+  object-fit: cover;
+}
+.tt-avatar .status {
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  border-radius: 10000px;
+  background: #fff;
+}
+.tt-avatar .status img { display: block; width: 10px; height: 10px; }
+.tt-spacer { width: 3px; }
+
+/* App rail — Figma 554:6981 (68 wide, #ebebeb) */
+.teams-rail {
+  position: absolute;
+  left: 0;
+  top: 48px;
+  bottom: 0;
+  width: 68px;
+  overflow: hidden;
+  background: #ebebeb;
+}
+.teams-rail::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #242424;
+  opacity: 0.05;
+}
+.rail-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 56px;
+  min-height: 56px;
+  overflow: hidden;
+}
+.rail-item .ico { width: 24px; height: 26.8px; }
+.rail-item .ico img { display: block; width: 24px; height: 24px; }
+.rail-item .label {
+  width: 74px;
+  height: 14px;
+  padding: 0 7px;
+  overflow: hidden;
+  color: #616161;
+  font-size: 10px;
+  line-height: 14px;
+  letter-spacing: 0.1172px;
+  text-align: center;
+  white-space: nowrap;
+}
+.rail-badge {
+  position: absolute;
+  left: 36px;
+  top: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 10000px;
+  background: #da3b01;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.1172px;
+}
+.rail-lower { padding-bottom: 40px; }
+
+/* Meeting toolbar — Figma 554:7048 (left 68, 60 tall, white) */
+.teams-toolbar {
+  position: absolute;
+  left: 68px;
+  right: 0;
+  top: 48px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: #fff;
+}
+.tbar-shield {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  min-width: 30px;
+  height: 32px;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+.tbar-shield img { display: block; width: 20px; height: 20px; }
+.tbar-time {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 32px;
+  padding: 0 6px;
+  color: #424242;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.1504px;
+}
+.tbar-controls {
+  flex: 1 0 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.tbar-slot { display: flex; align-items: flex-start; height: 60px; padding: 6px 4px; }
+.tbar-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  max-width: 72px;
+  height: 48px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: default;
+}
+.tbar-btn .ico { height: 30.4px; display: flex; align-items: center; justify-content: center; }
+.tbar-btn .ico img { display: block; width: 25px; height: 25px; }
+.tbar-btn .label {
+  width: 46.4px;
+  height: 16px;
+  color: #424242;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.0645px;
+  text-align: center;
+  white-space: nowrap;
+}
+.tbar-btn.dark .label { color: #242424; }
+
+/* Split buttons: Camera / Mic / Leave keep their chevron attached */
+.tbar-split { display: flex; align-items: flex-start; height: 60px; padding: 6px 0 6px 4px; }
+.tbar-split .tbar-btn { border-radius: 4px 0 0 4px; }
+.tbar-chevron {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  min-width: 20px;
+  max-width: 40px;
+  height: 48px;
+  border: 0;
+  border-radius: 0 4px 4px 0;
+  background: none;
+  cursor: default;
+}
+.tbar-chevron img { display: block; width: 16px; height: 16px; }
+
+.tbar-divider { display: flex; align-items: center; height: 60px; padding: 0 8px; }
+.tbar-divider i { display: block; width: 1px; height: 33px; background: #e0e0e0; box-shadow: -0.5px 0 0 0 #d1d1d1; }
+.tbar-divider.trailing { padding: 0 8px 0 4px; }
+
+/* Call stage — Figma 554:7218 (centred, top 317.4 inside the page) */
+.call-stage {
+  position: absolute;
+  left: 50%;
+  top: 317.4px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 256px;
+}
+.call-stage .avatar {
+  width: 180px;
+  height: 180px;
+  border-radius: 10000px;
+  background: #e6e6e6;
+}
+.call-stage .avatar img {
+  display: block;
+  width: 180px;
+  height: 180px;
+  border-radius: 10000px;
+  object-fit: cover;
+}
+.call-stage h1 {
+  margin: 0;
+  height: 32px;
+  color: #242424;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: 0.0703px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Fullscreen state */
+.safari.is-fullscreen { border-radius: 0; }
+
+/* Traffic lights — show pointer so they read as clickable */
+.window-controls span { cursor: pointer; }
+.window-controls span:hover { filter: brightness(0.8); }
+
+/* Resize handles — transparent hit areas positioned by JS */
+.rh {
+  position: absolute;
+  z-index: 10;
+  pointer-events: auto;
+}
+.rh-n, .rh-s  { cursor: ns-resize; }
+.rh-e, .rh-w  { cursor: ew-resize; }
+.rh-ne, .rh-sw { cursor: nesw-resize; }
+.rh-se, .rh-nw { cursor: nwse-resize; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="desktop"><!-- shell injected by os-shell.js -->
+
+  <div class="window-stage">
+    <div class="safari" id="safari">
+
+      <!-- Title bar — Figma 554:6863 -->
+      <div class="titlebar">
+        <div class="window-controls">
+          <span class="wc-close"></span>
+          <span class="wc-min"></span>
+          <span class="wc-zoom"></span>
+        </div>
+
+        <div class="tb-sidebar glass">
+          <button class="tb-btn" type="button" aria-label="Show sidebar">
+            <svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true">
+              <rect x="0.9" y="0.9" width="14.2" height="12.2" rx="3" stroke-width="1.3"/>
+              <path d="M6.1 1v12" stroke-width="1.3"/>
+            </svg>
+          </button>
+          <span class="tb-btn chev" aria-hidden="true">
+            <svg width="9" height="6" viewBox="0 0 9 6"><path d="M1 1.2 4.5 4.6 8 1.2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </div>
+
+        <div class="tb-nav glass">
+          <button class="tb-btn" type="button" aria-label="Back">
+            <svg width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M6.6 1.2 1.4 6.5l5.2 5.3" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <span class="sep"><i></i></span>
+          <button class="tb-btn forward" type="button" aria-label="Forward">
+            <svg width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.4 1.2 6.6 6.5l-5.2 5.3" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <div class="tb-address glass">
+          <img src="assets/safari-search-icon.svg" alt="">
+          <span class="url">teams.cloud.microsoft</span>
+          <span class="reload" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 16 16">
+              <path d="M13.4 8a5.4 5.4 0 1 1-1.6-3.8" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M12.6 1.4v3.2H9.4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </div>
+
+        <div class="tb-tools glass">
+          <button class="tb-btn" type="button" aria-label="Downloads">
+            <svg width="15" height="15" viewBox="0 0 15 15" aria-hidden="true">
+              <circle cx="7.5" cy="7.5" r="6.6" stroke-width="1.3"/>
+              <path d="M7.5 4v7" stroke-width="1.3" stroke-linecap="round"/>
+              <path d="M4.9 8.4 7.5 11l2.6-2.6" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button class="tb-btn" type="button" aria-label="Share">
+            <svg width="13" height="16" viewBox="0 0 13 16" aria-hidden="true">
+              <path d="M6.5 1v9" stroke-width="1.3" stroke-linecap="round"/>
+              <path d="M3.7 3.6 6.5.9l2.8 2.7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M3.3 6.1H1.6v8.3h9.8V6.1H9.7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button class="tb-btn" type="button" aria-label="New tab">
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.2v11.6M1.2 7h11.6" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </button>
+          <button class="tb-btn" type="button" aria-label="Tab overview">
+            <svg width="15" height="15" viewBox="0 0 15 15" aria-hidden="true">
+              <rect x="0.9" y="4.1" width="10" height="10" rx="2.4" stroke-width="1.3"/>
+              <path d="M4.2 4.1V3.3a2.4 2.4 0 0 1 2.4-2.4h5.1a2.4 2.4 0 0 1 2.4 2.4v5.1a2.4 2.4 0 0 1-2.4 2.4h-0.8" stroke-width="1.3" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Teams — Figma 554:6925 -->
+      <div class="teams">
+
+        <div class="teams-top">
+          <div class="tt-left">
+            <div class="tt-launcher"><img src="assets/teams/waffle.svg" alt=""></div>
+            <div class="tt-teamsmark"><img src="assets/teams/teams-logo.svg" alt=""></div>
+          </div>
+
+          <div class="tt-center">
+            <div class="tt-search">
+              <span class="btn"><img src="assets/teams/search.svg" alt=""></span>
+              <span class="field">Search (⌥ ⌘ E)</span>
+            </div>
+          </div>
+
+          <div class="tt-right">
+            <div class="tt-more"><img src="assets/teams/settings-more.svg" alt=""></div>
+            <div class="tt-avatar-slot">
+              <div class="tt-avatar">
+                <div class="pic">
+                  <img src="assets/teams/avatar-small.png" alt="">
+                  <span class="status"><img src="assets/teams/status-busy.svg" alt=""></span>
+                </div>
+              </div>
+            </div>
+            <div class="tt-spacer"></div>
+          </div>
+        </div>
+
+        <nav class="teams-rail">
+          <div class="rail-item">
+            <span class="ico"><img src="assets/teams/rail-activity.svg" alt=""></span>
+            <span class="label">Activity</span>
+          </div>
+          <div class="rail-item">
+            <span class="ico"><img src="assets/teams/rail-chat.svg" alt=""></span>
+            <span class="label">Chat</span>
+            <span class="rail-badge">2</span>
+          </div>
+          <div class="rail-item">
+            <span class="ico"><img src="assets/teams/rail-teams.svg" alt=""></span>
+            <span class="label">Teams</span>
+          </div>
+          <div class="rail-item">
+            <span class="ico"><img src="assets/teams/rail-calendar.svg" alt=""></span>
+            <span class="label">Calendar</span>
+          </div>
+          <div class="rail-item">
+            <span class="ico"><img src="assets/teams/rail-calls.svg" alt=""></span>
+            <span class="label">Calls</span>
+          </div>
+          <div class="rail-lower">
+            <div class="rail-item">
+              <span class="ico"><img src="assets/teams/rail-store.svg" alt=""></span>
+              <span class="label">Store</span>
+            </div>
+            <div class="rail-item">
+              <span class="ico"><img src="assets/teams/rail-more.svg" alt=""></span>
+            </div>
+          </div>
+        </nav>
+
+        <div class="teams-toolbar">
+          <div class="tbar-shield"><img src="assets/teams/shield.svg" alt=""></div>
+          <div class="tbar-time">01:00</div>
+
+          <div class="tbar-controls">
+            <div class="tbar-slot"><button class="tbar-btn" type="button"><span class="ico"><img src="assets/teams/tb-chat.svg" alt=""></span><span class="label">Chat</span></button></div>
+            <div class="tbar-slot"><button class="tbar-btn" type="button"><span class="ico"><img src="assets/teams/tb-people.svg" alt=""></span><span class="label">People</span></button></div>
+            <div class="tbar-slot"><button class="tbar-btn" type="button"><span class="ico"><img src="assets/teams/tb-raise.svg" alt=""></span><span class="label">Raise</span></button></div>
+            <div class="tbar-slot"><button class="tbar-btn" type="button"><span class="ico"><img src="assets/teams/tb-react.svg" alt=""></span><span class="label">React</span></button></div>
+            <div class="tbar-slot"><button class="tbar-btn" type="button"><span class="ico"><img src="assets/teams/tb-view.svg" alt=""></span><span class="label">View</span></button></div>
+            <div class="tbar-slot"><button class="tbar-btn" type="button"><span class="ico"><img src="assets/teams/tb-controls.svg" alt=""></span><span class="label">Controls</span></button></div>
+            <div class="tbar-slot"><button class="tbar-btn" type="button"><span class="ico"><img src="assets/teams/tb-apps.svg" alt=""></span><span class="label">Apps</span></button></div>
+            <div class="tbar-slot"><button class="tbar-btn" type="button"><span class="ico"><img src="assets/teams/tb-more.svg" alt=""></span><span class="label">More</span></button></div>
+
+            <div class="tbar-divider"><i></i></div>
+
+            <div class="tbar-split">
+              <button class="tbar-btn dark" type="button"><span class="ico"><img src="assets/teams/tb-camera.svg" alt=""></span><span class="label">Camera</span></button>
+              <button class="tbar-chevron" type="button" aria-label="Video options"><img src="assets/teams/tb-chevron.svg" alt=""></button>
+            </div>
+            <div class="tbar-split">
+              <button class="tbar-btn dark" type="button"><span class="ico"><img src="assets/teams/tb-mic.svg" alt=""></span><span class="label">Mic</span></button>
+              <button class="tbar-chevron" type="button" aria-label="Audio options"><img src="assets/teams/tb-chevron.svg" alt=""></button>
+            </div>
+            <div class="tbar-slot"><button class="tbar-btn dark" type="button"><span class="ico"><img src="assets/teams/tb-share.svg" alt=""></span><span class="label">Share</span></button></div>
+          </div>
+
+          <div class="tbar-divider trailing"><i></i></div>
+
+          <div class="tbar-split">
+            <button class="tbar-btn dark" type="button"><span class="ico"><img src="assets/teams/tb-leave.svg" alt=""></span><span class="label">Leave</span></button>
+            <button class="tbar-chevron" type="button" aria-label="More options"><img src="assets/teams/tb-chevron.svg" alt=""></button>
+          </div>
+        </div>
+
+        <div class="call-stage">
+          <div class="avatar"><img src="assets/teams/avatar-large.png" alt=""></div>
+          <h1>Invite people to join you</h1>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Resize handles — positioned by JS to match the window's rendered bounds -->
+  <div class="rh rh-n"  id="rh-n"></div>
+  <div class="rh rh-e"  id="rh-e"></div>
+  <div class="rh rh-s"  id="rh-s"></div>
+  <div class="rh rh-w"  id="rh-w"></div>
+  <div class="rh rh-ne" id="rh-ne"></div>
+  <div class="rh rh-se" id="rh-se"></div>
+  <div class="rh rh-sw" id="rh-sw"></div>
+  <div class="rh rh-nw" id="rh-nw"></div>
+</div>
+
+<script src="os-shell.js"></script>
+<script>
+(function () {
+  var MENUBAR    = 34;   /* windows can't go above the menu bar             */
+  var TOP        = 44;   /* preferred resting y under the menu bar          */
+  var KEEP_VIS   = 140;  /* px of title bar that must stay on-screen (x)   */
+  var MIN_W      = 480;
+  var MIN_H      = 320;
+  var NATIVE_W   = 1500;
+  var NATIVE_H   = 854;
+
+  var win   = document.getElementById('safari');
+  var stage = document.querySelector('.window-stage');
+  var bar   = win.querySelector('.titlebar');
+
+  var scale       = 1;
+  var pos         = { x: 0, y: TOP };
+  var winW        = NATIVE_W;
+  var winH        = NATIVE_H;
+  var moved       = false;   /* once dragged, don't re-centre on resize     */
+  var userResized = false;   /* once manually resized, don't auto-scale     */
+  var fullscreen  = false;
+  var minimized   = false;
+  var preFsState  = null;    /* saved pos/size to restore after fullscreen  */
+
+  /* ── geometry ─────────────────────────────────────────────────────────── */
+
+  function dockTop() {
+    /* Lazy lookup: dock is injected by os-shell.js on DOMContentLoaded,
+       so it doesn't exist while this script is being parsed.             */
+    var dock = document.querySelector('.dock');
+    if (!dock) return stage.clientHeight;
+    return dock.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+  }
+
+  function visualSize() {
+    return { w: winW * scale, h: winH * scale };
+  }
+
+  function clamp(p) {
+    var vs = visualSize();
+    return {
+      x: Math.min(Math.max(p.x, KEEP_VIS - vs.w), stage.clientWidth - KEEP_VIS),
+      y: Math.max(p.y, MENUBAR)
+      /* No floor clamp — the dock floats above windows (z-index) so a
+         window can slide underneath it, just like real macOS.          */
+    };
+  }
+
+  function place() {
+    pos = clamp(pos);
+    win.style.left      = Math.round(pos.x) + 'px';
+    win.style.top       = Math.round(pos.y) + 'px';
+    win.style.width     = winW + 'px';
+    win.style.height    = winH + 'px';
+    win.style.transform = (scale < 1 && !userResized) ? 'scale(' + scale + ')' : '';
+    updateHandles();
+  }
+
+  function fit() {
+    if (fullscreen) return;
+    if (!userResized) {
+      winW  = NATIVE_W;
+      winH  = NATIVE_H;
+      scale = Math.min(1,
+        (stage.clientWidth  - 12) / NATIVE_W,
+        (dockTop() - MENUBAR)     / NATIVE_H
+      );
+    } else {
+      scale = 1;
+    }
+    if (!moved) {
+      var vs = visualSize();
+      pos = { x: (stage.clientWidth - vs.w) / 2, y: TOP };
+    }
+    place();
+  }
+
+  /* ── resize handles ───────────────────────────────────────────────────── */
+
+  function updateHandles() {
+    if (fullscreen || minimized) { hideHandles(); return; }
+    var vs = visualSize();
+    var x = pos.x, y = pos.y, w = vs.w, h = vs.h;
+    var T = 8, C = 14;
+
+    setPH('rh-n',  x + C/2,   y - T/2,   w - C,     T      );
+    setPH('rh-s',  x + C/2,   y + h-T/2, w - C,     T      );
+    setPH('rh-e',  x + w-T/2, y + C/2,   T,         h - C  );
+    setPH('rh-w',  x - T/2,   y + C/2,   T,         h - C  );
+    setPH('rh-ne', x + w-C,   y,         C + T/2,   C + T/2);
+    setPH('rh-se', x + w-C,   y + h-C,   C + T/2,   C + T/2);
+    setPH('rh-sw', x - T/2,   y + h-C,   C + T/2,   C + T/2);
+    setPH('rh-nw', x - T/2,   y,         C + T/2,   C + T/2);
+
+    stage.querySelectorAll('.rh').forEach(function (el) {
+      el.style.display = '';
+    });
+  }
+
+  function hideHandles() {
+    stage.querySelectorAll('.rh').forEach(function (el) {
+      el.style.display = 'none';
+    });
+  }
+
+  function setPH(id, x, y, w, h) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.style.left   = Math.round(x) + 'px';
+    el.style.top    = Math.round(y) + 'px';
+    el.style.width  = Math.round(w) + 'px';
+    el.style.height = Math.round(h) + 'px';
+  }
+
+  function initResize(id, edges) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var from = null;
+
+    el.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      from = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y, w: winW, h: winH };
+      userResized = true;
+      scale = 1;
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+      e.stopPropagation();
+    });
+
+    el.addEventListener('pointermove', function (e) {
+      if (!from) return;
+      var dx = e.clientX - from.px;
+      var dy = e.clientY - from.py;
+      var nx = from.x, ny = from.y, nw = from.w, nh = from.h;
+
+      if (edges.indexOf('e') >= 0) nw = Math.max(MIN_W, from.w + dx);
+      if (edges.indexOf('w') >= 0) { nw = Math.max(MIN_W, from.w - dx); nx = from.x + (from.w - nw); }
+      if (edges.indexOf('s') >= 0) nh = Math.max(MIN_H, from.h + dy);
+      if (edges.indexOf('n') >= 0) { nh = Math.max(MIN_H, from.h - dy); ny = from.y + (from.h - nh); }
+
+      winW = nw; winH = nh;
+      pos  = clamp({ x: nx, y: ny });
+      place();
+    });
+
+    function endR(e) {
+      if (!from) return;
+      from = null;
+      try { el.releasePointerCapture(e.pointerId); } catch (err) {}
+    }
+    el.addEventListener('pointerup',     endR);
+    el.addEventListener('pointercancel', endR);
+  }
+
+  /* ── drag ─────────────────────────────────────────────────────────────── */
+
+  var dragFrom = null;
+
+  bar.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    if (e.target.closest('button, .window-controls, .tb-address')) return;
+    if (fullscreen) return;
+
+    dragFrom = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y };
+    moved = true;
+    win.classList.add('is-dragging');
+    try { bar.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  });
+
+  bar.addEventListener('pointermove', function (e) {
+    if (!dragFrom) return;
+    pos = {
+      x: dragFrom.x + (e.clientX - dragFrom.px),
+      y: dragFrom.y + (e.clientY - dragFrom.py)
+    };
+    place();
+  });
+
+  function endDrag(e) {
+    if (!dragFrom) return;
+    dragFrom = null;
+    win.classList.remove('is-dragging');
+    try { bar.releasePointerCapture(e.pointerId); } catch (err) {}
+  }
+  bar.addEventListener('pointerup',     endDrag);
+  bar.addEventListener('pointercancel', endDrag);
+
+  /* ── fullscreen ───────────────────────────────────────────────────────── */
+
+  function enterFullscreen() {
+    preFsState = { pos: { x: pos.x, y: pos.y }, w: winW, h: winH, scale: scale };
+    fullscreen = true;
+    scale  = 1;
+    pos    = { x: 0, y: MENUBAR };
+    winW   = stage.clientWidth;
+    winH   = stage.clientHeight - MENUBAR;
+    win.classList.add('is-fullscreen');
+    place();
+  }
+
+  function exitFullscreen() {
+    fullscreen = false;
+    if (preFsState) {
+      pos   = preFsState.pos;
+      winW  = preFsState.w;
+      winH  = preFsState.h;
+      scale = preFsState.scale;
+      preFsState = null;
+    }
+    win.classList.remove('is-fullscreen');
+    place();
+  }
+
+  function toggleFullscreen() {
+    if (fullscreen) exitFullscreen(); else enterFullscreen();
+  }
+
+  /* Double-click title bar (not on controls) → toggle fullscreen */
+  bar.addEventListener('dblclick', function (e) {
+    if (e.target.closest('button, .window-controls, .tb-address')) return;
+    toggleFullscreen();
+  });
+
+  /* ── window controls (traffic lights) ────────────────────────────────── */
+
+  function minimize() {
+    if (minimized) return;
+    minimized = true;
+    win.style.transition = 'opacity 0.18s ease';
+    win.style.opacity    = '0';
+    hideHandles();
+    setTimeout(function () {
+      win.hidden           = true;
+      win.style.transition = '';
+      win.style.opacity    = '';
+    }, 190);
+    updateDockDot();
+  }
+
+  function restoreWindow() {
+    minimized    = false;
+    win.hidden   = false;
+    win.style.opacity = '0';
+    place();
+    /* Two rAFs so the browser paints the hidden→visible state before
+       we start the fade-in transition.                               */
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        win.style.transition = 'opacity 0.18s ease';
+        win.style.opacity    = '';
+        setTimeout(function () { win.style.transition = ''; }, 200);
+      });
+    });
+    updateDockDot();
+  }
+
+  var wcs = win.querySelectorAll('.window-controls span');
+  if (wcs[0]) wcs[0].addEventListener('click', function () {
+    /* Red — close */
+    win.hidden = true;
+    minimized  = false;   /* "closed", not minimized */
+    hideHandles();
+    updateDockDot();
+  });
+  if (wcs[1]) wcs[1].addEventListener('click', minimize);         /* Yellow — minimize */
+  if (wcs[2]) wcs[2].addEventListener('click', toggleFullscreen); /* Green  — fullscreen */
+
+  /* ── dock integration ─────────────────────────────────────────────────── */
+
+  function updateDockDot() {
+    var btn = document.querySelector('.dock [aria-label="Safari"]');
+    if (!btn) return;
+    /* Show dot whenever the window exists (minimized counts as open) */
+    btn.classList.toggle('is-open', !win.hidden || minimized);
+  }
+
+  function initDock() {
+    var btn = document.querySelector('.dock [aria-label="Safari"]');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      if (win.hidden) restoreWindow(); else minimize();
+    });
+    updateDockDot();
+  }
+
+  /* ── initialise ──────────────────────────────────────────────────────── */
+
+  initResize('rh-n',  'n');
+  initResize('rh-s',  's');
+  initResize('rh-e',  'e');
+  initResize('rh-w',  'w');
+  initResize('rh-ne', 'ne');
+  initResize('rh-se', 'se');
+  initResize('rh-sw', 'sw');
+  initResize('rh-nw', 'nw');
+
+  function init() {
+    fit();
+    initDock();
+  }
+
+  /* os-shell.js registers its own DOMContentLoaded listener (to inject the
+     dock) before this inline script runs, so by the time our handler fires
+     the dock is already in the DOM.                                        */
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+  window.addEventListener('resize', fit);
+}());
+</script>
+</body>
+</html>

@@ -1,2 +1,6 @@
 .DS_Store
 *.zip
+
+# Skills symlinked in from the shared skills folder outside this repo —
+# the link is absolute and would be broken for anyone else.
+.claude/skills/section-snap-scroll

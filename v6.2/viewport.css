@@ -1,0 +1,600 @@
+/* ---------------------------------------------------------------------------
+   v6.1 — the viewport
+   1:1 with Figma "Desktop Template" (Term-3 UX Final Project, node 642:27350),
+   a fixed 1512 x 982 frame: the black macOS menu bar over Microsoft Teams
+   running full screen, dark, mid-call.
+
+   This is only the backdrop. All of the behaviour lives in the floating
+   Research Script panel (research-panel.css / research-panel.js).
+--------------------------------------------------------------------------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  /* Desktop-only by design — below 1100px it scrolls sideways rather than
+     reflowing to a phone layout — but above that it is a real responsive
+     desktop, not a fixed picture of one. */
+  min-width: 1100px;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro', Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The desktop fills the window. Every measurement below is the Figma value
+   at 1512 x 982; anything that has to move with the width is anchored to the
+   edge or the centre it was measured against, so the frame still lands 1:1
+   at that size. */
+.stage { position: absolute; inset: 0; overflow: hidden; }
+
+.viewport {
+  position: absolute;
+  inset: 0;
+  min-width: 1100px;
+  overflow: hidden;
+  background: #000;
+}
+
+/* --- Menu bar (Figma 642:27687 — 1512 x 34, padding 5px 10px) ------------ */
+.menubar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  padding: 5px 10px;
+  background: #000;
+}
+
+.menu-group { display: flex; align-items: center; }
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 590;
+  letter-spacing: -0.08px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.menu-item.app-name { font-weight: 700; }
+.menu-clock { padding-right: 0; font-weight: 400; }
+
+.apple-logo { display: flex; align-items: center; padding: 0 11px; }
+.apple-logo svg { display: block; width: 13px; height: 17px; }
+
+.menu-item svg { display: block; fill: none; stroke: #fff; }
+.glyph-wifi    { width: 18px; height: 16px; }
+.glyph-search  { width: 15px; height: 15px; }
+.glyph-person  { width: 15px; height: 15px; }
+.glyph-control { width: 16px; height: 16px; }
+
+/* --- Teams (Figma 642:27352 — 1512 x 948, dark) -------------------------- */
+.teams {
+  position: absolute;
+  inset: 34px 0 0 0;
+  overflow: hidden;
+  background: #1f1f1f;
+  font-size: 14px;
+}
+
+/* Top bar — 1512 x 50.55, #0a0a0a */
+.tt {
+  position: absolute;
+  inset: 1px 0 auto 0;
+  height: 50.554px;
+  background: #0a0a0a;
+}
+.tt-waffle,
+.tt-mark { position: absolute; top: 14.57px; width: 21.421px; height: 21.421px; }
+.tt-waffle { left: 26px; }
+.tt-mark   { left: 65.421px; }
+.tt-waffle img, .tt-mark img { display: block; width: 100%; height: 100%; }
+
+.tt-search {
+  position: absolute;
+  left: calc(50% - 226.24px);   /* Figma centres it 24px right of the middle */
+  top: 8.14px;
+  display: flex;
+  align-items: center;
+  width: min(501.261px, 42vw);
+  height: 34.274px;
+  border-radius: 4px;
+  background: #242424;
+}
+.tt-search .btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 54.625px;
+  padding-right: 8.03px;
+}
+.tt-search .btn img { display: block; width: 19.279px; height: 21.421px; opacity: 0.85; }
+.tt-search .field {
+  flex: 1;
+  padding-left: 9.425px;
+  color: #adadad;
+  font-size: 14px;
+  letter-spacing: -0.15px;
+}
+
+.tt-more {
+  position: absolute;
+  right: 56.768px;
+  top: 4.498px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34.274px;
+  height: 33.846px;
+  border-radius: 4px;
+}
+.tt-more img { display: block; width: 21.421px; height: 21.421px; }
+
+.tt-avatar {
+  position: absolute;
+  right: 15.695px;
+  top: 6.426px;
+  width: 29.99px;
+  height: 29.99px;
+}
+.tt-avatar img {
+  display: block;
+  width: 29.99px;
+  height: 29.99px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.tt-avatar .status {
+  position: absolute;
+  right: -0.7px;
+  bottom: -0.7px;
+  width: 10.711px;
+  height: 10.711px;
+}
+.tt-avatar .status img { width: 100%; height: 100%; border-radius: 0; }
+
+/* App rail — 73 wide, #0a0a0a */
+.rail {
+  position: absolute;
+  left: 0;
+  top: 51.554px;
+  bottom: 0;
+  width: 73px;
+  padding-top: 1px;
+  background: #0a0a0a;
+}
+.rail-btn {
+  position: relative;
+  display: block;
+  width: 72.833px;
+  height: 59.98px;
+  border: 0;
+  background: none;
+  color: #e6e6e6;
+  cursor: default;
+}
+.rail-btn .ico {
+  position: absolute;
+  left: 23.564px;
+  top: 8.14px;
+  width: 25.706px;
+  height: 25.706px;
+}
+.rail-btn .ico img { display: block; width: 100%; height: 100%; }
+.rail-btn .label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 36.845px;
+  font-size: 12px;
+  line-height: 15px;
+  text-align: center;
+  letter-spacing: -0.1px;
+}
+
+/* Meeting toolbar — x 73, 1439 x 66.41, #292929 */
+.tbar {
+  position: absolute;
+  left: 73px;
+  right: 0;
+  top: 51.554px;
+  height: 66.406px;
+  background: #292929;
+}
+.tbar-left {
+  position: absolute;
+  left: 0;
+  top: 1.071px;
+  display: flex;
+  align-items: center;
+  width: 103.312px;
+  height: 64.264px;
+  padding-left: 8px;
+}
+.tbar-left .shield {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32.132px;
+  height: 34.274px;
+}
+.tbar-left .shield img { display: block; width: 21.421px; height: 21.421px; }
+.tbar-left .clock {
+  padding-left: 7.283px;
+  color: #d6d6d6;
+  font-size: 14.995px;
+  letter-spacing: -0.161px;
+}
+
+.tbar-cluster {
+  position: absolute;
+  right: 106.97px;             /* butts against the Leave group, as in Figma */
+  top: 1.071px;
+  display: flex;
+  align-items: flex-start;
+  height: 64.264px;
+}
+.tbar-slot {
+  display: flex;
+  justify-content: center;
+  width: 59.98px;
+  padding-top: 6.426px;
+}
+.tbar-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 51.411px;
+  height: 51.411px;
+  padding-top: 3.748px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #e6e6e6;
+  cursor: default;
+}
+.tbar-btn .ico { width: 26.777px; height: 26.777px; }
+.tbar-btn .ico img { display: block; width: 100%; height: 100%; }
+.tbar-btn .label {
+  margin-top: 2.891px;
+  font-size: 12px;
+  line-height: 17.137px;
+  letter-spacing: -0.1px;
+}
+.tbar-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18.137px;
+  height: 64.264px;
+}
+.tbar-divider span { width: 1px; height: 33px; background: #4a4a4a; }
+.tbar-pair { display: flex; align-items: flex-start; width: 81.401px; padding-top: 6.426px; }
+.tbar-pair .tbar-btn { margin-left: 4.284px; }
+.tbar-chevron {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 25.706px;
+  height: 51.411px;
+  border: 0;
+  background: none;
+  cursor: default;
+}
+.tbar-chevron img { display: block; width: 17.137px; height: 17.137px; }
+
+.tbar-right {
+  position: absolute;
+  right: 0;
+  top: 1.071px;
+  display: flex;
+  align-items: flex-start;
+  width: 106.97px;
+  height: 64.264px;
+}
+.tbar-right .tbar-divider { width: 13.853px; }
+.tbar-right .tbar-btn { margin: 6.426px 0 0 8px; }
+.tbar-right .tbar-chevron { margin-top: 6.426px; }
+
+/* Call stage — #1f1f1f, one 200px avatar at 692.5 / 361.45 in-Teams */
+.stage-call {
+  position: absolute;
+  left: 73px;
+  right: 0;
+  top: 117.96px;
+  bottom: 0;
+  background: #1f1f1f;
+}
+.stage-call .who {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: #f0dbff;
+  color: #8144ad;
+  font-size: 72px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+/* --- The script cue ------------------------------------------------------
+   Beside the search box: a real button with a real accessible name, drawn
+   at zero opacity so a participant on the call never sees the script being
+   driven. Keyboard focus brings it back — nobody tabs mid-demo, and a
+   control you cannot see is a control you cannot reach.
+   `?dev=1` shows it while building.                                        */
+.cue {
+  position: absolute;
+  left: calc(50% + 283px);
+  top: 8.14px;
+  width: 56px;
+  height: 34.274px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: transparent;
+  font: inherit;
+  cursor: default;
+}
+.cue:focus-visible {
+  outline: 2px solid #4da3ff;
+  outline-offset: 2px;
+  color: #e6e6e6;
+  background: #242424;
+}
+.cue[disabled] { pointer-events: none; }
+
+/* A whisper of a hover state: enough for whoever is driving to find it with
+   the mouse, invisible in a recording or a screenshot. */
+.cue:hover { background: rgb(255 255 255 / 4%); }
+.cue--back { left: calc(50% + 343px); width: 44px; }
+
+body.dev .cue {
+  color: #7a7a7a;
+  background: #1c1c1c;
+  box-shadow: inset 0 0 0 1px #3a3a3a;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* --- Dock targets --------------------------------------------------------
+   Drag the panel and two targets appear at the edges. Pull towards one and
+   it lights up; let go and the panel snaps flush to that side. */
+.dock-zones {
+  position: absolute;
+  /* under the Teams meeting toolbar, plus the same 16px margin the panel
+     lands with — so the target shows where the panel will actually go */
+  inset: 167.96px 0 12px 0;
+  z-index: 15;                 /* under the panel: it is a target, not a lid */
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+.dock-zones.is-on { opacity: 1; }
+
+.dock-zone {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: min(360px, 26vw);
+  height: min(800px, calc(100vh - 180px));
+  border: 2px dashed rgb(255 255 255 / 24%);
+  border-radius: 22px;
+  background: rgb(255 255 255 / 5%);
+  backdrop-filter: blur(2px);
+  transform: translateY(-50%) scale(0.97);
+  transition: border-color 200ms ease, background-color 200ms ease,
+              transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.dock-zones.is-on .dock-zone { transform: translateY(-50%) scale(1); }
+.dock-zone--left  { left: 40px; }
+.dock-zone--right { right: 40px; }
+
+.dock-zone.is-armed {
+  border-color: #3b9dff;
+  background: rgb(59 157 255 / 16%);
+  box-shadow: inset 0 0 0 1px rgb(59 157 255 / 35%), 0 0 32px rgb(59 157 255 / 18%);
+}
+
+.dock-icon {
+  display: flex;
+  width: 20px;
+  height: 17px;
+  border: 1.8px solid rgb(255 255 255 / 55%);
+  border-radius: 3px;
+  overflow: hidden;
+  transition: border-color 200ms ease;
+}
+.dock-icon span {
+  width: 50%;
+  background: rgb(255 255 255 / 45%);
+  transition: background-color 200ms ease;
+}
+.dock-zone--right .dock-icon { justify-content: flex-end; }
+.dock-zone.is-armed .dock-icon { border-color: #4da3ff; }
+.dock-zone.is-armed .dock-icon span { background: #4da3ff; }
+
+.dock-label {
+  color: rgb(255 255 255 / 68%);
+  font-size: 15px;
+  font-weight: 600;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 55%);
+  transition: color 200ms ease;
+}
+.dock-zone.is-armed .dock-label { color: #4da3ff; }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-zones, .dock-zone { transition-duration: 1ms; }
+}
+
+/* --- Ria's follow-up ------------------------------------------------------
+   Figma 651:27776. When Ria offers probes, they surface on the call stage
+   too — the researcher is looking at the participant, not at the panel. */
+/* .followup sets display, which outranks the UA's [hidden] rule. */
+/* --- Cues under the participant ------------------------------------------
+   One column, so the follow-up and the section offer stack instead of each
+   having to know where the other one is. */
+.stage-cues {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 126px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  translate: -50% 0;
+}
+
+/* --- Follow-up — Figma 688:34752 -----------------------------------------
+   No card any more: the label and the chips sit straight on the call, and
+   the shadow moved off the container onto the chip row, which is now the
+   only thing with a surface. */
+.followup[hidden] { display: none; }
+.followup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 7.6px 12px;
+  border-radius: 16px;
+  animation: followup-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes followup-in {
+  from { opacity: 0; translate: 0 10px; scale: 0.96; }
+  to   { opacity: 1; translate: 0 0; scale: 1; }
+}
+.followup-label {
+  color: #929292;
+  font-family: Inter, -apple-system, system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.followup-chips {
+  display: flex;
+  align-items: center;
+  gap: 4.351px;
+  /* The frame's own five-stop stack, on the row rather than each chip: one
+     shadow under the group, not two overlapping ones. */
+  filter:
+    drop-shadow(0 84.121px 16.679px rgb(0 0 0 / 1%))
+    drop-shadow(0 47.862px 14.504px rgb(0 0 0 / 5%))
+    drop-shadow(0 21.756px 10.878px rgb(0 0 0 / 9%))
+    drop-shadow(0 5.801px 5.801px rgb(0 0 0 / 10%));
+}
+.followup-chips b {
+  padding: 0 8.702px 1.45px;
+  border: 0.5px solid rgb(255 255 255 / 5%);
+  border-radius: 8px;
+  background: #272727;
+  color: #f0f0f0;
+  font-family: Inter, -apple-system, system-ui, sans-serif;
+  font-size: 15.954px;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: nowrap;
+  animation: followup-chip 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.followup-chips b:nth-child(2) { animation-delay: 80ms; }
+.followup-chips b:nth-child(3) { animation-delay: 160ms; }
+@keyframes followup-chip {
+  from { opacity: 0; translate: 0 4px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+
+/* --- "Almost completed" — Figma 688:34761 ---------------------------------
+   An offer, not an instruction: it appears when a section is nearly spent and
+   takes itself away again. The stroke along the bottom of the pill is how
+   long it has left — eight seconds, left to right, and when it reaches the
+   far side the cue goes with it. */
+.jumpcue[hidden] { display: none; }
+.jumpcue {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 87px;
+  animation: followup-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.jumpcue-label {
+  margin: 0;
+  color: #939393;
+  font-family: Inter, -apple-system, system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+}
+.jumpcue-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 35px;
+  overflow: hidden;              /* the stroke is clipped by the pill */
+  border: 1px solid rgb(255 255 255 / 3%);
+  border-radius: 38px;
+  background: #292929;
+  color: #fff;
+  font-family: Inter, -apple-system, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+.jumpcue-btn:hover { background: #333; }
+.jumpcue-btn:active { transform: scale(0.96); }
+.jumpcue-btn:focus-visible { outline: 2px solid #4da3ff; outline-offset: 2px; }
+
+/* 24 x 1.083 at half strength, run from just off one edge to just off the
+   other. `left` rather than a transform because the distance is the button's
+   own width, which only the layout knows — and a 1px bar costs nothing to
+   repaint. */
+.jumpcue-bar {
+  position: absolute;
+  /* Flush with the inside of the pill's border, not Figma's -1px. `overflow:
+     hidden` clips to the padding box, so at -1px the 1.083px bar sat 1px below
+     the clip and only 0.04px of it survived — it was running the full eight
+     seconds where nobody could see it. */
+  bottom: 0;
+  left: -25px;
+  width: 24px;
+  height: 1.083px;
+  background: #d9d9d9;
+  opacity: 0.5;
+  animation: jumpcue-sweep 8s linear forwards;
+}
+@keyframes jumpcue-sweep {
+  from { left: -25px; }
+  to   { left: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .followup, .followup-chips b, .jumpcue { animation-duration: 1ms; }
+  /* The sweep is a countdown, not decoration — it keeps its eight seconds. */
+}

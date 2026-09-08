@@ -1,0 +1,838 @@
+/* ---------------------------------------------------------------------------
+   v6.1 — Research Script panel
+   1:1 with the thirteen "Main Container" frames on Figma page 642:25878
+   (Term-3 UX Final Project). A fixed 397 x 800 floating panel: it never
+   resizes, so every state has to be spent inside the same box.
+
+   The frames, in order, and what each one is:
+     1  idle — footer bar, Start Recording
+     2  recording, section fresh: every beat lit
+     3  beat 1 done, beat 2 live
+     4  beat 2 done, beat 3 live
+     5  section spent — the next-section link takes over and counts down
+     6  section 2 arrives, fresh again
+     7  a beat marked covered by an earlier answer stays dim
+     8  Ria offers follow-up chips under the live beat
+     9  chips move on with the live beat
+    10  notes drawer open over the script
+    11  a longer section
+    12  paused — End / Resume, live badge gone
+    13  notes drawer open, chevron flipped
+
+   Sizes are Figma values to 3dp. Where two frames disagree the later one
+   wins (see README).
+--------------------------------------------------------------------------- */
+
+/* One focus colour for the whole panel. Measured against every surface it
+   crosses: #1d1d1d 6.4:1, #2d2d2d 5.3:1, #2c2c2c 5.3:1, #303030 5.0:1 —
+   all clear of the 3:1 a non-text indicator needs. */
+:root {
+  --rp-focus: #4da3ff;
+
+  /* The section change is a spring: stiffness 440, damping 34, mass 1.
+     Damping ratio 34 / (2 x sqrt(440)) = 0.810 — 90% of the way in 145ms, 99%
+     by 193ms, settled at 408ms, overshooting 1.3%.
+
+     Four passes to get here: 118 / 16.2 (741ms, 22px travel) was slow and
+     loose; 340 / 30 (466ms, 14px) still drifted; 600 / 38 (337ms, 8px) was
+     snappy but sharp. This keeps that travel and softens the attack back to
+     the middle of the two.
+
+     CSS has no spring(), so the curve is sampled into a linear() to 0.1%. */
+  --rp-spring-ms: 408ms;
+  --rp-spring: linear(
+    0.0000 0.0%, 0.0024 0.8%, 0.0094 1.7%, 0.0272 2.9%, 0.0524 4.2%,
+    0.0835 5.4%, 0.1320 7.1%, 0.2005 9.2%, 0.4517 16.2%, 0.5483 19.2%,
+    0.6240 21.7%, 0.6919 24.2%, 0.7424 26.2%, 0.7957 28.7%, 0.8412 31.2%,
+    0.8795 33.8%, 0.9112 36.2%, 0.9408 39.2%, 0.9636 42.1%, 0.9827 45.4%,
+    0.9984 49.6%, 1.0085 54.6%, 1.0129 61.3%, 1.0091 74.6%, 1.0014 97.5%,
+    1.0010 100.0%
+  );
+
+  /* How far anything travels on that spring. The movement is a hint of
+     direction, not a slide. */
+  --rp-shift: 8px;
+  --rp-shift-title: 5px;
+}
+
+/* --- Shell ---------------------------------------------------------------
+   Fixed length, as asked: 397 x 800, never taller, never shorter. The
+   shadow falls to the right, which is why the panel lives on the left. */
+.rp {
+  position: absolute;
+  left: 97px;                  /* clear of the Teams app rail (73) */
+  top: 108px;                  /* centred in the 948px desktop band */
+  z-index: 20;
+  width: 397px;
+  height: 800px;
+  overflow: hidden;
+  /* the length is fixed; on a short window the whole panel scales as one
+     unit rather than reflowing anything inside it */
+  transform: scale(var(--rp-fit, 1));
+  transform-origin: 0 0;
+  border: 0.5px solid rgb(255 255 255 / 10%);
+  border-radius: 20px;
+  background: #1d1d1d;
+  /* Figma leans the whole stack to the right (101 -> 4px, all x+), which
+     only works with the panel pinned left. It docks either side now, so the
+     shadow is centred and softened: ambient below, contact close in. */
+  box-shadow:
+    0 32px 64px rgb(0 0 0 / 22%),
+    0 12px 28px rgb(0 0 0 / 16%),
+    0 3px 8px rgb(0 0 0 / 12%);
+  transition: left 320ms cubic-bezier(0.16, 1, 0.3, 1),
+              top 320ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 260ms ease;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+/* Picked up, it shrinks to a thumbnail under the cursor — small enough to
+   see the dock target it is being pulled into. The origin is set from the
+   grab point, so the panel contracts around the pointer rather than jumping
+   out from under it. */
+.rp.is-dragging {
+  will-change: left, top, transform;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 220ms ease;
+  transform: scale(calc(var(--rp-fit, 1) * 0.34));
+  box-shadow:
+    0 48px 88px rgb(0 0 0 / 38%),
+    0 18px 36px rgb(0 0 0 / 26%),
+    0 4px 10px rgb(0 0 0 / 16%);
+}
+.rp.is-dragging * { pointer-events: none; }
+
+/* --- Header (52) --------------------------------------------------------- */
+.rp-header {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 24px;
+  border-bottom: 0.5px solid rgb(255 255 255 / 5%);
+  background: #2d2d2d;
+  cursor: grab;
+  user-select: none;    /* it is a drag handle; the script itself stays selectable */
+}
+
+/* A dotted grip, so the header reads as something you can pick up. */
+.rp-grip {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  width: 34px;
+  height: 7px;
+  translate: -50% 0;
+  background-image: radial-gradient(circle, rgb(255 255 255 / 26%) 1px, transparent 1.2px);
+  background-size: 5.6px 4px;
+  transition: background-image 180ms ease;
+}
+.rp-header:hover .rp-grip,
+.rp.is-dragging .rp-grip {
+  background-image: radial-gradient(circle, rgb(255 255 255 / 55%) 1px, transparent 1.2px);
+}
+.rp.is-dragging .rp-header { cursor: grabbing; }
+
+.rp-title {
+  margin: 0;
+  color: #fff;
+  font-family: 'Mona Sans', Inter, sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.rp-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: opacity 260ms ease;
+}
+.rp.is-idle .rp-actions { opacity: 0; pointer-events: none; }
+
+.rp-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 31px;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #fff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease, opacity 200ms ease;
+}
+.rp-btn img { display: block; width: 12px; height: 12px; }
+.rp-btn--pause  { width: 85px; background: #484848; }
+.rp-btn--pause:hover { background: #565656; }
+.rp-btn--end:hover { background: rgb(255 255 255 / 8%); }
+.rp-btn--resume { width: 85px; background: #fff; color: #1f1f1f; }
+.rp-btn--resume:hover { background: #ececec; }
+.rp-btn:focus-visible,
+.rp-start:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp-btn:active, .rp-start:active { transform: scale(0.96); }
+
+/* Pause is the recording control; End + Resume replace it when paused. */
+.rp:not(.is-recording) .rp-btn--pause  { display: none; }
+.rp:not(.is-paused)    .rp-btn--end,
+.rp:not(.is-paused)    .rp-btn--resume { display: none; }
+
+/* --- Section bar (31) ---------------------------------------------------- */
+.rp-secbar {
+  position: absolute;
+  left: -0.5px;
+  top: 52px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 398px;
+  height: 31px;
+  padding: 2px 115px 2px 24px;
+  border: 0.5px solid rgb(255 255 255 / 4%);
+  border-top: 0;
+  border-radius: 1px;
+  background: #2c2c2c;
+  filter:
+    drop-shadow(0 5px 2.5px rgb(0 0 0 / 9%))
+    drop-shadow(0 1px 1.5px rgb(0 0 0 / 10%));
+}
+.rp-secname {
+  color: #fff;
+  font-family: 'Mona Sans', Inter, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.rp-secdot { width: 1.785px; height: 1.785px; background: #959595; }
+.rp-seccount {
+  color: #959595;
+  font-family: 'Mona Sans', Inter, sans-serif;
+  font-size: 9px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.rp-live {
+  position: absolute;
+  right: 22.5px;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transform: translateY(-50%);
+  transition: opacity 300ms ease;
+}
+.rp:not(.is-recording) .rp-live { opacity: 0; }
+.rp-live span {
+  color: #959595;
+  font-family: 'Mona Sans', Inter, sans-serif;
+  font-size: 8px;
+  letter-spacing: 0.32px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.rp-pulse { position: relative; width: 11px; height: 11px; }
+.rp-pulse i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 16px;
+  background: #00ba41;
+  transform: translate(-50%, -50%);
+}
+.rp-pulse i:nth-child(1) { width: 14px; height: 14px; opacity: 0.1; }
+.rp-pulse i:nth-child(2) { width: 11px; height: 11px; opacity: 0.2; }
+.rp-pulse i:nth-child(3) { width: 7px; height: 7px; border-radius: 3.5px; }
+/* Recording is the one thing on this panel that must be unmistakable, so
+   the two outer rings ping outwards rather than breathing in place. The
+   solid core keeps the state readable if the animation never runs. */
+/* One slow ring, once every 2.6s. It is a status light, not an alarm. */
+@media (prefers-reduced-motion: no-preference) {
+  .rp.is-recording .rp-pulse i:nth-child(2) {
+    animation: rp-ping 2.6s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  }
+  .rp.is-recording .rp-pulse i:nth-child(3) { animation: rp-core 2.6s ease-in-out infinite; }
+}
+/* Without the ping the state still reads: three stacked green discs beside
+   the words RIA IS TAKING NOTES. Motion is never the only cue. */
+@keyframes rp-ping {
+  0%   { opacity: 0.28; transform: translate(-50%, -50%) scale(0.65); }
+  70%  { opacity: 0; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+}
+@keyframes rp-core {
+  0%, 100% { opacity: 1;   transform: translate(-50%, -50%) scale(1); }
+  50%      { opacity: 0.8; transform: translate(-50%, -50%) scale(0.92); }
+}
+
+/* --- Script body --------------------------------------------------------- */
+/* The whole script is one document and the body scrolls it, so "Scroll to
+   next section" is literally what happens. Padding clears whatever the
+   notes drawer is standing over at the time. */
+.rp-body {
+  position: absolute;
+  inset: 113.75px 0 0 0;   /* +0.5 border = beats start at 114.25 */
+  z-index: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 0;
+  /* Reserved always, so a question's measure does not change the moment the
+     thumb appears. --rp-gutter is measured once at boot and given back out of
+     the text column's right padding. */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 16%) transparent;
+  /* Scrolled, the top of the document dissolves under the section bar
+     rather than being cut off against its edge. */
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 100%);
+  mask-image: linear-gradient(180deg, #000 0, #000 100%);
+  transition: -webkit-mask-image 200ms ease, mask-image 200ms ease;
+}
+.rp-body.is-scrolled {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 28px, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 28px, #000 100%);
+}
+/* Thin and dark, so the cue that there is more below survives without a
+   bright macOS-default bar cutting through the design. */
+.rp-body::-webkit-scrollbar { width: 6px; }
+.rp-body::-webkit-scrollbar-track { background: transparent; }
+.rp-body::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: rgb(255 255 255 / 14%);
+}
+.rp-body:hover::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 24%); }
+/* Only the open drawer needs room after the last section — every section
+   carries its own trailing air (see .rp-section). */
+.rp.notes-open .rp-body { padding-bottom: 200px; }
+
+/* One section is on screen at a time. Moving between them is a cross-fade
+   in place: the one you are leaving drifts up as it goes, the one arriving
+   drifts up into the same slot. */
+.rp-doc { position: relative; }
+
+.rp-section {
+  position: relative;
+  display: none;
+  flex-direction: column;
+  gap: 36px;
+  /* One section fills exactly what is on show, so the next one always
+     starts below the fold and scrolling on lands it cleanly. The height is
+     set from JS, because what is on show depends on the notes drawer. */
+  /* A section fills the panel, and its 43px tail is what the collapsed notes
+     strip stands over — so a last line is never hidden behind it. */
+  min-height: var(--rp-view, 560px);
+  padding-bottom: 43px;
+}
+.rp-section.is-on { display: flex; }
+.rp-section.is-leaving {
+  display: flex;
+  position: absolute;
+  inset: 0 0 auto 0;
+  pointer-events: none;
+}
+
+/* Both halves start together, so it reads as one dissolve rather than a
+   hand-off. Going forward everything drifts up; going back, everything
+   drifts down — the movement always follows the direction you asked for.
+   The section title travels on the same spring. */
+.rp-section.is-leaving  { animation: rp-sec-out-up var(--rp-spring-ms) var(--rp-spring) forwards; }
+.rp-section.is-entering { animation: rp-sec-in-up var(--rp-spring-ms) var(--rp-spring) both; }
+.rp-section.is-leaving.is-back  { animation-name: rp-sec-out-down; }
+.rp-section.is-entering.is-back { animation-name: rp-sec-in-down; }
+
+@keyframes rp-sec-out-up {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(calc(var(--rp-shift) * -1)); }
+}
+@keyframes rp-sec-in-up {
+  from { opacity: 0; transform: translateY(var(--rp-shift)); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes rp-sec-out-down {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(var(--rp-shift)); }
+}
+@keyframes rp-sec-in-down {
+  from { opacity: 0; transform: translateY(calc(var(--rp-shift) * -1)); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-section.is-leaving, .rp-section.is-entering { animation-duration: 1ms; }
+}
+.rp-section--prose { gap: 16.25px; }   /* the intro frame's tighter gap */
+
+.rp-beats {
+  display: flex;
+  flex-direction: column;
+  padding-left: 24px;
+  padding-right: max(0px, calc(28px - var(--rp-gutter, 0px)));
+}
+.rp-beats--prose     { gap: 32px; }
+.rp-beats--questions { gap: 48px; }
+
+.rp-beat {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.rp-beats--prose .rp-beat { color: #e3e3e3; }
+.rp-beat.is-done,
+.rp-beat.is-covered { opacity: 0.1; }
+
+.rp-beat .num { flex: 0 0 24px; }
+.rp-beat .txt { flex: 1; min-width: 0; }
+
+/* Follow-up chips sit under the live beat without moving it — the question
+   rhythm has to hold still while Ria thinks. */
+.rp-chips {
+  position: absolute;
+  left: 25px;
+  top: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4.351px;
+  margin-top: 3px;
+}
+.rp-chip {
+  display: flex;
+  align-items: center;
+  height: 17.9px;
+  padding: 0 8.702px;
+  border: 0.5px solid rgb(255 255 255 / 5%);
+  border-radius: 5px;
+  background: #202020;
+  color: #878787;        /* 4.5:1 on #202020 — Figma has #646464 at 2.8:1 */
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(4px);
+  animation: rp-chip-in 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.rp-chip:nth-child(2) { animation-delay: 70ms; }
+.rp-chip:nth-child(3) { animation-delay: 140ms; }
+@keyframes rp-chip-in {
+  to { opacity: 1; transform: none; }
+}
+
+/* --- "Scroll to next section" -------------------------------------------- */
+@property --rp-pie {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+/* Nothing at rest: this row IS the countdown, so it appears with it. */
+.rp-next {
+  display: none;
+  align-items: center;
+  padding-left: 28px;
+}
+.rp-next.is-armed { display: flex; }
+.rp-beats--prose + .rp-next { padding-left: 24px; }
+
+/* The mark opens its 14.422px slot as the row appears. */
+.rp-pie {
+  width: 0;
+  height: 14.422px;
+  border-radius: 50%;
+  background: conic-gradient(#d9d9d9 var(--rp-pie), transparent 0);
+  opacity: 0;
+  transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              margin-right 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 200ms ease;
+}
+.rp-next.is-armed .rp-pie {
+  width: 14.422px;
+  margin-right: 5px;
+  opacity: 1;
+  animation: rp-pie-drain var(--rp-pie-dur, 4000ms) linear forwards;
+}
+.rp.is-paused .rp-pie { animation-play-state: paused; }
+@keyframes rp-pie-drain {
+  from { --rp-pie: 100%; }
+  to   { --rp-pie: 0%; }
+}
+
+.rp-next-inner { display: flex; align-items: center; gap: 3px; }
+
+.rp-next-label {
+  border: 0;
+  background: none;
+  color: #fff;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 18px;
+  text-align: center;
+  cursor: pointer;
+  transition: opacity 240ms ease;
+}
+.rp-next-label:hover { opacity: 0.75; }
+.rp-next-label:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 3px; border-radius: 3px; }
+
+.rp-kbd { display: flex; align-items: center; gap: 3.027px; height: 11.5px; }
+.rp-kbd b {
+  display: grid;
+  place-items: center;
+  min-width: 11.504px;
+  height: 11.5px;
+  padding: 0 2.422px;
+  border: 0.605px solid #848484;
+  border-radius: 2.422px;
+  background: rgb(15 15 15 / 10%);
+  box-shadow: 0 1.211px 0 0 #848484;
+  color: #848484;        /* 4.6:1 — Figma has #4f4f4f at 2.1:1 */
+  font-size: 7.266px;
+  font-weight: 500;
+  line-height: 7.266px;
+}
+
+/* --- Notes drawer --------------------------------------------------------
+   309 tall, anchored 6px below the panel floor when open. Collapsed it
+   drops 135px, which leaves the header strip and its fade on show. */
+.rp-notes {
+  position: absolute;
+  left: -0.5px;
+  bottom: -6px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: 398px;
+  height: 309px;
+  padding-bottom: 6px;
+  /* Opaque. Collapsed, the strip rests flush on the panel floor — and while
+     idle the footer bar stands on that same ground, so the strip is simply
+     out of sight until recording starts. */
+  transform: translateY(var(--rp-notes-y, 199px));
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.rp.notes-open .rp-notes { transform: none; }
+
+/* The fade is a flat #1c1c1c ramp in Figma — drawn here rather than
+   shipped as a PNG so it stays crisp. */
+.rp-notes-fade {
+  flex: 0 0 61.508px;
+  background: linear-gradient(180deg, rgb(28 28 28 / 0%) 0%, #1c1c1c 100%);
+}
+
+.rp-notes-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 2px;
+  filter:
+    drop-shadow(0 14px 7px rgb(0 0 0 / 61%))
+    drop-shadow(0 4px 4px rgb(0 0 0 / 70%));
+}
+
+.rp-notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 9px 10px 9px 18px;
+  border-bottom: 1px solid #3b3b3b;
+  background: #303030;
+  font: inherit;
+}
+.rp-notes-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 8px;
+  background: #303030;
+  color: #fff;
+  font-family: 'Mona Sans', Inter, sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: -0.1px;
+  line-height: 1.4;
+  text-shadow: 0 0 4px rgb(0 0 0 / 55%);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.rp-notes-toggle:hover { background: #3a3a3a; }
+.rp-notes-toggle:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+
+.rp-notes-tools { display: flex; align-items: center; gap: 4px; }
+.rp-note-tool {
+  height: 20px;
+  padding: 0 8px;
+  border: 0.5px solid rgb(255 255 255 / 10%);
+  border-radius: 6px;
+  background: #3a3a3a;
+  color: #e3e3e3;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: -0.05px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.rp-note-tool:hover { background: #4a4a4a; color: #fff; }
+.rp-note-tool:active { transform: scale(0.96); }
+.rp-note-tool:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp-notes-toggle img {
+  display: block;
+  width: 10px;
+  height: 10px;
+  transform: scaleY(-1);
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.rp.notes-open .rp-notes-toggle img { transform: none; }
+
+.rp-notes-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 4px max(0px, calc(16px - var(--rp-gutter, 0px))) 12px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  background: #303030;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 18%) transparent;
+}
+.rp-notes-body::-webkit-scrollbar { width: 6px; }
+.rp-notes-body::-webkit-scrollbar-track { background: transparent; }
+.rp-notes-body::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: rgb(255 255 255 / 16%);
+}
+.rp-notes-body:hover::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 26%); }
+/* Collapsed, the strip below "Your notes" is empty in every frame — the
+   notes only surface once the drawer is up. */
+.rp-notes-body {
+  gap: 10px;
+  transition: opacity 220ms ease;
+}
+.rp:not(.notes-open) .rp-notes-body {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A small document, not one line at a time: paragraphs, bullets and
+   numbers, each block stamped with the moment it was started. Ria's own
+   notes are taken silently and never appear here. */
+.rp-note-doc {
+  position: relative;
+  min-height: 100%;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.5;
+  outline: none;
+}
+/* No ring: the caret is the indicator here, and a blue box around a whole
+   document reads as an error state. The surface lifts a little instead. */
+.rp-note-doc:focus-visible { outline: none; }
+.rp-notes-body:focus-within { background: #333; }
+
+/* The document always holds at least one <p><br>, so neither :empty nor
+   :placeholder-shown can find it — JS carries the class instead. */
+.rp-note-doc.is-empty::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #fff;
+  opacity: 0.5;             /* 4.6:1 on #303030 */
+  pointer-events: none;
+  user-select: none;
+}
+.rp-note-doc > * { margin: 0 0 8px; }
+.rp-note-doc > *:last-child { margin-bottom: 0; }
+.rp-note-doc ul, .rp-note-doc ol { padding-left: 18px; }
+.rp-note-doc blockquote {
+  position: relative;
+  margin: 0 0 8px;
+  padding-left: 12px;
+  border-left: 2px solid rgb(255 255 255 / 22%);
+  color: #fff;
+  font-style: italic;
+  opacity: 0.9;
+}
+.rp-note-doc li { margin-bottom: 4px; }
+.rp-note-doc p, .rp-note-doc li { position: relative; }
+
+/* The stamp sits at the end of the sentence, a size down. Pseudo-content,
+   so it is never part of the text you are editing. */
+.rp-note-doc [data-t]::after {
+  content: attr(data-t);
+  margin-left: 6px;
+  color: #fff;
+  font-family: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
+  font-size: 9px;
+  opacity: 0.45;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 1px;
+  user-select: none;
+  pointer-events: none;
+}
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Footer (idle only) --------------------------------------------------- */
+.rp-foot {
+  position: absolute;
+  left: -0.5px;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 398px;
+  padding: 12px 12px 12px 20px;
+  border-top: 0.5px solid rgb(255 255 255 / 10%);
+  background: #2d2d2d;
+  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1), opacity 240ms ease;
+}
+.rp:not(.is-idle) .rp-foot {
+  opacity: 0;
+  transform: translateY(100%);
+  pointer-events: none;
+}
+.rp-foot-label {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.14px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.rp-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border: 1.862px solid rgb(255 255 255 / 5%);
+  border-radius: 24px;
+  background: #007554;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.14px;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+.rp-start:hover { background: #008a63; }
+.rp-start:active { transform: scale(0.96); }
+
+.rp-kbd--green { gap: 3.848px; height: 14.615px; }
+.rp-kbd--green b {
+  min-width: 14.621px;
+  height: 14.615px;
+  padding: 0 3.078px;
+  border: 0.77px solid #b0d3c9;
+  border-radius: 3.078px;
+  box-shadow: 0 1.539px 0 0 #b0d3c9;
+  color: #b0d3c9;
+  font-size: 9.234px;
+  line-height: 9.234px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp *, .rp *::before, .rp *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* --- Live region ---------------------------------------------------------
+   Ria moving on is a visual change only — opacity and position. This says
+   the same thing to a screen reader. */
+.rp-announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Docked to an edge ---------------------------------------------------
+   The side that meets the screen edge squares off, so it reads as attached
+   rather than floating a pixel away. */
+.rp.is-docked-left  { border-radius: 0 20px 20px 0; }
+.rp.is-docked-right { border-radius: 20px 0 0 20px; }
+.rp.is-docked-left  { box-shadow: 18px 0 48px rgb(0 0 0 / 24%), 4px 0 12px rgb(0 0 0 / 14%); }
+.rp.is-docked-right { box-shadow: -18px 0 48px rgb(0 0 0 / 24%), -4px 0 12px rgb(0 0 0 / 14%); }
+
+/* --- Section heading swap ------------------------------------------------ */
+/* The title is chrome — the body scrolls under it — but on a section change
+   it is displaced along with the body it names, the same way and at the same
+   speed. */
+.rp-secbar.is-swapping > .rp-secname,
+.rp-secbar.is-swapping > .rp-secdot,
+.rp-secbar.is-swapping > .rp-seccount {
+  animation: rp-title-up var(--rp-spring-ms) var(--rp-spring) both;
+}
+.rp-secbar.is-swapping.is-back > .rp-secname,
+.rp-secbar.is-swapping.is-back > .rp-secdot,
+.rp-secbar.is-swapping.is-back > .rp-seccount {
+  animation-name: rp-title-down;
+}
+@keyframes rp-title-up {
+  from { opacity: 0; transform: translateY(var(--rp-shift-title)); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes rp-title-down {
+  from { opacity: 0; transform: translateY(calc(var(--rp-shift-title) * -1)); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* --- Beat state changes fade rather than snap ---------------------------- */
+.rp-beat { transition: opacity 480ms cubic-bezier(0.33, 1, 0.68, 1); }
+.rp-chips { transition: opacity 240ms ease; }
+
+
+
+/* Empty lines still need a box to sit in. */
+.rp-note-doc p:empty::before,
+.rp-note-doc li:empty::before { content: ''; display: inline-block; }
+
+/* --- First paint ---------------------------------------------------------
+   Nothing animates into place on load. Without this the drawer transitions
+   from its declared offset to the one JS sets, a second after the page has
+   already been drawn — it reads as the bar floating and then dropping. */
+.rp.is-booting,
+.rp.is-booting * {
+  transition: none !important;
+  animation: none !important;
+}
