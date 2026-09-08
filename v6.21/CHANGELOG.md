@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.6`](#v6216--the-notes-bar-and-notepad-rebuilt-on-the-revised-frames) | the notes bar and notepad, rebuilt on the revised frames |
 | [`v6.21.5`](#v6215--the-summary-settles-rather-than-spins) | the summary settles rather than spins |
 | [`v6.21.4`](#v6214--the-transcript-reads-as-a-conversation) | the transcript reads as a conversation |
 | [`v6.21.3`](#v6213--nothing-yet) | double space with nothing to quote says so |
@@ -21,6 +22,52 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.6 — the notes bar and notepad, rebuilt on the revised frames
+
+`688:34147` and `688:34234` had both moved on since .0 was built. The old read had the bar
+living *on* the card's floor when shut and stepping down onto the shell when open. It does
+not: **the bar is a row on the shell in both states**, and the card is cut short above it in
+both. Everything below follows from that.
+
+| | was built | frame now says |
+| --- | --- | --- |
+| Card, notes away | 711 tall, floor at 793 | **683**, floor at **765** |
+| Card, pad open | 533, floor at 615 | unchanged |
+| Bar, notes away | a `#2d2d2d` strip on the card's floor at 758, radius 4 / 18.63 | **bare row on the shell at y 771**, no ground |
+| Bar, pad open | a bare row at 624.37, inset 22 → 378 | **y 623**, chevron at x 12 |
+| Bar contents | moved sideways between the two states | **same x in both** — 12, 30, 349, 385 |
+| Notepad | 379 wide at x 10, text at x 34 / y 651 | **386 at x 6**, text at **x 14 / y 653**, radius 12 / 20 |
+| Chevron | 14px box | **16px**, per `724:35565` |
+| Transcript toggle | a bare glyph ([`v6.21.1`](#v6211--the-notes-bar-and-pad-closer-to-the-frames)) | **a pill**, `724:35553`, 30.9 × 18.63, radius 6 / 10 |
+
+**The bar is one row in two places now, not one shape in two shapes.** Its height, contents
+and horizontal positions are identical in both states; only the block's y changes, by 146.
+Nothing inside the bar moves sideways as the pad opens, which is what makes the two read as
+one bar rather than two.
+
+**The card is cut in both states.** `--rp-card-cut` was 0 → 178; it is 28 → 178. The clip
+approach is unchanged and still the point: the box, the scroller and every number inside it
+stay put, so opening the notes moves nothing in the script.
+
+**The bottom fade moved into the card**, pinned to the cut with `bottom: var(--rp-card-cut)`,
+so it lands over the script at 765 or 615 without having to know which. That drops the pair of
+hand-fitted heights .2 needed. `readPad` becomes 75 shut and 225 open — both just "the cut,
+less the 48px ramp" — `NOTES_ROOM_MAX` 150, and `--rp-tail` 95.
+
+**The transcript pill is back.** [`v6.21.1`](#v6211--the-notes-bar-and-pad-closer-to-the-frames)
+stripped it to a bare glyph on the reading that the frames put only Take Quote on the right of
+the bar. The frames have since put the toggle there themselves, drawn as a pill, so the pill
+is back — with the exported caption mark (`724:35554`) in place of the three CSS bars.
+
+**The chevron becomes a cross, and now the frames say so.** `724:35565` is a chevron and
+`724:35574` is a cross, at 16px. Kept as the two-bar morph rather than swapping two SVGs,
+with the arm lengths taken off the exports: 5.51 offset 1.95 either side of centre for the
+chevron, 9.81 through the middle for the cross.
+
+**Not built:** `724:35568`, a round light "Button - Close onboarding" over the script in
+`688:34147`. That belongs to the first-run overlay, which v6.21 already dismisses with its own
+**Got it** — worth a decision of its own rather than smuggling in here.
 
 ## v6.21.5 — the summary settles rather than spins
 

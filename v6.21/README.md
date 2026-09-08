@@ -46,48 +46,52 @@ completed", the session summary, the first-run card — is v6.2's, re-anchored t
 | Section title | panel y 101 | card y 13 (**panel 95**) |
 | First beat | panel y 160, 36px indent | card y 87 (**panel 169**), **27px** indent inside the card |
 | Beat type | 20px / 1.4, `#e3e3e3` | 20px / **1.5**, **`#fff`** — 30px rows on the same 48px gap |
-| Notes shut | a `#303030` card with a two-drop shadow, floating on the script | a **`#2d2d2d` strip on the card's floor** at y 758, radius 4 / 18.63, no shadow |
-| Notes open | the card slid up over the script | the **script card is cut to 615** and the pad stands on the shell below it |
-| Notes surface | `#303030`, its own colour | **none** — the pad *is* the shell, `#2d2d2d` on `#2d2d2d` |
-| Notes text | x 24 in the drawer | **x 34**, first line at **y 651**, per `688:34322` |
+| Notes bar | a row inside a `#303030` card, floating on the script | **bare type on the shell**, under the card, in both states — y 771 shut, y 623 open |
+| Notes shut | the card's drawer collapsed onto the panel floor | the **script card is cut to 765** and the bar sits below it |
+| Notes open | the drawer slid up over the script | the **card is cut to 615** and the pad fills the rest |
+| Notes surface | `#303030`, its own colour, with a shadow | **`#2d2d2d` on `#2d2d2d`** — invisible, so what you see is the card getting shorter |
+| Notes text | x 24 in the drawer | **x 14**, first line at **y 653**, per `688:34322` |
 
 ## The one thing worth explaining
 
 **The card is clipped, not resized.**
 
-Figma draws the open state as a shorter card: 533 instead of 711, ending at 615 with its own
-rounded corners, and the notes standing on the shell underneath. The obvious way to build
-that is to animate the card's height — and it is the wrong way. The script scroller is the
-card's own box. Shrink it and every measurement the script depends on moves underneath the
-reader: what counts as one screenful, how far a section can scroll, where a section comes to
-rest. Opening the notes would shuffle the script.
+Figma draws two card heights: 683 with the notes away (`688:34203`, floor at 765) and 533
+with the pad up (`688:34290`, floor at 615), each ending on its own rounded corners with the
+notes below it on the shell. The obvious way to build that is to animate the card's height —
+and it is the wrong way. The script scroller *is* the card's box. Shrink it and every
+measurement the script depends on moves underneath the reader: what counts as one screenful,
+how far a section can scroll, where a section comes to rest. Opening the notes would shuffle
+the script.
 
-So the card keeps its 711 and gives up 178px of *clip* instead:
+So the card keeps one 711px box and gives up *clip* instead:
 
 ```css
-.rp-card { clip-path: inset(0 0 var(--rp-card-cut, 0px) 0 round 12px); }
+.rp-card { clip-path: inset(0 0 var(--rp-card-cut, 28px) 0 round 12px); }
 .rp.notes-open .rp-card { --rp-card-cut: 178px; }
 ```
 
-`inset(… round 12px)` rounds the cut edge as well, so the card ends at 615 with the corners
-Figma gives it. The box, the scroller and every number inside it never move. Only what you
-can see of the script changes — which is the truth about what opening a notepad does.
+`inset(… round 12px)` rounds the cut edge as well, so the card ends on the corners Figma
+gives it either way. The box, the scroller and every number inside it never move. Only what
+you can see of the script changes — which is the truth about what opening a notepad does.
 
-The pad below is nothing at all: no surface, no shadow, no border. `#2d2d2d` on `#2d2d2d` is
-`#2d2d2d`. What you read as "the drawer" is the card ending.
+The pad below is nothing you can see: `#2d2d2d` on a `#2d2d2d` shell, no shadow, no border.
+What reads as "the drawer opening" is the script card getting shorter.
 
 ## The other things worth explaining
 
-**The bar is one element in two shapes.** On the card's floor it is 385 wide with 8px of
-padding, the `#2d2d2d` ground and the rounded foot from `688:34227`. On the shell it is 355
-of bare row: no padding, no ground, because the ground is already there. Every property
-between those two is animatable, so it morphs on the same 420ms curve the drawer travels on
-rather than swapping.
+**The bar is one row in two places.** Same height, same contents, same x across the panel in
+both states — chevron at 12, label at 30, Take Quote ending at 349, the transcript pill at
+385. Only the y differs, and that is the block's rather than the row's, so nothing inside the
+bar moves sideways when the pad opens. 146px between the two, on the same 420ms curve the
+card's cut travels on. What does change is the glyph: `724:35565`'s chevron becomes
+`724:35574`'s cross, which the two frames now draw explicitly.
 
 **Two fades, both ending on an edge.** The script dissolves under the section title on the
-way up and into the notes bar on the way down; neither one is allowed to paint the card's
-`#1d1d1d` onto the shell's `#2d2d2d`. The bottom fade therefore ends at the bar when the pad
-is shut and at the cut when it is open — 57.37px and 48px of the same ramp.
+way up and into the card's own floor on the way down; neither is allowed to paint the card's
+`#1d1d1d` onto the shell's `#2d2d2d`. The bottom fade lives *in* the card and is pinned to
+the cut — `bottom: var(--rp-card-cut)` — so it is over the script at 765 with the bar away
+and at 615 with the pad up without having to know which.
 
 **The top fade is 150px, not the frame's 94.52.** `688:34309` is a 398 × 94.52 bitmap pinned
 to the card's ceiling. At that height the ramp has to fall from 88% to nothing in the 44px
@@ -110,17 +114,16 @@ now stands on the panel above that fade, 14px over wherever the bar is. The draw
 front-loaded to match — same envelope, so `readPad` is still 92, but solid by two thirds
 instead of only at the bar, which is what gives the row ground.
 
-**The chevron still becomes a cross.** Both frames draw a `^` in both states. v6.2 turns the
-two bars into a cross when the pad is open, which is a truer thing for a control that closes
-what it opened, and it is behaviour rather than skin — so it stays. It is the only place the
-build knowingly disagrees with these two frames.
+**The transcript box is not in either frame.** Its *toggle* now is — `724:35553`, the pill
+beside Take Quote with the caption mark in it — but what the pill opens is v6.2's, rebuilt as
+a conversation in [`v6.21.4`](CHANGELOG.md#v6214--the-transcript-reads-as-a-conversation):
+bubbles rather than name-prefixed paragraphs, because side and colour give you speaker and
+content in one pass and a name in bold makes you read the thing you least need first.
 
-**The transcript is not in either frame at all.** It is v6.2's, rebuilt as a conversation in
-[`v6.21.4`](CHANGELOG.md#v6214--the-transcript-reads-as-a-conversation): bubbles rather than
-name-prefixed paragraphs, because side and colour give you speaker and content in one pass
-and a name in bold makes you read the thing you least need first. Its toggle also loses the
-pill it had in the notes bar — the frames put one thing on the right of that bar, and Take
-Quote is it.
+**One thing in `688:34147` is deliberately not built.** `724:35568`, a round light button
+over the script named "Button - Close onboarding". It belongs to the first-run overlay, not
+to the notes bar, and v6.21 already dismisses that with its own **Got it**. Worth a decision
+of its own rather than smuggling in here.
 
 ## Fidelity
 
@@ -138,18 +141,23 @@ Measured in the browser against `688:34147` / `688:34234`, panel-relative:
 | Number column | 30 | 30 |
 | Clock | x 324, 49 wide | 323.5 / 49 |
 | End / Resume | 235 and 294, 31 and 28.86 tall | 231.5 / 289.5, 31 / 28.86 |
-| Notes bar, shut | 6, 758, 385 × 34.63 | 6 / 758 / 385 × 34.63 |
-| Notes bar, open | 22, 624.37, 356 × 18.63 | 22.5 / 624.4 / 356 × 18.6 |
+| Card cut, shut | 765 | 765 |
 | Card cut, open | 615 | 615 |
-| Note placeholder | x 34, y 651 | 34.5 / 651 |
+| Notes bar, shut | row at y 771, chevron x 12 | 769 (23 tall, same centre) / 12 |
+| Notes bar, open | row at y 623, chevron x 12 | 623 / 12 |
+| Take Quote | 277.2 → 349.1, 19 tall | 278.2 → 349 / 19 |
+| Transcript pill | 354.1 → 385, 30.9 × 18.63 | 354 → 385 / 31 × 18.6 |
+| Notepad | 6, 646, 386 × 149 | 6 / 646 / 386 × 149 |
+| Note placeholder | x 14, y 653 | 14 / 653 |
 
 Sub-pixel drift is the two borders, which Figma draws inside the frame and CSS draws around
 the box.
 
-Two things are deliberately **not** at their frame values, both in
-[`v6.21.2`](CHANGELOG.md#v6212--the-countdown-stands-on-the-notes-bar): the countdown row,
-which the frame puts 1.6px inside the collapsed notes bar, and the top fade, which the frame
-draws as a 94.52px bitmap. Both are explained below.
+The collapsed bar is drawn 19 tall in the frame and 23 here, on the same centre, so that one
+row height serves both states and nothing inside it shifts as the pad opens.
+
+The top fade is deliberately not at its frame value — 150px against the frame's 94.52px
+bitmap — for the reason given above.
 
 ## What moved in the JavaScript
 
@@ -157,12 +165,14 @@ Two constants, both of them measurements of the new geometry, in `research-panel
 
 | | v6.2 | v6.21 | what it is |
 | --- | --- | --- | --- |
-| `readPadOpen()` | 255 | **226** | how far up from the script's floor the open pad's fade starts |
-| `NOTES_ROOM_MAX` | 163 | **134** | the most extra scroll the open pad can ever ask a section for |
+| `readPadOpen()` | 255 | **225** | how far up from the script's box the open cut's fade starts |
+| `readPad()` shut | 92 | **75** | the same, with the notes away |
+| `NOTES_ROOM_MAX` | 163 | **150** | the most extra scroll the open pad can ever ask a section for |
 
-`readPad()`'s collapsed value stays at 92: the bottom fade was placed to keep it there, so a
-section's `--rp-tail` of 112 still rests its last line 20px clear. Nothing else in the file
-changed. Every other measurement it takes, it takes from the DOM.
+The fade is 48 tall and pinned to the cut in both states, so both readings are just "the cut,
+less the ramp" — 765 − 48 and 615 − 48, against a body whose box ends at 792 either way.
+`--rp-tail` is 95 to match, which still rests a section's last line 20px clear of the ramp.
+Nothing else in the file changed. Every other measurement it takes, it takes from the DOM.
 
 ## Files
 

@@ -92,7 +92,7 @@
              high enough that a trackpad's inertia stays part of the swipe it
              came from.
      lead    how far past the notes pad a revealed beat comes to rest. */
-  --rp-tail: 112px;
+  --rp-tail: 95px;
   --rp-snap-ms: 460ms;
   --rp-snap: 3;
   --rp-gesture-gap: 90ms;
@@ -547,7 +547,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: var(--rp-next-lift, 56px);   /* bar top 758, less 14 of margin */
+  bottom: var(--rp-next-lift, 45px);   /* bar top 769, less 14 of margin */
   z-index: 4;
   display: none;
   align-items: center;
@@ -556,7 +556,7 @@
   height: 18px;
   transition: bottom 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-.rp.notes-open .rp-next { --rp-next-lift: 189.63px; }   /* bar top 624.37 */
+.rp.notes-open .rp-next { --rp-next-lift: 191px; }   /* bar top 623 */
 @media (prefers-reduced-motion: reduce) {
   .rp-next { transition: none; }
 }
@@ -659,13 +659,14 @@
   border: 1px solid rgb(255 255 255 / 5%);
   border-radius: 12px;
   background: #1d1d1d;
-  /* Open, the card is 533 tall and not 711: Figma 688:34290 ends it at 615
-     with its own rounded corners, and the notes stand on the shell below.
-     Clipping is how it ends there — the box, the scroller inside it and all
-     of the script's own measurements stay exactly as they are with the pad
-     shut, so opening the notes moves nothing in the script. Only what you
-     can see of it changes, which is the truth about what the pad does. */
-  clip-path: inset(0 0 var(--rp-card-cut, 0px) 0 round 12px);
+  /* The card ends above the notes in both states — 683 tall with the bar
+     shut (688:34203, floor at 765) and 533 with the pad up (688:34290, floor
+     at 615). Clipping is how it ends there rather than a height: the box,
+     the scroller inside it and every measurement the script depends on stay
+     exactly where they are, so opening the notes moves nothing in the
+     script. Only what you can see of it changes, which is the truth about
+     what a notepad does. */
+  clip-path: inset(0 0 var(--rp-card-cut, 28px) 0 round 12px);
   transition:
     clip-path 420ms cubic-bezier(0.16, 1, 0.3, 1),
     opacity 200ms cubic-bezier(0.2, 0, 0, 1);
@@ -866,49 +867,48 @@
   to { opacity: 1; transform: none; }
 }
 
-/* --- Notes drawer — Figma 688:34314 / 688:34321 --------------------------
-   Two places for one thing. Open, the bar and the pad stand on the shell in
-   the 178px the card gave up (bar at y 624.37, text at 651). Collapsed, the
-   whole block drops 133.63 and the bar comes to rest on the card's own floor
-   at 758, where it grows its 8px of padding back and takes the grey with it.
+/* --- Notes drawer — Figma 724:35552 shut / 724:35460 + 688:34322 open -----
+   The bar never stands on the card. It is a row on the shell under it, in
+   both states, and all that changes between them is how far down the shell
+   it is: y 771 with the pad away, y 623 with the pad up, and the card cut to
+   765 or 615 to leave room for it. 146px between the two, which is exactly
+   the 148 the card gives up.
 
-   Nothing here is a surface of its own any more. Open, the pad is the shell —
-   #2d2d2d against #2d2d2d — so what you see is the script card ending, not a
-   drawer arriving over it. That is why there is no shadow under it, and why
-   the block itself is transparent: the only grey the drawer owns is the
-   collapsed bar's, and that is the bar's. */
+   Nothing here is a surface you can see. The pad is #2d2d2d on a #2d2d2d
+   shell, so what reads as "the drawer opening" is the script card getting
+   shorter — no card sliding up, no shadow, no second ground. The bar is bare
+   type on the panel either way. */
 .rp-notes {
   position: absolute;
-  left: 4.5px;
+  left: 5.5px;            /* the pad's own 6, less the panel's 0.5 border */
   right: 4.5px;
-  bottom: 6.5px;          /* the card's own floor, 793 */
+  bottom: 4.5px;          /* 688:34322 ends at 795, not on the floor */
   z-index: 3;
   display: flex;
   flex-direction: column;
-  height: 178px;          /* 615 -> 793, the cut the card makes */
-  padding-top: 9.37px;    /* the bar sits at 624.37, not at 615 */
-  transform: translateY(var(--rp-notes-y, 133.63px));   /* 758 - 624.37 */
+  height: 172px;          /* 623 -> 795 */
+  transform: translateY(var(--rp-notes-y, 146px));   /* 769 -> 623 */
   transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .rp.notes-open .rp-notes { transform: none; }
 
-/* The script does not stop at the bar, it dissolves into it — the same idea
-   as the fade under the section title, at the other end. The ramp is the
-   card's own #1d1d1d, and it has to end where the card does: at the bar when
-   the pad is shut, and at the cut when it is open. Any lower and it would be
-   painting the card's dark over the shell's grey. */
+/* The script does not stop at the card's floor, it dissolves into it — the
+   same idea as the fade under the section title, at the other end. It lives
+   in the card and is pinned to the cut, so it is over the script at 765 with
+   the bar shut and at 615 with the pad up without having to know which.
+
+   Front-loaded rather than linear: solid by the two-thirds mark instead of
+   only at the very edge. That is what gives the countdown row ground — it
+   sits 14 above the notes bar, inside the part of the ramp that is opaque,
+   so a script that has not been scrolled does not read through the label. */
 .rp-notes-fade {
   position: absolute;
   left: 0;
   right: 0;
-  top: -48px;
-  height: 57.37px;        /* ends at the bar top, 9.37 into the block */
-  /* Front-loaded rather than linear. The envelope is the same — it still
-     starts 92 above the script's floor, which is the number `readPad` is —
-     but it reaches solid by the two-thirds mark instead of only at the bar.
-     That is what gives the countdown row ground: it sits 14 above the bar,
-     inside the part of the ramp that is now opaque, so a script that has not
-     been scrolled does not read through it. */
+  bottom: var(--rp-card-cut, 28px);
+  z-index: 2;
+  height: 48px;
+  transition: bottom 420ms cubic-bezier(0.16, 1, 0.3, 1);
   background: linear-gradient(
     180deg,
     rgb(29 29 29 / 0%) 0%,
@@ -922,7 +922,6 @@
   pointer-events: none;
 }
 .rp.notes-open .rp-notes-fade { pointer-events: auto; }
-.rp.notes-open .rp-notes-fade { height: 48px; }   /* ends at the cut, 615 */
 
 /* Confirmation for a quote taken by keyboard, where there is no button press
    to feel and the drawer may be shut. It sits above the bar rather than in it,
@@ -978,38 +977,23 @@
   background: none;
 }
 
-/* The bar is the one thing that changes shape between the two states, and
-   the shape is the state: on the card's floor it is a 385-wide strip with
-   the grey and the rounded foot Figma 688:34227 gives it; on the shell it
-   is 355 of bare row, no padding and no ground, because the ground is
-   already there. Both are the same element and every property between them
-   is animatable, so it morphs rather than swapping. */
+/* The same row in both states, and the same place across the panel: the
+   chevron at x 12, the label at 30, Take Quote ending at 349 and the
+   transcript pill at 385. Only the y differs, and that is the block's, not
+   the row's — so nothing inside the bar moves sideways when the pad opens,
+   which is what makes the two states read as one bar in two places rather
+   than two bars. */
 .rp-notes-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 34.626px;
-  margin: 0 1px;                    /* 385 wide, centred on the card */
-  padding: 8px;
-  border-radius: 4px 4px 18.626px 18.626px;
-  background: #2d2d2d;
-  font: inherit;
-  transition:
-    height 420ms cubic-bezier(0.16, 1, 0.3, 1),
-    margin 420ms cubic-bezier(0.16, 1, 0.3, 1),
-    padding 420ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-radius 420ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 160ms ease;
-}
-.rp.notes-open .rp-notes-head {
-  height: 18.626px;
-  /* 688:34314 puts the row at x 22, 356 wide — 17 in from the card's left
-     edge and 14 from its right. Not symmetric, and squaring it up moved both
-     ends off the frame to fix a difference nobody can see. */
-  margin: 0 13.5px 0 17.5px;
-  padding: 0;
+  flex: none;
+  height: 23px;
+  margin: 0;
+  padding: 0 7px 0 6px;
   border-radius: 0;
   background: none;
+  font: inherit;
 }
 /* The whole bar is the target — anywhere on it opens the drawer, not just the
    words — so the whole bar is what lifts under the cursor. Only while it is
@@ -1028,6 +1012,7 @@
   color: #fff;
   font-family: 'Mona Sans', Inter, sans-serif;
   font-size: 12px;
+  line-height: 1.4;
   font-weight: 500;
   letter-spacing: -0.12px;
   line-height: 1.4;
@@ -1037,9 +1022,9 @@
 .rp-notes-toggle:hover { opacity: 0.75; }
 .rp-notes-toggle:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 
-.rp-notes-tools { display: flex; align-items: center; gap: 4px; }
+.rp-notes-tools { display: flex; align-items: center; gap: 5px; }
 .rp-note-tool {
-  height: 18.626px;
+  height: 19px;
   padding: 0 8px;
   border: 0.455px solid rgb(255 255 255 / 10%);
   border-radius: 6px;
@@ -1057,48 +1042,79 @@
 .rp-note-tool:active { transform: scale(0.96); }
 .rp-note-tool:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 
-/* Neither frame draws a transcript toggle — Take Quote is the only thing on
-   the right of the bar. The control stays, because the transcript is real
-   and has to be reachable, but it stops competing with the button beside it:
-   no pill, no border, just the three bars, and the ground only arrives under
-   the cursor. */
+/* 724:35553 — the same pill as Take Quote, 30.9 wide, with one corner turned
+   up: 6 everywhere and 10 at the foot on the right. (v6.21.1 made this a
+   bare glyph, on the reading that the frames put only Take Quote on the
+   right of the bar. The frames have since put the toggle there themselves,
+   drawn as this pill, so the pill is back.) */
 .rp-note-tool--icon {
-  width: 18.626px;
-  padding: 0;
-  border-color: transparent;
-  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 18.626px;
+  padding: 0 8px;
+  border-radius: 6px 6px 10px 6px;
 }
-.rp-note-tool--icon:hover { background: rgb(255 255 255 / 8%); }
+/* On, it is the one lit thing in the bar. */
 .rp-note-tool--icon[aria-pressed="true"] {
-  border-color: rgb(255 255 255 / 10%);
-  background: #3a3a3a;
+  border-color: rgb(255 255 255 / 22%);
+  background: #565656;
+}
+
+/* 724:35554: a 14 x 9.93 frame at 2.5 radius with the caption mark inside it
+   — 724:35555 is the border, and the two broken rules are the exported
+   Group 3. Currentcolor on the frame, so it tracks the button's own state;
+   the mark is white in the export and stays white. */
+.rp-tr-ico {
+  display: block;
+  position: relative;
+  width: 13.999px;
+  height: 9.932px;
+  border: 1px solid currentcolor;
+  border-radius: 2.5px;
+}
+.rp-tr-ico img {
+  position: absolute;
+  left: 2.48px;            /* 3.48 in the frame, less its own 1px border */
+  top: 3.8px;
+  display: block;
+  width: 8.033px;
+  height: 3.013px;
 }
 /* Chevron and cross are the same two bars at the same angles — all that
-   changes is whether they sit apart or on top of each other. */
+   changes is whether they meet at a point or cross at their middles.
+
+   Both are exported: assets/icon-chevron-16.svg is
+   M4.10 10.06 L8 6.16 L11.90 10.06 at 1.4947, and assets/icon-close-16.svg
+   is the same box with 6.94 x 6.94 of cross at 1.5. Those give the numbers
+   below — arms of 5.51 offset 1.95 either side of centre for the chevron,
+   bars of 9.81 through the middle for the cross — so the drawn shapes are
+   the exported ones and the movement between them is the panel's. */
 .rp-chev {
   position: relative;
   display: block;
-  width: 14px;
-  height: 14px;
-  flex: 0 0 14px;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
 }
 .rp-chev i {
   position: absolute;
   left: 50%;
   top: 50%;
-  /* assets/icon-chevron-14.svg is M3.5 5.25 L7 8.75 L10.5 5.25 in a 14 box:
-     two 3.5 x 3.5 arms, so each bar is 4.95 long, not 8. The wider pair read
-     as a caret laid flat next to the frame's. */
-  width: 4.95px;
-  height: 1.2px;
-  border-radius: 1px;
+  width: 5.51px;
+  height: 1.5px;
+  border-radius: 0.75px;
   background: #fff;
-  transition: translate var(--rp-spring-ms) var(--rp-spring);
+  transition:
+    translate var(--rp-spring-ms) var(--rp-spring),
+    width var(--rp-spring-ms) var(--rp-spring);
 }
-.rp-chev i:nth-child(1) { rotate: -45deg; translate: calc(-50% - 1.75px) -50%; }
-.rp-chev i:nth-child(2) { rotate:  45deg; translate: calc(-50% + 1.75px) -50%; }
+/* The chevron's apex is at 8, 6.16 and its feet at 10.06, so the pair sits
+   0.11 below the box's own centre. */
+.rp-chev i:nth-child(1) { rotate: -45deg; translate: calc(-50% - 1.95px) calc(-50% + 0.11px); }
+.rp-chev i:nth-child(2) { rotate:  45deg; translate: calc(-50% + 1.95px) calc(-50% + 0.11px); }
 .rp.notes-open .rp-chev i:nth-child(1),
-.rp.notes-open .rp-chev i:nth-child(2) { translate: -50% -50%; }
+.rp.notes-open .rp-chev i:nth-child(2) { width: 9.81px; translate: -50% -50%; }
 
 .rp-notes-body {
   display: flex;
@@ -1106,13 +1122,17 @@
   flex-direction: column;
   gap: 10px;
   min-height: 0;
-  /* Figma 688:34322 sets the pad's text at x 34 and its first line at 651 —
-     8 under the bar it belongs to. */
-  padding: 8px max(0px, calc(19.5px - var(--rp-gutter, 0px))) 14px 29.5px;
+  /* 688:34322: 386 wide at x 6, 8 of padding either side and 7 top and
+     bottom, so the first line lands at (14, 653). The radius is 12 at the
+     shoulders and 20 at the foot, nesting inside the panel's own 24 — you
+     cannot see any of it, because the pad and the shell are the same grey,
+     but it is what the pad would be if they ever stopped being. */
+  padding: 7px max(0px, calc(8px - var(--rp-gutter, 0px))) 7px 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
-  background: none;
+  border-radius: 12px 12px 20px 20px;
+  background: #2d2d2d;
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
   transition: scrollbar-color 260ms ease;
@@ -1790,33 +1810,6 @@
   color: rgb(255 255 255 / 48%);
   font-style: italic;
 }
-
-/* The transcript button, beside Take Quote. Square, because it is a toggle
-   with a mark rather than a label. */
-.rp-note-tool--icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  padding: 0;
-}
-.rp-note-tool--icon[aria-pressed="true"] {
-  background: #4f4f4f;
-  border-color: rgb(255 255 255 / 18%);
-}
-/* Three bars, the same idea as the badge's meter at a smaller size — pressed,
-   they stand at unequal heights, as if reading a level. */
-.rp-tr-ico { display: flex; align-items: center; gap: 1.5px; height: 9px; }
-.rp-tr-ico i {
-  width: 1.5px;
-  height: 4px;
-  border-radius: 1px;
-  background: #e3e3e3;
-  transition: height 220ms cubic-bezier(0.2, 0, 0, 1);
-}
-.rp-note-tool--icon[aria-pressed="true"] .rp-tr-ico i:nth-child(1) { height: 6px; }
-.rp-note-tool--icon[aria-pressed="true"] .rp-tr-ico i:nth-child(2) { height: 9px; }
-.rp-note-tool--icon[aria-pressed="true"] .rp-tr-ico i:nth-child(3) { height: 5px; }
 
 /* Visually hidden, still read aloud. */
 .rp-sr {

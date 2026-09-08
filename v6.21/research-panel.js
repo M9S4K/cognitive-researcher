@@ -346,13 +346,15 @@
 
   /* readPad is the top of the notes drawer's fade: nothing live should sit
      below it, or it reads through a gradient. Measured from the body's
-     bottom, which is the script card's floor at 793 either way — the card is
+     bottom, which is the script card's box at 792 either way — the card is
      clipped when the pad opens, not resized, so the body's box never moves.
-       collapsed  bar top 758, fade top 700.6  ->  92.4 from the card floor
-       open       cut at 615, fade top 567     ->  226                      */
-  function readPadOpen() { return 226; }
+     The fade is 48 tall and pinned to the cut in both states, so both of
+     these are just "the cut, less the ramp":
+       collapsed  cut at 765, fade top 717  ->  75 from the card's box
+       open       cut at 615, fade top 567  ->  225                        */
+  function readPadOpen() { return 225; }
   function readPad() {
-    return rp.classList.contains('notes-open') ? readPadOpen() : 92;
+    return rp.classList.contains('notes-open') ? readPadOpen() : 75;
   }
 
   /* A section is exactly one screenful: what you can see of the body at rest,
@@ -372,7 +374,7 @@
 
   /* The most the open pad can ever ask for: enough that a section's last line
      clears it by the same 20px it clears the collapsed strip by. */
-  var NOTES_ROOM_MAX = 134;   /* 226 - 92 */
+  var NOTES_ROOM_MAX = 150;   /* 225 - 75 */
 
   /* But it only ever asks for what it actually covers. The room is measured
      against the section on screen: how far its last line would sit below the

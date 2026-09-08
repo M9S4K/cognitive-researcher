@@ -245,6 +245,9 @@
 
       <div class="rp-body" id="rp-body"><!-- sections are built by the script --></div>
       <div class="rp-topfade" aria-hidden="true"></div>
+      <!-- The script dissolves into the card's own bottom edge, wherever the
+           notes have put it. Inside the card because the cut is the card's. -->
+      <div class="rp-notes-fade"></div>
 
     </div>
 
@@ -320,7 +323,6 @@
     </div>
 
     <div class="rp-notes">
-      <div class="rp-notes-fade"></div>
       <!-- Sits outside the card, which clips, so it can float above the bar in
            either state. aria-hidden because say() already announces the quote —
            this is the same news, for the eye. -->
@@ -347,7 +349,9 @@
             <button class="rp-note-tool rp-note-tool--icon" id="rp-transcript"
                     type="button" aria-pressed="false" aria-controls="rp-script"
                     title="Live transcript">
-              <span class="rp-tr-ico" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="rp-tr-ico" aria-hidden="true">
+                <img src="assets/icon-transcript-lines.svg" alt="">
+              </span>
               <span class="rp-sr">Live transcript</span>
             </button>
           </span>
