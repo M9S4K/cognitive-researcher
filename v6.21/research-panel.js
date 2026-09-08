@@ -129,6 +129,7 @@
   var elDone   = document.getElementById('rp-done');
   var elTips   = document.getElementById('rp-tips');
   var elJump   = document.getElementById('jumpcue');
+  var elQuoteFlash = document.getElementById('rp-quote-flash');
   var elScript = document.getElementById('rp-script');
   var elScriptBody = document.getElementById('rp-script-body');
   var btnScript = document.getElementById('rp-transcript');
@@ -1228,9 +1229,11 @@
 
   /* Said once, above the bar, then gone. Only for the quiet route: pressing
      the button is its own confirmation, and the pad opens to show you the
-     quote landing in it. */
+     quote landing in it. It carries its own words because it has two things
+     to say now — that a quote landed, and that there was none to land. */
   var flashTimer = 0;
-  function flashQuote() {
+  function flashQuote(word) {
+    elQuoteFlash.textContent = word;
     window.clearTimeout(flashTimer);
     rp.classList.add('quote-flash');
     flashTimer = window.setTimeout(function () {
@@ -1240,14 +1243,26 @@
 
   function takeQuote(quiet) {
     var text = quoteToHand();
+
+    /* Two spaces before Ria has heard anything is a gesture aimed at nothing.
+       The old answer was an empty blockquote and a caret in it, which is a
+       reasonable thing for the *button* to do — you pressed it, so you meant
+       to write something. By keyboard it is not: the pad may well be shut, so
+       the reply was a stub appearing in a document you cannot see, at the one
+       moment in a session when your attention is least free. It says so and
+       leaves the document alone. */
+    if (quiet && !text) {
+      flashQuote('Nothing yet');
+      return say('Nothing to quote yet.');
+    }
+
     var bq = document.createElement('blockquote');
     bq.textContent = text || '';
     if (!text) bq.appendChild(document.createElement('br'));
     appendBlock(bq, quiet);
     if (quiet) {
-      flashQuote();
-      return say(text ? 'Quote taken at ' + stamp() + '. It is in your notes.'
-                      : 'Empty quote added to your notes at ' + stamp() + '.');
+      flashQuote('Quote taken');
+      return say('Quote taken at ' + stamp() + '. It is in your notes.');
     }
     if (!text) caretTo(bq);
     say(text ? 'Quote saved at ' + stamp() + '.' : 'Empty quote added. Type it in.');

@@ -13,11 +13,28 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.3`](#v6213--nothing-yet) | double space with nothing to quote says so |
 | [`v6.21.2`](#v6212--the-countdown-stands-on-the-notes-bar) | the countdown stands on the notes bar |
 | [`v6.21.1`](#v6211--the-notes-bar-and-pad-closer-to-the-frames) | the notes bar and pad, closer to the frames |
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.3 — "Nothing yet"
+
+Two spaces before Ria has heard anything is a gesture aimed at nothing. It used to answer
+with an empty blockquote and a caret in it.
+
+That is a reasonable thing for the **button** to do — you pressed it, so you meant to write
+something, and the pad opens to show you where. By keyboard it is not: the pad may well be
+shut, so the reply was a stub appearing in a document you cannot see, at the one moment in a
+session when your attention is least free.
+
+The keyboard route now leaves the document alone and flashes **Nothing yet** above the bar,
+in the same place and with the same 220ms in / 520ms out that "Quote taken" uses. Screen
+readers get "Nothing to quote yet."
+
+The Take Quote button is unchanged: it still drops an empty quote for you to type into.
 
 ## v6.21.2 — the countdown stands on the notes bar
 
