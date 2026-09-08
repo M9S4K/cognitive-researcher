@@ -984,6 +984,7 @@
    which is what makes the two states read as one bar in two places rather
    than two bars. */
 .rp-notes-head {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -995,12 +996,42 @@
   background: none;
   font: inherit;
 }
+/* The ground the bar stands on when you are about to press it. It is drawn
+   rather than laid out: the row's own box is 23 tall and pinned to a centre
+   the card's cut is measured against, so lighting it up must not resize it.
+   The pseudo-element hangs 2.5 past it either way for a 28px strip, takes
+   the card's own 12px radius, and spans the card's width — the offer is
+   "this whole strip is the button", which is what the pointerdown handler
+   actually does.
+
+   Its children are positioned so they paint after it; without that an
+   absolutely-positioned ::before sits in the positioned layer and covers the
+   text it is meant to be behind. */
+.rp-notes-head::before {
+  content: '';
+  position: absolute;
+  inset: -2.5px 0;
+  border-radius: 12px;
+  /* #3a3a3a — the same grey the pills standing on it use, which is what the
+     reference shows: lit, the two buttons are told apart from the strip by
+     their own 10%-white border rather than by their fill. One hover grey for
+     the whole bar, rather than a ladder of three. */
+  background: #3a3a3a;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.rp-notes-toggle,
+.rp-notes-tools { position: relative; }
 /* The whole bar is the target — anywhere on it opens the drawer, not just the
    words — so the whole bar is what lifts under the cursor. Only while it is
    shut, though: open, the bar is a heading with its own controls, and nothing
    happens when you click it. A highlight there would be an offer it cannot
    keep. */
-.rp:not(.notes-open) .rp-notes-head:hover { background: #3a3a3a; }
+.rp:not(.notes-open) .rp-notes-head:hover::before,
+.rp:not(.notes-open) .rp-notes-head:focus-within::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .rp-notes-head::before { transition: none; }
+}
 .rp-notes-toggle {
   display: flex;
   align-items: center;

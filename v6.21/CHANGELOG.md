@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.7`](#v6217--the-notes-bar-lights-up) | the notes bar lights up |
 | [`v6.21.6`](#v6216--the-notes-bar-and-notepad-rebuilt-on-the-revised-frames) | the notes bar and notepad, rebuilt on the revised frames |
 | [`v6.21.5`](#v6215--the-summary-settles-rather-than-spins) | the summary settles rather than spins |
 | [`v6.21.4`](#v6214--the-transcript-reads-as-a-conversation) | the transcript reads as a conversation |
@@ -22,6 +23,29 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.7 — the notes bar lights up
+
+Hovering the bar used to paint `#3a3a3a` straight onto the row: a hard-edged rectangle the
+full width of the drawer, 23px tall, with square corners against a panel that has none. It
+was v6.2's rule surviving into a bar that had moved off the card and onto the shell, where
+nothing else has a square edge.
+
+It is a **rounded ground** now — 28 tall, the card's own 12px radius, spanning the card's
+width, in the same `#3a3a3a` the two pills use so they read by their border rather than their
+fill. One hover grey for the whole bar rather than a ladder of three.
+
+Drawn as a pseudo-element rather than laid out. The row's box is 23 tall and pinned to a
+centre the card's cut is measured against — lighting it up must not resize it — so the ground
+hangs 2.5px past it either way and the row never moves.
+
+It answers **focus as well as hover**, so reaching the bar by keyboard gets the same offer as
+reaching it by cursor.
+
+Still only while the pad is **shut**. The bar's handler opens the notes and does nothing else;
+open, there is nothing for a highlight to offer.
+
+*(From a reference screenshot rather than a frame — there is no hover variant in the file.)*
 
 ## v6.21.6 — the notes bar and notepad, rebuilt on the revised frames
 
