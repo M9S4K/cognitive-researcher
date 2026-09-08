@@ -4,6 +4,11 @@ One screen, one job: the interaction of the floating tool. Everything behind it 
 
 Open `index.html` directly, or serve the repo and visit `/v6.2/index.html`.
 
+**There is a second skin.** [v6.21](../v6.21/README.md) is this panel with the script moved
+onto a card inside a grey shell, built from Figma `688:34147` / `688:34234`. It behaves
+identically — the two builds differ by a stylesheet and two numbers. The **6.2 / 6.21 switch**
+on the Teams title bar, top right, flips between them and carries the query string across.
+
 **v6.2 is v6.1's behaviour under a new script design.** Nothing about how Ria moves changed; the
 chrome around her did. The behavioural notes below still describe what is built — see
 `../v6.1/README.md` for the reasoning behind each of those decisions.
@@ -65,6 +70,14 @@ after it stay lit. That is Ria marking it answered on the way through beat 1 —
 Kingston script already carries the note *"Answered on the way through Q1, which is why the
 assistant skips it."* Beats carry a `covers: [...]` list for this.
 
+**A section remembers how far it got.** `beatIx` only describes the section you are standing in, so
+on its own it cannot say what a section you scrolled away from looked like — every question came up
+lit again on the way back, as though it had never been asked. `spent[si]` is the high-water mark
+per section, and `paint()` uses the live beat where there is one and that mark everywhere else.
+
+It also fixes a quieter lie: everything behind the current section used to be drawn as done. Skip a
+section without answering it and it now stays lit, which is the truth about it.
+
 **Chips.** A beat Ria has follow-ups for takes two presses: the first puts her on the question,
 the second is her offering the probes. They appear under the beat — absolutely positioned, so the
 72px question rhythm never shifts while she thinks — and on the call stage under the participant's
@@ -76,14 +89,17 @@ chips sit straight on the call, and the five-stop shadow moved off the container
 
 **"Almost completed."** Figma `688:34761`: a `#939393` line naming the section over a `#292929`
 pill offering the next one, and along the bottom of that pill a 24 × 1.083 stroke at half strength
-running left to right over eight seconds. The stroke is the offer's own life — when it reaches the
-far side the cue goes with it. `left` rather than a transform, because the distance is the pill's
-own width and only the layout knows that; a 1px bar costs nothing to repaint.
+*growing* from the left edge to the pill's full width over eight seconds. A progress bar, not a
+mark travelling along a track: the length is how much of the offer is left, readable at a glance
+rather than only in motion. When it reaches the far side the cue goes with it.
 
-**The stroke sits at `bottom: 0`, not the frame's `-1px`.** `overflow: hidden` clips to the padding
-box, so at `-1px` the 1.083px bar sat a pixel below the clip and 0.04px of it survived — it ran the
-full eight seconds where nobody could see it. Measured 24 × 1.08 visible after the fix, sweeping
-−20 → 66 across the 167px pill.
+Scaled rather than widened — `scaleX` is composited, and a width animation on a child would
+relayout the button eight seconds running.
+
+**It sits at `bottom: 0`, not the frame's `-1px`.** `overflow: hidden` clips to the padding box, so
+at `-1px` the 1.083px bar sat a pixel below its own clip with 0.04px showing, and ran the full
+eight seconds where nobody could see it. Measured after: 2% → 17% → 32% → 47% → 61% → 76% of the
+167px pill, linear.
 
 Both lines name the section being *offered*, as the frame draws it — the cue is Ria saying she has
 already heard most of what Section 4 was going to ask, not that you are nearly through the one you

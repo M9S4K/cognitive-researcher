@@ -163,6 +163,11 @@
   var armed      = false;   /* section spent; the countdown is running */
   var probed     = false;    /* Ria has offered her follow-ups on this beat */
   var covered    = {};
+  /* How many beats each section has spent. beatIx only describes the section
+     you are standing in, so on its own it cannot say what a section you have
+     scrolled away from looked like — arriving back in one, every question came
+     up lit as though it had never been asked. */
+  var spent      = {};
   var clockStart = 0;
   var clockPaid  = 0;
   var sections   = [];       /* the rendered .rp-section elements */
@@ -278,10 +283,12 @@
     sections.forEach(function (sec, si) {
       var rows = sec.querySelectorAll('.rp-beat');
       Array.prototype.forEach.call(rows, function (row, i) {
-        var done, live = false;
-        if (si < sectionIx) done = true;                 /* already been through */
-        else if (si > sectionIx) done = false;           /* still ahead */
-        else { done = beatIx > i; live = beatIx === i; }
+        /* One mark per section: the live beat where there is one, and the
+           high-water mark everywhere else. A section you skipped past without
+           answering stays lit, which is the truth about it. */
+        var mark = (si === sectionIx && beatIx >= 0) ? beatIx : (spent[si] || 0);
+        var live = si === sectionIx && beatIx === i;
+        var done = i < mark;
         row.classList.toggle('is-done', done);
         row.classList.toggle('is-live', live);
         row.classList.toggle('is-covered', !!covered[si + ':' + i] && !live);
@@ -646,6 +653,7 @@
     disarm();
     if (si !== sectionIx) showSection(si, true);
     beatIx = i;
+    spent[si] = Math.max(spent[si] || 0, i);
     probed = false;
     hideFollowUp();
     paint();
@@ -743,6 +751,7 @@
 
   function finishSection() {
     beatIx = beatsOf(sectionIx).length;
+    spent[sectionIx] = beatIx;
     hideFollowUp();
     if (sectionIx >= SCRIPT.length - 1) {
       disarm();
@@ -780,8 +789,10 @@
   function jumpTo(si, i) {
     if (mode !== 'recording') return;
     covered = {};
+    spent = {};
     for (var s = 0; s <= si; s++) {
       var last = s === si ? i : beatsOf(s).length;
+      spent[s] = last;
       for (var k = 0; k < last; k++) {
         var beat = beatsOf(s)[k];
         if (beat.covers) beat.covers.forEach(function (c) { covered[s + ':' + c] = true; });
@@ -936,6 +947,7 @@
     clockStart = 0;
     clockPaid = 0;
     covered = {};
+    spent = {};
     transcript = [];
     if (!elScript.hidden) paintTranscript();
     cueShown = false;

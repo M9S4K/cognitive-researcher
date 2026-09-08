@@ -162,6 +162,46 @@ body {
 }
 .tt-avatar .status img { width: 100%; height: 100%; border-radius: 0; }
 
+/* --- Version switch (demo chrome, not Teams) -----------------------------
+   Sits in the title bar's right-hand cluster, clear of the overflow menu at
+   right 56.77 and the avatar behind it. Teams' own surface colours, so it
+   reads as a control on the app rather than a badge floating over it — it is
+   the only thing on this screen that is neither Teams nor Ria, and it should
+   not compete with either. */
+.vswitch {
+  position: absolute;
+  right: 104px;
+  top: 9.5px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 31px;
+  padding: 3px;
+  border: 0.5px solid rgb(255 255 255 / 10%);
+  border-radius: 8px;
+  background: #242424;
+}
+.vswitch-opt {
+  display: flex;
+  align-items: center;
+  height: 25px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: rgb(255 255 255 / 62%);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.vswitch-opt:hover { background: rgb(255 255 255 / 7%); color: #fff; }
+.vswitch-opt.is-on { background: #3a3a3a; color: #fff; }
+.vswitch-opt.is-on:hover { background: #444; }
+.vswitch-opt:focus-visible { outline: 2px solid #4da3ff; outline-offset: 2px; }
+
 /* App rail — 73 wide, #0a0a0a */
 .rail {
   position: absolute;
@@ -571,27 +611,32 @@ body.dev .cue {
 .jumpcue-btn:active { transform: scale(0.96); }
 .jumpcue-btn:focus-visible { outline: 2px solid #4da3ff; outline-offset: 2px; }
 
-/* 24 x 1.083 at half strength, run from just off one edge to just off the
-   other. `left` rather than a transform because the distance is the button's
-   own width, which only the layout knows — and a 1px bar costs nothing to
-   repaint. */
+/* A progress bar, not a mark travelling along a track: it grows from the left
+   edge to the full width of the pill over the eight seconds, so at a glance
+   the length is how much of the offer is left. 1.083px at half strength, which
+   is what keeps it a hairline under the label rather than a rule through it.
+
+   Scaled rather than widened — scaleX is composited, and a width animation on
+   a child would relayout the button eight seconds running.
+
+   Bottom is 0, not Figma's -1px: `overflow: hidden` clips to the padding box,
+   so at -1px the bar sat below its own clip with 0.04px showing and ran the
+   full eight seconds where nobody could see it. */
 .jumpcue-bar {
   position: absolute;
-  /* Flush with the inside of the pill's border, not Figma's -1px. `overflow:
-     hidden` clips to the padding box, so at -1px the 1.083px bar sat 1px below
-     the clip and only 0.04px of it survived — it was running the full eight
-     seconds where nobody could see it. */
   bottom: 0;
-  left: -25px;
-  width: 24px;
+  left: 0;
+  right: 0;
   height: 1.083px;
   background: #d9d9d9;
   opacity: 0.5;
-  animation: jumpcue-sweep 8s linear forwards;
+  transform-origin: left center;
+  scale: 0 1;
+  animation: jumpcue-fill 8s linear forwards;
 }
-@keyframes jumpcue-sweep {
-  from { left: -25px; }
-  to   { left: 100%; }
+@keyframes jumpcue-fill {
+  from { scale: 0 1; }
+  to   { scale: 1 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
