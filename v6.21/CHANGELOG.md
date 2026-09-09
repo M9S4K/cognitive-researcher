@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.11`](#v62111--recording-not-started-yet) | taking a quote before the session says so |
 | [`v6.21.10`](#v62110--the-notepad-joins-its-header) | the notepad joins its header |
 | [`v6.21.9`](#v6219--the-tutorial-moves-beside-the-panel) | the tutorial moves beside the panel |
 | [`v6.21.8`](#v6218--the-highlight-is-a-wash-not-a-band) | the highlight is a wash, not a band |
@@ -26,6 +27,31 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.11 — "Recording not started yet"
+
+There are three different reasons a quote might not land, and until now only one of them said
+anything.
+
+| | before | now |
+| --- | --- | --- |
+| Nothing is recording | keyboard did nothing at all; the button dropped an empty blockquote | **Recording not started yet** |
+| Recording, nothing quotable yet | **Nothing yet** | unchanged |
+| Recording, a quote to hand | the quote lands | unchanged |
+
+"Nothing is recording" and "nothing worth quoting yet" are not the same answer. One is a
+session that has not started, and the fix is a button away; the other is a session running
+which has not reached a quotable beat, and the fix is a question away. They now read
+differently.
+
+Both routes get it. The **button** used to drop an empty blockquote here — a stub you then
+have to delete before you have even begun — and the **keyboard** used to break early on
+`mode === 'idle'` and do nothing at all, which was the one dead end left in the shortcuts.
+
+That also finishes what [`v6.21.9`](#v6219--the-tutorial-moves-beside-the-panel) started:
+`Space Space` is on the first-run card under *Note-taking*, so it has to answer when you try
+it — and during the tutorial, recording not having started is precisely the thing being held
+back.
 
 ## v6.21.10 — the notepad joins its header
 

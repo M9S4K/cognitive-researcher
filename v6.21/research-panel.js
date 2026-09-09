@@ -1256,6 +1256,19 @@
   }
 
   function takeQuote(quiet) {
+    /* Before the session starts there is nothing to quote from, and saying so
+       is more use than either of the other two answers. It is a different
+       thing from "she has not heard anything worth quoting yet" — that is a
+       session running which has not got to a quotable beat; this is no
+       session at all, and the fix is a button away rather than a question
+       away. Both routes get it: pressing Take Quote here used to drop an
+       empty blockquote in the pad, which is a stub you then have to delete
+       before you have even started. */
+    if (mode === 'idle') {
+      flashQuote('Recording not started yet');
+      return say('Recording has not started yet.');
+    }
+
     var text = quoteToHand();
 
     /* Two spaces before Ria has heard anything is a gesture aimed at nothing.
@@ -1393,7 +1406,9 @@
            every double. Held down, it is one press, not forty. */
         e.preventDefault();
         if (e.repeat) break;
-        if (mode === 'idle') break;
+        /* Idle is no longer a dead end here — takeQuote answers it, which is
+           what makes Space Space something you can actually try while the
+           first-run card is still telling you about it. */
         var now = Date.now();
         if (now - lastSpace < DOUBLE_MS) { lastSpace = 0; takeQuote(true); }
         else lastSpace = now;

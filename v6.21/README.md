@@ -136,9 +136,10 @@ Escape is off the card's own dismiss list for the same reason: pressed there it 
 the notepad you just opened with **N**, not put the lesson away mid-sentence. *Got it* is the
 only way out.
 
-(**Space Space** is listed and live, but a quote needs a session — while nothing is recording
-it has nothing to take, which is [`v6.21.3`](CHANGELOG.md#v6213--nothing-yet)'s behaviour
-rather than the gate's.)
+(**Space Space** is listed and live, and pressing it before the session starts now says
+**Recording not started yet** rather than doing nothing —
+[`v6.21.11`](CHANGELOG.md#v62111--recording-not-started-yet). Which is the honest answer
+during the tutorial, where recording is exactly what is being held back.)
 
 **One thing in `688:34147` is deliberately not built.** `724:35568`, a round light button
 over the script named "Button - Close onboarding". It belongs to the first-run overlay, not
