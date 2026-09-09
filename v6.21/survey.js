@@ -11,21 +11,26 @@
 (function () {
   'use strict';
 
-  /* The ten, in Brooke's order, with the product's name in place of "the
-     system". `positive` is the direction: odd items count up from 1, even
-     items count down from 5. It is stated per item rather than derived from
-     the index so that reordering the list cannot silently invert a score. */
+  /* The ten, in Brooke's order and Brooke's words. The product's name was in
+     them and is out again: ten sentences with "Ria" in each one read as an
+     advert for it, and the SUS is a scale whose scores are only comparable
+     to published ones if the sentences are the published ones. The eyebrow
+     at the top of the page says what "the system" is, once.
+
+     `positive` is the direction: odd items count up from 1, even items count
+     down from 5. It is stated per item rather than derived from the index so
+     that reordering the list cannot silently invert a score. */
   var SUS = [
-    { id: 'sus1',  positive: true,  q: 'I think that I would like to use Ria frequently.' },
-    { id: 'sus2',  positive: false, q: 'I found Ria unnecessarily complex.' },
-    { id: 'sus3',  positive: true,  q: 'I thought Ria was easy to use.' },
-    { id: 'sus4',  positive: false, q: 'I think I would need support from a technical person to be able to use Ria.' },
-    { id: 'sus5',  positive: true,  q: 'I found the various functions in Ria were well integrated.' },
-    { id: 'sus6',  positive: false, q: 'I thought there was too much inconsistency in Ria.' },
-    { id: 'sus7',  positive: true,  q: 'I would imagine that most people would learn to use Ria very quickly.' },
-    { id: 'sus8',  positive: false, q: 'I found Ria very cumbersome to use.' },
-    { id: 'sus9',  positive: true,  q: 'I felt very confident using Ria.' },
-    { id: 'sus10', positive: false, q: 'I needed to learn a lot of things before I could get going with Ria.' },
+    { id: 'sus1',  positive: true,  q: 'I think that I would like to use this system frequently.' },
+    { id: 'sus2',  positive: false, q: 'I found the system unnecessarily complex.' },
+    { id: 'sus3',  positive: true,  q: 'I thought the system was easy to use.' },
+    { id: 'sus4',  positive: false, q: 'I think that I would need the support of a technical person to be able to use this system.' },
+    { id: 'sus5',  positive: true,  q: 'I found the various functions in this system were well integrated.' },
+    { id: 'sus6',  positive: false, q: 'I thought there was too much inconsistency in this system.' },
+    { id: 'sus7',  positive: true,  q: 'I would imagine that most people would learn to use this system very quickly.' },
+    { id: 'sus8',  positive: false, q: 'I found the system very cumbersome to use.' },
+    { id: 'sus9',  positive: true,  q: 'I felt very confident using the system.' },
+    { id: 'sus10', positive: false, q: 'I needed to learn a lot of things before I could get going with this system.' },
   ];
 
   /* The three, each with the question it is really asking and the number the

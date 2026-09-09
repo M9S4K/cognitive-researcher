@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.25`](#v62125--the-sus-goes-back-to-brookes-words) | the SUS goes back to Brooke's words |
 | [`v6.21.24`](#v62124--view-insights-stops-resetting-the-prototype) | View insights stops resetting the prototype |
 | [`v6.21.23`](#v62123--the-thank-you-says-thank-you) | the thank you says thank you |
 | [`v6.21.22`](#v62122--what-happens-after-the-session) | the questionnaire the session hands over to |
@@ -40,6 +41,26 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.25 — the SUS goes back to Brooke's words
+
+The ten statements had the product's name dropped into each one. Ten sentences beginning
+"I found Ria…" stop being a scale and start being an advert: the name is the loudest word in
+every row, it is the thing the participant has been hearing for half an hour, and by the
+fourth statement they are agreeing with a brand rather than rating a system.
+
+They are now the published wording, unchanged — "this system", "the system", the support of
+a technical person and all. That is also the point of using a validated instrument: a score
+is comparable to the benchmarks only if the sentences that produced it are the benchmark's
+sentences.
+
+What the standard wording cannot say is *which* system, so one line under the head says it
+once: "The system" is Ria, the research panel you have just used. The eyebrow above it
+already names the study.
+
+Answers, keys, scoring and the JSON are untouched — only the sentences moved, and they are
+carried into the file with the answers, so an export made before this version still says
+which wording produced it.
 
 ## v6.21.24 — View insights stops resetting the prototype
 

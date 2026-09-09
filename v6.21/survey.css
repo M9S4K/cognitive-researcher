@@ -88,6 +88,14 @@ body {
   text-align: right;
 }
 
+/* What the ten standard sentences leave out. Under the head's rule rather
+   than in it: it is a footnote to the instrument, not part of its title. */
+.sv-note {
+  margin: 14px 0 0;
+  color: var(--sv-mute);
+  font-size: 14px;
+}
+
 /* --- The rows ------------------------------------------------------------ */
 .sv-rows {
   margin: 0;
