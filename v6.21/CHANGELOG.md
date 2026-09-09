@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.10`](#v62110--the-notepad-joins-its-header) | the notepad joins its header |
 | [`v6.21.9`](#v6219--the-tutorial-moves-beside-the-panel) | the tutorial moves beside the panel |
 | [`v6.21.8`](#v6218--the-highlight-is-a-wash-not-a-band) | the highlight is a wash, not a band |
 | [`v6.21.7`](#v6217--the-notes-bar-lights-up) | the notes bar lights up |
@@ -25,6 +26,23 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.10 — the notepad joins its header
+
+**The gap under the bar is 2 rather than 7.** The frame's padding is 7, and on its own that
+is right — but the first line's box carries 3px of leading above the cap on top of it, so
+what you actually saw between the bar's text and the first note was 15px. The pad read as a
+block that happened to sit below the bar rather than the thing the bar is the header of. At 2
+that gap is 10 and the two join up. It is the second measurement in the build taken off the
+frame on purpose, after the top fade.
+
+**The pad's scroll ends fade over 3px.** Scrolled, the notes were sliced at the top and
+bottom — a line cut in half by an edge reads as a rendering fault rather than as more text.
+A `mask-image` ramp at each end dissolves it instead.
+
+It costs nothing at rest: the top 3px sits inside the pad's own padding and the bottom 3
+inside its 7, so there is nothing in the band to fade until something is scrolled into it. No
+class to toggle and nothing for JS to watch.
 
 ## v6.21.9 — the tutorial moves beside the panel
 

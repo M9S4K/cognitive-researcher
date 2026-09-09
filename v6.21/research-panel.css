@@ -1160,16 +1160,44 @@
   gap: 10px;
   min-height: 0;
   /* 688:34322: 386 wide at x 6, 8 of padding either side and 7 top and
-     bottom, so the first line lands at (14, 653). The radius is 12 at the
-     shoulders and 20 at the foot, nesting inside the panel's own 24 — you
-     cannot see any of it, because the pad and the shell are the same grey,
-     but it is what the pad would be if they ever stopped being. */
-  padding: 7px max(0px, calc(8px - var(--rp-gutter, 0px))) 7px 8px;
+     bottom. The radius is 12 at the shoulders and 20 at the foot, nesting
+     inside the panel's own 24 — you cannot see any of it, because the pad
+     and the shell are the same grey, but it is what the pad would be if they
+     ever stopped being.
+
+     The top padding is 2 rather than the frame's 7. At 7 the first line sat
+     15px under the bar's own text once the line box's leading was counted on
+     top of it, and the pad read as a block that happened to be below the bar
+     rather than the thing the bar is the header of. 2 puts that at 10 and
+     the two join up. It is the one measurement here taken off the frame on
+     purpose. */
+  padding: 2px max(0px, calc(8px - var(--rp-gutter, 0px))) 7px 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
   border-radius: 12px 12px 20px 20px;
   background: #2d2d2d;
+  /* Scrolled, the notes were sliced at both ends — a line cut in half by an
+     edge reads as a rendering fault rather than as more text. 3px of ramp at
+     each end dissolves it instead.
+
+     It costs nothing at rest: the top 3px is inside the pad's own padding and
+     the bottom 3 is inside its 7, so there is nothing there to fade until
+     something is scrolled into it. */
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 0,
+    #000 3px,
+    #000 calc(100% - 3px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    transparent 0,
+    #000 3px,
+    #000 calc(100% - 3px),
+    transparent 100%
+  );
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
   transition: scrollbar-color 260ms ease;

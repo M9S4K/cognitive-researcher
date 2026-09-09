@@ -168,7 +168,7 @@ Measured in the browser against `688:34147` / `688:34234`, panel-relative:
 | Take Quote | 277.2 → 349.1, 19 tall | 278.2 → 349 / 19 |
 | Transcript pill | 354.1 → 385, 30.9 × 18.63 | 354 → 385 / 31 × 18.6 |
 | Notepad | 6, 646, 386 × 149 | 6 / 646 / 386 × 149 |
-| Note placeholder | x 14, y 653 | 14 / 653 |
+| Note placeholder | x 14, y 653 | 14 / **648** — see below |
 | Bar highlight | 6.69, 767.98, 381.98 × 27.22 | 6.69 / 767.98 / 382 × 27.21 |
 
 Sub-pixel drift is the two borders, which Figma draws inside the frame and CSS draws around
@@ -179,6 +179,11 @@ row height serves both states and nothing inside it shifts as the pad opens.
 
 The top fade is deliberately not at its frame value — 150px against the frame's 94.52px
 bitmap — for the reason given above.
+
+Neither is the notepad's top padding: **2 against the frame's 7**. At 7 the first line sat
+15px under the bar's own text once the line box's leading was counted on top of the padding,
+and the pad read as a block that happened to be below the bar rather than the thing the bar
+is the header of. At 2 that gap is 10 and the two join up.
 
 ## What moved in the JavaScript
 
