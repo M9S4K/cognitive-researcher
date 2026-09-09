@@ -136,6 +136,10 @@
   var chrome   = document.querySelectorAll('.rp-header, .rp-secbar, .rp-body, .rp-next, .rp-notes');
   var elFollow = document.getElementById('followup');
   var elFollowChips = document.getElementById('followup-chips');
+  var elFollowNote = document.getElementById('followup-note');
+  /* The note under the chips is a fact about what Ria's probes are, not about
+     any one set of them, so it is said on the first offer and not again. */
+  var followNoteSpent = false;
 
   /* One reader for all of them. Values written by the dials land in rp's own
      style attribute, which getComputedStyle sees over the :root default. */
@@ -332,6 +336,11 @@
       b.textContent = label;
       elFollowChips.appendChild(b);
     });
+    /* The walk shows the note every time it demonstrates a probe but never
+       uses it up: the participant has to still get it on their own first
+       offer, once the session is actually running. */
+    elFollowNote.hidden = followNoteSpent;
+    if (!preview) followNoteSpent = true;
     elFollow.hidden = false;
   }
   function hideFollowUp() {

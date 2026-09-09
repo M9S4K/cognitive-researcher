@@ -491,6 +491,21 @@ body.dev .cue {
   line-height: 1.5;
   white-space: nowrap;
 }
+/* Quieter and smaller than the label above the chips, because it is a
+   footnote on the offer rather than part of it. The gap is 2px rather than
+   the column's 12 — it belongs to the chips it sits under, so it is pulled
+   up out of that gap. */
+.followup-note[hidden] { display: none; }
+.followup-note {
+  margin-top: -10px;
+  color: #6f6f6f;
+  font-family: Inter, -apple-system, system-ui, sans-serif;
+  font-size: 10.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  animation: followup-chip 300ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both;
+}
+
 .followup-chips {
   display: flex;
   align-items: center;
