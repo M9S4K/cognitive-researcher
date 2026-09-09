@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.12`](#v62112--the-fades-stop-leaking) | the fades stop leaking |
 | [`v6.21.11`](#v62111--recording-not-started-yet) | taking a quote before the session says so |
 | [`v6.21.10`](#v62110--the-notepad-joins-its-header) | the notepad joins its header |
 | [`v6.21.9`](#v6219--the-tutorial-moves-beside-the-panel) | the tutorial moves beside the panel |
@@ -27,6 +28,32 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.12 — the fades stop leaking
+
+Script text was showing through at both edges of the card. Two separate causes.
+
+**The top fade was 88% behind the title, on purpose.** That is v6.2's, where it left "a ghost
+of the line passing under it". On a 20px script the ghost is a whole legible sentence lying
+across the section name at 12% — two texts in one place, which reads as a bleed rather than
+as depth. It is solid through the title's foot now, and the 99px below still does the
+dissolving.
+
+**The bottom ramp was shorter than the line it had to dissolve.** At 48px a 30px line entered
+at nearly full strength, was still at two thirds a third of the way down, and then met the
+card's edge — a bright line cut in half rather than one going out. It is 84px now, two and a
+bit lines, solid by 62% so there is nothing at all in the last 32px before the floor.
+
+| | was | now |
+| --- | --- | --- |
+| Top fade at the title's foot | 88% opaque | **solid** |
+| Bottom ramp | 48px, solid at 24 | **84px, solid at 52** |
+| Clear space before the card's edge | 24px | **32px** |
+| `readPad` shut / open | 75 / 225 | **111 / 261** |
+| `--rp-tail` | 95 | **131** |
+
+`NOTES_ROOM_MAX` stays 150 — it is the difference between the two readings, and both moved by
+the same 36.
 
 ## v6.21.11 — "Recording not started yet"
 

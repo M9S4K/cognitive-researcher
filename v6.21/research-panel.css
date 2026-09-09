@@ -92,7 +92,7 @@
              high enough that a trackpad's inertia stays part of the swipe it
              came from.
      lead    how far past the notes pad a revealed beat comes to rest. */
-  --rp-tail: 95px;
+  --rp-tail: 131px;
   --rp-snap-ms: 460ms;
   --rp-snap: 3;
   --rp-gesture-gap: 90ms;
@@ -509,13 +509,18 @@
   height: 150px;
   pointer-events: none;
   opacity: 0;
-  /* Solid at the card's ceiling, still 88% at card y 51 where the title
-     ends — enough to leave a ghost of the line passing under it — and clear
-     by card y 150. */
+  /* Solid to card y 51, where the title ends, and clear by 150.
+
+     v6.2 held this at 88% so a ghost of the line showed through behind the
+     title. On a 20px script that ghost is a whole legible sentence lying
+     across the section name at 12% — two texts in one place, which reads as
+     a bleed rather than as depth. Solid through the title instead: the line
+     is gone by the time it reaches it, and the 99px below still does the
+     dissolving. */
   background: linear-gradient(
     180deg,
     #1d1d1d 0%,
-    rgb(29 29 29 / 88%) 34%,
+    #1d1d1d 34%,
     rgb(29 29 29 / 0%) 100%
   );
   transition: opacity 200ms ease;
@@ -907,13 +912,21 @@
   right: 0;
   bottom: var(--rp-card-cut, 28px);
   z-index: 2;
-  height: 48px;
+  /* 84, not 48. At 48 the ramp was shorter than the line it had to dissolve:
+     a 30px line entered at nearly full strength, was still at two thirds a
+     third of the way down, and then met the card's edge. What you saw was a
+     bright line cut in half rather than one going out.
+
+     84 is two and a bit lines. Solid by 62% — 32px clear of the edge — so
+     the last thing you see is faint and there is nothing at all where the
+     card actually ends. */
+  height: 84px;
   transition: bottom 420ms cubic-bezier(0.16, 1, 0.3, 1);
   background: linear-gradient(
     180deg,
     rgb(29 29 29 / 0%) 0%,
-    rgb(29 29 29 / 60%) 22%,
-    #1d1d1d 50%
+    rgb(29 29 29 / 45%) 30%,
+    #1d1d1d 62%
   );
   transition: height 420ms cubic-bezier(0.16, 1, 0.3, 1);
   /* Shut, it is decoration lying over the script, and a click on the script

@@ -97,10 +97,16 @@ the cut — `bottom: var(--rp-card-cut)` — so it is over the script at 765 wit
 and at 615 with the pad up without having to know which.
 
 **The top fade is 150px, not the frame's 94.52.** `688:34309` is a 398 × 94.52 bitmap pinned
-to the card's ceiling. At that height the ramp has to fall from 88% to nothing in the 44px
-under the title, and a line coming up through it steps rather than dissolves. 150 keeps
-v6.2's ramp — solid at the ceiling, 88% at the title's foot, clear 100px later — re-anchored
-to the card's top instead of the panel's.
+to the card's ceiling. At that height the ramp has to fall to nothing in the 44px under the
+title, and a line coming up through it steps rather than dissolves. 150 gives it 99px to do
+that in, re-anchored to the card's top instead of the panel's. It is **solid** through the
+title's foot rather than v6.2's 88% — see
+[`v6.21.12`](CHANGELOG.md#v62112--the-fades-stop-leaking).
+
+**Both fades are longer than the thing they have to hide.** A ramp shorter than a line of
+script cannot dissolve one: the line enters at nearly full strength and meets the edge before
+the ramp has done anything. The bottom is 84px — two and a bit lines — and solid 32px clear
+of the card's floor.
 
 **Every offset inside the card gives a pixel back.** Figma measures a frame's children from
 the frame edge; CSS measures them from the padding box, which is inside the card's 1px
