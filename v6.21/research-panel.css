@@ -839,9 +839,17 @@
 /* Sits under the first section's last line, in the blank the tail already
    leaves there, at the weight of something being suggested rather than
    said. It scrolls with the script because it is *about* the scrolling —
-   pinning it to the panel would put it somewhere the gesture is not. */
+   pinning it to the panel would put it somewhere the gesture is not.
+
+   The gap is 14px rather than the 48 between beats, deliberately: at a beat's
+   distance it read as another beat, one more thing in the script. Closer than
+   the lines are to each other, it reads as a note on the line above it.
+
+   The section is a flex column with a 36px gap and flex gaps do not collapse
+   with margins, so the margin has to pay that 36 back before it can set the
+   distance itself. Hence the subtraction rather than a plain 14px. */
 .rp-swipehint {
-  margin: 34px 0 0;
+  margin: calc(14px - 36px) 0 0;
   padding-left: 26px;
   color: rgb(255 255 255 / 34%);
   font-family: Inter, sans-serif;

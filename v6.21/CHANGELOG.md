@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.29`](#v62129--the-swipe-line-moves-up-to-the-line-it-is-about) | the swipe line moves up to the line it is about |
 | [`v6.21.28`](#v62128--two-people-one-screen) | two people, one screen |
 | [`v6.21.27`](#v62127--the-bare-link-opens-the-hi-fi-build) | the bare link opens the hi-fi build |
 | [`v6.21.26`](#v62126--the-questionnaire-turns-the-lights-off) | the questionnaire turns the lights off, and the baselines go |
@@ -44,6 +45,21 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.29 — the swipe line moves up to the line it is about
+
+“Swipe down to the next section” was sitting 70px under the last line of Section 1, which is
+further apart than two beats of the script are. At that distance it stopped reading as a note
+on the section and started reading as another line *in* it — one more thing the script was
+saying, in a smaller, greyer voice.
+
+It is 14px now: closer to the line above it than the lines are to each other, which is what
+makes it read as an aside rather than an entry.
+
+The one wrinkle is why the CSS says `calc(14px - 36px)` rather than `14px`. The section is a
+flex column with a 36px gap, and a flex gap does not collapse with a margin the way ordinary
+block margins do — the two add up. So the margin has to cancel the gap before it can set the
+distance itself.
 
 ## v6.21.28 — two people, one screen
 
