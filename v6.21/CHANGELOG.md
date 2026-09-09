@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.24`](#v62124--view-insights-stops-resetting-the-prototype) | View insights stops resetting the prototype |
 | [`v6.21.23`](#v62123--the-thank-you-says-thank-you) | the thank you says thank you |
 | [`v6.21.22`](#v62122--what-happens-after-the-session) | the questionnaire the session hands over to |
 | [`v6.21.21`](#v62121--three-things-the-panel-was-not-saying) | three things the panel was not saying |
@@ -39,6 +40,22 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.24 — View insights stops resetting the prototype
+
+It quietly reset the whole thing: numbers back to zero, notes emptied, script back to
+section 1, panel back to idle. That was a reasonable loop while the completion screen was
+the last thing in the build. It is not the last thing any more — Next is — and next to Next
+it was a trap. The button promises *more* of the summary and instead took the summary away,
+under a researcher who was still reading it, with no way back but a reload.
+
+So it does nothing. Screen 3 is still not built (see CLAUDE.md), and a button that opens a
+door which does not exist is better inert than pointed at the wrong room. `reset()` goes with
+it — a fresh session is a page load, which is what happens between participants anyway.
+
+Left looking like a button on purpose: the completion frame draws one, and this is a
+prototype whose whole subject is what the panel *would* do. It just no longer does something
+else instead.
 
 ## v6.21.23 — the thank you says thank you
 

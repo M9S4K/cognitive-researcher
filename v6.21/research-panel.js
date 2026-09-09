@@ -1002,34 +1002,6 @@
         + clockText(DONE.seconds) + ' recorded.');
   }
 
-  /* Back to the top of the script with nothing kept — the pad included. The
-     completion screen is the end of that session, so leaving its notes behind
-     would put someone else's lines in the next one and count them again on
-     the way out. */
-  function reset() {
-    clockStart = 0;
-    clockPaid = 0;
-    covered = {};
-    spent = {};
-    transcript = [];
-    if (!elScript.hidden) paintTranscript();
-    cueShown = false;
-    hideJump();
-    stopRolls();
-    elDoc.innerHTML = '';
-    ensureDoc();
-    stampBlocks();
-    disarm();
-    hideFollowUp();
-    beatIx = -1;
-    probed = false;
-    showSection(0, true);
-    setMode('idle');
-    openNotes(false);
-    paint();
-    say('Ready to start again.');
-  }
-
   /* --- Your notes ----------------------------------------------------------
      A small document: paragraphs, bullets and numbered lists, each line
      stamped with the moment it was started. Blocks are built here rather
@@ -1432,9 +1404,13 @@
   btnPause.addEventListener('click', pause);
   btnResume.addEventListener('click', resume);
   btnEnd.addEventListener('click', end);
-  /* Screen 3 is not built (see CLAUDE.md), so the hand-off loops the prototype
-     back to the top rather than pretending at a door that does not open. */
-  document.getElementById('rp-done-cta').addEventListener('click', reset);
+  /* View insights is deliberately inert. Screen 3 is not built (see
+     CLAUDE.md), and what used to be here — a click that quietly reset the
+     prototype — was worse than nothing: the researcher's own summary
+     vanished under the participant, mid-sentence, on a button that promised
+     to show them more of it. The way on from this screen is Next, which is
+     the participant's. A fresh session is a reload, which is what happens
+     between participants anyway. */
   elJump.addEventListener('pointerenter', holdCueClock);
   elJump.addEventListener('pointerleave', function () {
     if (!elJump.hidden && !elJump.classList.contains('is-taken')) startCueClock();
