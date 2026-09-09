@@ -1642,7 +1642,17 @@
   left: 522px;                  /* 97 + 397 + 28 */
   top: 438px;                   /* written per step from JS */
   z-index: 30;
-  width: 348px;
+  /* live-participant-testing's onboarding card, and v5.2's before it, is
+     770.353 x 579.293 at radius 18.342 — centred on a dim backdrop, which it
+     can afford because it points at nothing.
+
+     The width is taken as-is: at 1512 the card runs 522 to 1292 and still
+     leaves 220 of margin. The *height* is not, and cannot be. 579 in a 982
+     window leaves 400px of clearance, and the participant sits dead in the
+     middle of it at 467-667 — a card that tall covers the person step 3 is
+     pointing at, wherever you put it. So the box is their width at content
+     height, which is 330 to 430 depending on the step. */
+  width: 770.353px;
   animation: rp-tips-in 320ms cubic-bezier(0.2, 0, 0, 1) both;
   /* It changes subject rather than wandering: three bands of the panel and
      the same curve the panel's own things travel on. */
@@ -1661,10 +1671,16 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 14px;
-  padding: 18px 20px 20px;
+  gap: 22px;
+  /* Their 579 is fixed. This one floors rather than fixes: 300 stops the
+     short steps reading as tooltips, and the tallest — the notepad's three
+     key rows — takes 415 of its own accord. Fixing it would put every card
+     at the height of the longest one, and the extra 160px is exactly where
+     the participant is standing on step 3. */
+  min-height: 300px;
+  padding: 40px 48px 34px;
   border: 0.455px solid rgb(255 255 255 / 8%);
-  border-radius: 16px;
+  border-radius: 18.342px;      /* theirs */
   background: #252525;
   /* Figma draws this as a drop-shadow on the frame rather than a box-shadow,
      which is the same thing here and keeps the 0.455px border out of it. */
@@ -1678,26 +1694,30 @@
   margin: 0;
   color: #8e8e8e;
   font-family: Inter, sans-serif;
-  font-size: 8px;
-  letter-spacing: 1px;
+  font-size: 10px;
+  letter-spacing: 1.4px;
   line-height: 16.8px;
   text-transform: uppercase;
 }
 .rp-tips-title {
   width: 100%;
-  margin: -6px 0 0;
+  margin: -14px 0 0;
   color: #fff;
   font-family: 'Mona Sans', Inter, sans-serif;
-  font-size: 19px;
+  font-size: 34px;
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.25;
 }
+/* Their body copy runs the card's full 665 of 770. This one holds a measure
+   instead — at 19px the same width would be 70 characters a line, which is
+   past what anyone reads twice. */
 .rp-tips-body {
-  margin: -6px 0 0;
+  margin: -10px 0 0;
+  max-width: 560px;             /* ~58 characters at 19px */
   color: #cfcfcf;
   font-family: Inter, sans-serif;
-  font-size: 12px;
-  line-height: 16.8px;
+  font-size: 19px;
+  line-height: 1.5;
 }
 
 /* Two groups, because the two halves of the card are not the same offer:
@@ -1707,22 +1727,23 @@
 .rp-tips-keys {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 9px;
   margin: 0;
-  padding-top: 2px;
+  padding-top: 4px;
 }
 .rp-tips-keys > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 19px;
+  gap: 16px;
+  min-height: 28px;
+  max-width: 440px;
 }
 .rp-tips-keys dt {
   color: #cfcfcf;
   font-family: Inter, sans-serif;
-  font-size: 12px;
-  line-height: 16.8px;
+  font-size: 15px;
+  line-height: 21px;
 }
 .rp-tips-keys dd {
   display: flex;
@@ -1746,17 +1767,17 @@
 .rp-tips kbd {
   display: flex;
   align-items: center;
-  min-height: 19px;
-  padding: 1px 6px 0;
+  min-height: 26px;
+  padding: 1px 9px 0;
   border: 1px solid rgb(255 255 255 / 10%);
   border-radius: 5px;
   background: #272727;
   box-shadow: 0 1px 0 #3d3d3d;
   color: #f0f0f0;
   font-family: Inter, sans-serif;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 400;
-  line-height: 15.4px;
+  line-height: 19px;
   white-space: nowrap;
 }
 /* 740:35664 — four letters in the same 19px cap, so it gives up half its
@@ -1772,7 +1793,7 @@
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  padding-top: 4px;
+  padding-top: 8px;
 }
 .rp-tips-nav { display: flex; align-items: center; gap: 8px; }
 .rp-tips-skip,
@@ -1782,7 +1803,7 @@
   background: none;
   color: rgb(255 255 255 / 50%);
   font-family: Inter, sans-serif;
-  font-size: 12px;
+  font-size: 15px;
   cursor: pointer;
   transition: color 160ms ease, opacity 160ms ease;
 }
@@ -1792,15 +1813,15 @@
 .rp-tips-skip:focus-visible,
 .rp-tips-back:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 3px; border-radius: 4px; }
 .rp-tips-go {
-  min-width: 92px;
-  height: 32px;
-  padding: 0 18px;
+  min-width: 138px;
+  height: 46px;
+  padding: 0 26px;
   border: 0.909px solid rgb(255 255 255 / 15%);
   border-radius: 26px;
   background: #00823a;
   color: #c3ffde;
   font-family: Inter, sans-serif;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 160ms ease, transform 160ms ease;
@@ -1816,8 +1837,8 @@
   margin: 0;
   color: rgb(255 255 255 / 45%);
   font-family: Inter, sans-serif;
-  font-size: 10px;
-  line-height: 15px;
+  font-size: 12px;
+  line-height: 17px;
 }
 
 /* --- What the card is pointing at ---------------------------------------

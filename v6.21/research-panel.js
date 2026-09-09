@@ -1553,13 +1553,13 @@
     {
       title: 'Welcome to your focused script',
       body: 'Your whole guide laid out section by section. Ria shows one bit at a time so you can focus on the talk.',
-      target: 'script', at: 120,
+      target: 'script', at: 20,
       enter: function () { previewAt(0, -1); }
     },
     {
       title: 'Ria tracks your questions',
       body: 'Asked questions dim, while unaddressed questions stay lit. If an answer covers a later topic, Ria dims it as well.',
-      target: 'beats', at: 220,
+      target: 'beats', at: 20,
       enter: function () { previewAt(1, 1); }
     },
     {
@@ -1568,7 +1568,7 @@
          shorter, and "suggestions only" carries the reassurance the second
          half was making with two clauses. */
       body: 'When something is worth digging into, Ria offers a probe. Suggestions only — you stay in control.',
-      target: 'probe', at: 220,
+      target: 'probe', at: 20,
       enter: function () { previewAt(1, 1); window.setTimeout(function () { if (tipsUp()) previewProbe(); }, 520); }
     },
     {
@@ -1591,7 +1591,7 @@
         { label: 'Close it again', caps: ['ESC'] },
         { label: 'Quote them', caps: ['Space', 'Space'] }
       ],
-      target: 'notes', at: 430,
+      target: 'notes', at: 330,
       enter: function () { previewAt(1, 1); previewMode('recording'); openNotes(true); }
     },
     {
@@ -1612,7 +1612,7 @@
       title: 'Ready when you are',
       body: 'Nothing records until you say so. Press enter to begin your session.',
       keys: [{ label: 'Start recording', caps: ['&crarr;'] }],
-      note: true, target: null, at: 250,
+      note: true, target: null, at: 150,
       enter: function () { previewExit(); }
     }
   ];

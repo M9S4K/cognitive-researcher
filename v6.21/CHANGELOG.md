@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.14`](#v62114--the-tutorial-card-takes-live-participant-testings-size) | the tutorial card takes live-participant-testing's size |
 | [`v6.21.13`](#v62113--a-walk-round-the-panel) | the tutorial becomes a seven-step walk |
 | [`v6.21.12`](#v62112--the-fades-stop-leaking) | the fades stop leaking |
 | [`v6.21.11`](#v62111--recording-not-started-yet) | taking a quote before the session says so |
@@ -29,6 +30,31 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.14 — the tutorial card takes live-participant-testing's size
+
+`live-participant-testing`'s onboarding card — and v5.2's before it — is **770.353 × 579.293**
+at radius **18.342**, centred on a dim backdrop. The card here was 348 wide, which next to it
+read as a tooltip.
+
+**The width is taken as-is.** 770.353, and the radius with it. At 1512 the card runs 522 to
+1292 and still leaves 220 of margin beside the panel.
+
+**The height is not, and cannot be.** 579 in a 982 window leaves 400px of clearance, and the
+participant sits dead in the middle of it at 467–667. A card that tall covers the person step
+3 is pointing at, wherever you put it. So the box is their width at content height — 287 for
+most steps, 415 for the notepad's three key rows — with a 300 floor so the short ones do not
+shrink back to a tooltip.
+
+Type scaled to suit: title **19 → 34**, body **12 → 19** on a 560px measure, key labels 12 → 15,
+caps 10 → 13, Next 32 → 46 tall. Padding 40 / 48 / 34.
+
+Step positions retuned so the taller card still clears what the walk points at — verified on
+step 3, where the card ends at 415, the participant starts at 467 and the follow-up chips at
+693.
+
+*(Their card is centred over everything on an 18%-black backdrop. This one stays beside the
+panel: the walk points, and steps 2–6 need the panel visible while it rehearses.)*
 
 ## v6.21.13 — a walk round the panel
 
