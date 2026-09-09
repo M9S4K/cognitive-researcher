@@ -129,23 +129,41 @@ a conversation in [`v6.21.4`](CHANGELOG.md#v6214--the-transcript-reads-as-a-conv
 bubbles rather than name-prefixed paragraphs, because side and colour give you speaker and
 content in one pass and a name in bold makes you read the thing you least need first.
 
-**The first-run card stands beside the panel, not over it.** `740:35592` teaches five keys,
-and a card on a scrim can only be read — one next to the thing it describes can be worked
-against, which is what "try out the keyboard shortcuts" asks for. So there is no scrim, no
-`aria-modal`, and clicking the panel does not dismiss it: pressing **N** and **Escape** while
-the card is still on screen is the point of it.
+**The first run is a seven-step walk beside the panel, not a card over it.** A card on a
+scrim can only be read; one next to the thing it describes can be worked against. So there is
+no scrim, no `aria-modal`, and clicking the panel does not dismiss it — pressing **N** and
+**Escape** while the card is still on screen is the point of it.
 
-Recording is the exception, and the card says so on its own last line. **Enter** and
-**Cmd/Ctrl+P** do nothing until *Got it* — starting a session is the one move you cannot take
-back and press again to see what it did. The two keys are listed, said to be inert, and are.
-Escape is off the card's own dismiss list for the same reason: pressed there it should close
-the notepad you just opened with **N**, not put the lesson away mid-sentence. *Got it* is the
-only way out.
+Each step points at one thing, says one thing about it, and where a key belongs to that thing,
+shows the key. `740:35592`'s single list is split across the steps that earn it; its key-cap
+styling stays.
 
-(**Space Space** is listed and live, and pressing it before the session starts now says
-**Recording not started yet** rather than doing nothing —
-[`v6.21.11`](CHANGELOG.md#v62111--recording-not-started-yet). Which is the honest answer
-during the tutorial, where recording is exactly what is being held back.)
+| # | Points at | About |
+| --- | --- | --- |
+| 1 | The section title | The script, a section at a time |
+| 2 | The question list | Asked dim, unasked lit, covered dim too |
+| 3 | The live question + the participant | Probes, in both places — the chips animate in |
+| 4 | The header | Recording starts; Ria notes everything · `↵` |
+| 5 | The notes bar | The pad is still yours · `N` `Esc` `Space Space` |
+| 6 | The Pause button | Stop when it turns sensitive · `Ctrl / ⌘P` |
+| 7 | — | Sign off · **Got it** |
+
+**The panel rehearses while the walk runs.** Steps 2–6 stand it on Section 2 with beat 1
+spent, beat 2 live and beat 4 covered — which is not drawn, it is the real `paint()` with the
+real `covers` list, so all three things the cards claim are true on screen. Step 3 runs the
+actual follow-up code path with the script's own chips. `previewExit` puts every one of those
+back, the clock included: run the walk six steps deep and the real session would otherwise
+open at 00:40 having recorded nothing.
+
+**Recording is shown, not tried.** `↵` and `Cmd/Ctrl+P` stay inert throughout — starting a
+session is the one move you cannot take back and press again to see what it did. They are
+demonstrated on the panel, named on the card, and the note under them says when they start
+working. The note-taking keys are live the whole time, which is what makes the walk worth
+running in front of the panel rather than over it.
+
+**Escape is off the card's dismiss list** for the same reason: pressed there it should close
+the notepad you just opened with **N**, not put the lesson away mid-sentence. **Got it** and
+**Skip** are the ways out.
 
 **One thing in `688:34147` is deliberately not built.** `724:35568`, a round light button
 over the script named "Button - Close onboarding". It belongs to the first-run overlay, not

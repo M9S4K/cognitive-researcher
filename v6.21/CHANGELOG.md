@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.13`](#v62113--a-walk-round-the-panel) | the tutorial becomes a seven-step walk |
 | [`v6.21.12`](#v62112--the-fades-stop-leaking) | the fades stop leaking |
 | [`v6.21.11`](#v62111--recording-not-started-yet) | taking a quote before the session says so |
 | [`v6.21.10`](#v62110--the-notepad-joins-its-header) | the notepad joins its header |
@@ -28,6 +29,44 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.13 — a walk round the panel
+
+The one keyboard card becomes **seven steps**, each pointing at one thing and showing only the
+keys that belong to it.
+
+| # | Points at | About | Keys |
+| --- | --- | --- | --- |
+| 1 | Section title | The script, a section at a time | — |
+| 2 | Question list | Asked dim, unasked lit, covered dim too | — |
+| 3 | Live question + participant | Probes, in both places — chips animate in | — |
+| 4 | Header | Recording starts; Ria notes everything | `↵` |
+| 5 | Notes bar | The pad is still yours | `N` `Esc` `Space Space` |
+| 6 | Pause button | Stop when it turns sensitive | `Ctrl / ⌘P` |
+| 7 | — | Sign off | **Got it** |
+
+**The panel rehearses.** Steps 2–6 stand it on Section 2 with beat 1 spent, beat 2 live and
+beat 4 covered — the real `paint()` with the real `covers` list, not a drawing, so all three
+claims are true on screen. Step 3 runs the actual follow-up path with the script's own chips.
+`previewExit` restores every bit of it, the clock included: six steps deep and the real
+session would otherwise have opened at 00:40 having recorded nothing.
+
+**Recording stays shown, not tried.** `↵` and `⌘P` are inert throughout and the note says when
+they start working. The note-taking keys are live where they are taught.
+
+### Copy
+
+Written by the user; four lines changed because they would have broken in the build.
+
+| # | Was | Why |
+| --- | --- | --- |
+| 3 | "…Ria offers a probe, these are only suggestions and can be ignored. You are in control." | Comma splice at 124 chars. Same promise in one sentence. |
+| 4 | "Hit enter to start recording." | An instruction for a key that does nothing until Got it. The cap says which key; the body says what she does. |
+| 5 | "Pressing N brings up the notepad and tapping space twice captures…" | 131 chars, and it named the keys the caps below already show. |
+| 6 | "…hit shortcut to stop recording…" | A hole where the key should have been. The key is a cap now, so the sentence closes. |
+
+All seven titles fit one line at 19px in the 307px column — the longest, *Welcome to your
+focused script*, measures 284.
 
 ## v6.21.12 — the fades stop leaking
 

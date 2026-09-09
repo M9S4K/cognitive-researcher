@@ -1517,9 +1517,19 @@
   });
 
   /* --- First run ------------------------------------------------------------
-     Nearly everything the panel does is on a key, and none of the keys are
-     written anywhere on it. Say it once, remember that it was said, and give
-     ?tips=1 as the way back. */
+     Seven steps beside the panel. Each one points at something, says one
+     thing about it, and where a key belongs to that thing, shows the key.
+
+     The panel is put into a rehearsal while the walk is running: beats go
+     spent and live, chips arrive, the header flips to recording, the pad
+     opens. None of it is a session — `previewExit` puts every one of those
+     back, including the clock, so the researcher still starts their own
+     interview from a standing start after Got it.
+
+     Which is also why the recording keys stay inert throughout. They are
+     shown doing their job on the panel and named on the card; what they are
+     not is live, because starting a session is the one move you cannot take
+     back and press again to see what it did. */
   var TIPS_KEY = 'ria-v62-tips-seen';
 
   /* Read by the keyboard handler above, which is defined earlier in the file
@@ -1527,8 +1537,191 @@
      be pressed. */
   function tipsUp() { return !elTips.hidden && !elTips.classList.contains('is-going'); }
 
+  var elStepNo = document.getElementById('rp-tips-step');
+  var elStepTitle = document.getElementById('rp-tips-title');
+  var elStepBody = document.getElementById('rp-tips-body');
+  var elStepKeys = document.getElementById('rp-tips-keys');
+  var elStepNote = document.getElementById('rp-tips-note');
+  var btnBack = document.getElementById('rp-tips-back');
+  var btnNext = document.getElementById('rp-tips-go');
+  var btnSkip = document.getElementById('rp-tips-skip');
+
+  /* `at` is where the card sits, panel-relative: it moves between the three
+     bands of the panel rather than to a fresh offset every step, so the walk
+     reads as a card changing subject and not as a card wandering. */
+  var STEPS = [
+    {
+      title: 'Welcome to your focused script',
+      body: 'Your whole guide laid out section by section. Ria shows one bit at a time so you can focus on the talk.',
+      target: 'script', at: 120,
+      enter: function () { previewAt(0, -1); }
+    },
+    {
+      title: 'Ria tracks your questions',
+      body: 'Asked questions dim, while unaddressed questions stay lit. If an answer covers a later topic, Ria dims it as well.',
+      target: 'beats', at: 220,
+      enter: function () { previewAt(1, 1); }
+    },
+    {
+      title: 'Suggestions as you go',
+      /* Their line was a comma splice at 124. Same promise, one sentence
+         shorter, and "suggestions only" carries the reassurance the second
+         half was making with two clauses. */
+      body: 'When something is worth digging into, Ria offers a probe. Suggestions only — you stay in control.',
+      target: 'probe', at: 220,
+      enter: function () { previewAt(1, 1); window.setTimeout(function () { if (tipsUp()) previewProbe(); }, 520); }
+    },
+    {
+      title: 'Ria takes notes for you',
+      /* Was "Hit enter to start recording." — an instruction for a key that
+         does nothing until Got it. The cap below says which key it is; the
+         body says what she does, which is the part they need. */
+      body: 'From the moment you record, Ria writes down every answer while you listen.',
+      keys: [{ label: 'Start recording', caps: ['&crarr;'] }],
+      note: true, target: 'header', at: 20,
+      enter: function () { previewAt(1, 1); previewMode('recording'); }
+    },
+    {
+      title: 'Save your own thoughts',
+      /* Was 131 characters and named N and Space twice over — the caps below
+         already say that. This says what the pad is *for*. */
+      body: 'Use the notepad for anything Ria will not catch. Take Quote saves their exact words.',
+      keys: [
+        { label: 'Open the notepad', caps: ['N'] },
+        { label: 'Close it again', caps: ['ESC'] },
+        { label: 'Quote them', caps: ['Space', 'Space'] }
+      ],
+      target: 'notes', at: 430,
+      enter: function () { previewAt(1, 1); previewMode('recording'); openNotes(true); }
+    },
+    {
+      title: 'Pause for sensitive moments',
+      /* "hit shortcut to stop recording" had a hole in it where the key
+         should have been. The key is a cap now, so the sentence closes. */
+      body: 'If the chat turns sensitive or off the record, stop recording until you are ready.',
+      keys: [{ label: 'Pause or resume', caps: ['CTRL', '/', '⌘', 'P'] }],
+      note: true, target: 'transport', at: 20,
+      enter: function () {
+        openNotes(false);
+        previewAt(1, 1);
+        previewMode('recording');
+        window.setTimeout(function () { if (tipsUp() && stepIx === 5) previewMode('paused'); }, 700);
+      }
+    },
+    {
+      title: 'Ready when you are',
+      body: 'Nothing records until you say so. Press enter to begin your session.',
+      keys: [{ label: 'Start recording', caps: ['&crarr;'] }],
+      note: true, target: null, at: 250,
+      enter: function () { previewExit(); }
+    }
+  ];
+
+  var stepIx = 0;
+
+  /* --- The rehearsal ------------------------------------------------------
+     Snapshotted on the way in, restored on the way out. The clock is the one
+     that matters: run it through six steps and the real session would open at
+     00:40 having recorded nothing. */
+  var preview = null;
+  function previewEnter() {
+    if (preview) return;
+    preview = {
+      mode: mode, start: clockStart, paid: clockPaid,
+      section: sectionIx, beat: beatIx, spent: spent, covered: covered
+    };
+    spent = {};
+    covered = {};
+  }
+
+  /* Stand the panel at a given beat of a given section, with everything
+     before it marked spent and anything those beats covered marked covered —
+     which is the whole of what step 2 is describing, and it has to be true
+     rather than drawn.
+
+     Section 2 is where the walk does its work: it is the first with numbered
+     questions, its beat 1 carries the probes step 3 needs, and its beat 4 is
+     the one Q1 answers on the way past. All three of the things the cards
+     claim are in one section. */
+  function previewAt(si, i) {
+    previewEnter();
+    if (si !== sectionIx) showSection(si, false);
+    beatIx = i;
+    spent[si] = Math.max(0, i);
+    for (var k = 0; k < i; k++) {
+      var b = beatsOf(si)[k];
+      if (b && b.covers) b.covers.forEach(function (c) { covered[si + ':' + c] = true; });
+    }
+    hideFollowUp();
+    paint();
+  }
+  /* The real code path with the script's own chips, so what they are shown
+     in the walk is exactly what turns up in the session. Beat 2 of the Warm
+     up carries two — "course length?" and "placement?". */
+  function previewProbe() {
+    previewEnter();
+    var beat = beatsOf(sectionIx)[beatIx];
+    if (!beat || !beat.chips) return;
+    probed = true;
+    showChips();
+    showFollowUp(beat.chips);
+    reveal(sectionIx, beatIx);
+  }
+  function previewMode(next) {
+    previewEnter();
+    if (next === 'recording') { clockStart = Date.now(); setMode('recording'); }
+    else { clockPaid = elapsed(); clockStart = 0; setMode('paused'); }
+  }
+  function previewExit() {
+    if (!preview) return;
+    var was = preview;
+    preview = null;
+    hideFollowUp();
+    openNotes(false);
+    if (sectionIx !== was.section) showSection(was.section, true);
+    beatIx = was.beat;
+    spent = was.spent;
+    covered = was.covered;
+    clockStart = was.start;
+    clockPaid = was.paid;
+    setMode(was.mode);
+    paint();
+    paintClock();
+  }
+
+  function caps(list) {
+    return list.map(function (k) {
+      return k === '/' ? '<span class="rp-tips-or">/</span>' : '<kbd>' + k + '</kbd>';
+    }).join('');
+  }
+
+  function paintStep() {
+    var step = STEPS[stepIx];
+    elStepNo.textContent = (stepIx + 1) + ' of ' + STEPS.length;
+    elStepTitle.innerHTML = step.title;
+    elStepBody.innerHTML = step.body;
+    elStepKeys.innerHTML = (step.keys || []).map(function (row) {
+      return '<div><dt>' + row.label + '</dt><dd>' + caps(row.caps) + '</dd></div>';
+    }).join('');
+    elStepKeys.hidden = !step.keys;
+    elStepNote.hidden = !step.note;
+    btnBack.disabled = stepIx === 0;
+    btnNext.textContent = stepIx === STEPS.length - 1 ? 'Got it' : 'Next';
+    elTips.style.top = (108 + step.at) + 'px';
+    rp.setAttribute('data-coach', step.target || '');
+    if (step.enter) step.enter();
+  }
+
+  function goStep(n) {
+    stepIx = Math.max(0, Math.min(STEPS.length - 1, n));
+    paintStep();
+    btnNext.focus({ preventScroll: true });
+  }
+
   function closeTips() {
     if (elTips.hidden) return;
+    previewExit();
+    rp.removeAttribute('data-coach');
     elTips.classList.add('is-going');
     window.setTimeout(function () {
       elTips.hidden = true;
@@ -1540,15 +1733,21 @@
   function openTips() {
     elTips.hidden = false;
     elTips.classList.remove('is-going');
-    document.getElementById('rp-tips-go').focus({ preventScroll: true });
+    goStep(0);
   }
 
-  document.getElementById('rp-tips-go').addEventListener('click', closeTips);
-  /* Clicking off the card used to count as "got it". It cannot now: the card
-     stands beside the panel and the panel is what you are being invited to
-     press keys at, so a click on it would put the instructions away at the
-     moment you started following them. Got it is the only way out. */
+  btnNext.addEventListener('click', function () {
+    if (stepIx === STEPS.length - 1) return closeTips();
+    goStep(stepIx + 1);
+  });
+  btnBack.addEventListener('click', function () { goStep(stepIx - 1); });
+  btnSkip.addEventListener('click', closeTips);
+  /* Clicking off the card does not count as "got it": the card stands beside
+     the panel and the panel is what you are being invited to press keys at,
+     so a click on it would put the instructions away at the moment you
+     started following them. */
 
+  /* Said once, then remembered. ?tips=1 is the way back to it. */
   (function () {
     var q = new URLSearchParams(location.search);
     if (q.has('tips')) return openTips();
