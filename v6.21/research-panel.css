@@ -1580,88 +1580,147 @@
   }
 }
 
-/* --- First run — what the keyboard does -----------------------------------
-   The panel is driven almost entirely from the keys, and none of them are
-   written anywhere on it. Said once, on the first run, then remembered.
-   ?tips=1 brings it back. */
+/* --- First run — Figma 740:35592 -----------------------------------------
+   Nearly everything the panel does is on a key, and none of the keys are
+   written anywhere on it. Say it once, remember that it was said, and give
+   ?tips=1 as the way back.
+
+   It stands *beside* the panel now rather than over it. A card on a scrim
+   can only be read; a card next to the thing it is describing can be worked
+   against, which is what "try out the keyboard shortcuts" asks for. So there
+   is no scrim, no aria-modal, and clicking the panel does not dismiss it —
+   pressing N and Escape while the card is still on screen is the point.
+
+   Anchored to the panel's own slot: 28px off its right edge at (97, 108),
+   centred on its 800. The panel can be dragged out from under it, but this
+   is the first thing on screen at load, before there is anything to drag it
+   away from. */
 .rp-tips[hidden] { display: none; }
 .rp-tips {
   position: absolute;
-  inset: 0;
-  z-index: 7;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  border-radius: 24px;
-  background: rgb(20 20 20 / 62%);
-  backdrop-filter: blur(3px);
-  animation: rp-tips-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
+  left: 522px;                  /* 97 + 397 + 28 */
+  top: 330px;                   /* 108 + (800 - 355) / 2 */
+  z-index: 30;
+  width: 348px;
+  animation: rp-tips-in 320ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 .rp-tips.is-going { animation: rp-tips-out 180ms cubic-bezier(0.2, 0, 0, 1) both; }
-@keyframes rp-tips-in  { from { opacity: 0; } to { opacity: 1; } }
-@keyframes rp-tips-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes rp-tips-in  { from { opacity: 0; translate: -8px 0; filter: blur(4px); }
+                         to   { opacity: 1; translate: 0 0; filter: blur(0); } }
+@keyframes rp-tips-out { from { opacity: 1; translate: 0 0; filter: blur(0); }
+                         to   { opacity: 0; translate: 0 0; filter: blur(3px); } }
 
 .rp-tips-card {
-  width: 100%;
-  padding: 20px;
-  border: 0.5px solid rgb(255 255 255 / 8%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+  padding: 20px 20px 28px;
+  border: 0.455px solid rgb(255 255 255 / 8%);
   border-radius: 16px;
-  background: #2d2d2d;
-  box-shadow: 0 18px 40px rgb(0 0 0 / 45%), 0 4px 10px rgb(0 0 0 / 30%);
-  animation: rp-tips-card-in 320ms cubic-bezier(0.2, 0, 0, 1) both;
-  animation-delay: 60ms;
-}
-@keyframes rp-tips-card-in {
-  from { opacity: 0; translate: 0 12px; filter: blur(4px); }
-  to   { opacity: 1; translate: 0 0; filter: blur(0); }
+  background: #252525;
+  /* Figma draws this as a drop-shadow on the frame rather than a box-shadow,
+     which is the same thing here and keeps the 0.455px border out of it. */
+  filter:
+    drop-shadow(0 18px 20px rgb(0 0 0 / 45%))
+    drop-shadow(0 4px 5px rgb(0 0 0 / 30%));
 }
 
 .rp-tips-title {
-  margin: 0 0 14px;
+  width: 100%;
+  margin: 0;
   color: #fff;
   font-family: 'Mona Sans', Inter, sans-serif;
-  font-size: 16px;
+  font-size: 19px;
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.4;
+  text-align: center;
 }
 
-.rp-tips-list { margin: 0; display: flex; flex-direction: column; gap: 9px; }
-.rp-tips-list > div { display: flex; align-items: baseline; gap: 10px; }
-.rp-tips-list dt { flex: 0 0 96px; display: flex; gap: 3px; }
-.rp-tips-list dd {
+/* Two groups, because the two halves of the card are not the same offer:
+   the note-taking keys work right now, and the recording ones do not work
+   until Got it. */
+.rp-tips-list {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 307.091px;
+}
+.rp-tips-group { display: flex; flex-direction: column; gap: 9px; }
+.rp-tips-label {
   margin: 0;
+  color: #8e8e8e;
+  font-family: Inter, sans-serif;
+  font-size: 8px;
+  letter-spacing: 1px;
+  line-height: 16.8px;
+  text-transform: uppercase;
+}
+.rp-tips-group dl { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.rp-tips-group dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 19px;
+}
+.rp-tips-group dt {
   color: #cfcfcf;
   font-family: Inter, sans-serif;
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 16.8px;
 }
-/* Same chip the follow-up uses, so a key looks like a key everywhere. */
-.rp-tips kbd {
-  padding: 1px 6px 2px;
-  border: 0.5px solid rgb(255 255 255 / 8%);
-  border-radius: 6px;
-  background: #272727;
+.rp-tips-group dd {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+}
+/* The one gap that is not 3: CTRL and the Cmd pair are alternatives, not a
+   chord, so the slash between them gets air on both sides. */
+.rp-tips-or {
+  margin: 0 3px;
   color: #f0f0f0;
   font-family: Inter, sans-serif;
   font-size: 11px;
-  line-height: 1.4;
+  line-height: 15.4px;
+  opacity: 0.3;
+}
+
+/* A key cap with a lip — the 1px of #3d3d3d under it is the whole
+   difference between a chip and something you press. */
+.rp-tips kbd {
+  display: flex;
+  align-items: center;
+  min-height: 19px;
+  padding: 1px 6px 0;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 5px;
+  background: #272727;
+  box-shadow: 0 1px 0 #3d3d3d;
+  color: #f0f0f0;
+  font-family: Inter, sans-serif;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 15.4px;
   white-space: nowrap;
 }
+/* 740:35664 — four letters in the same 19px cap, so it gives up half its
+   padding rather than growing. */
+.rp-tips-group dd > kbd:first-child:not(:only-child) { padding-left: 3px; padding-right: 3px; }
+.rp-tips-or ~ kbd { padding-left: 6px; padding-right: 6px; }
 
-.rp-tips-note {
-  margin: 16px 0 0;
-  color: rgb(255 255 255 / 52%);
-  font-family: Inter, sans-serif;
-  font-size: 11.5px;
-  line-height: 1.45;
-}
-
-.rp-tips-go {
+.rp-tips-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
   width: 100%;
-  margin-top: 18px;
-  padding: 9px;
-  border: 1px solid rgb(255 255 255 / 15%);
+}
+.rp-tips-go {
+  width: 307px;
+  height: 36px;
+  border: 0.909px solid rgb(255 255 255 / 15%);
   border-radius: 26px;
   background: #00823a;
   color: #c3ffde;
@@ -1672,11 +1731,22 @@
   transition: background-color 160ms ease, transform 160ms ease;
 }
 .rp-tips-go:hover { background: #009544; }
-.rp-tips-go:active { transform: scale(0.96); }
+.rp-tips-go:active { transform: scale(0.98); }
 .rp-tips-go:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 
+/* Says what the card cannot show: the two recording keys above are listed
+   but inert until the button under this line is pressed. */
+.rp-tips-note {
+  margin: 0;
+  color: #cfcfcf;
+  font-family: Inter, sans-serif;
+  font-size: 10px;
+  line-height: 16.8px;
+  text-align: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rp-tips, .rp-tips.is-going, .rp-tips-card { animation-duration: 1ms; animation-delay: 0s; }
+  .rp-tips, .rp-tips.is-going { animation-duration: 1ms; }
 }
 
 /* --- Live transcript ------------------------------------------------------
@@ -1691,7 +1761,10 @@
 .rp-script[hidden] { display: none; }
 .rp-script {
   position: absolute;
-  right: 14px;
+  /* Lined up with the button that opens it: the bar's right padding is 7, so
+     7 here puts this box's right edge on the transcript pill's, at 385. At 14
+     it stood a pill's width short of the control it belongs to. */
+  right: 7px;
   /* Off the drawer, so it rides up with the pad and keeps the same distance
      above the bar in either state. The extra clearance is for the countdown,
      which stands in that gap while a section is spent — the box moves up

@@ -30,11 +30,14 @@ of what is being demonstrated, and the panel moves.
 | --- | --- |
 | Notes shut | `688:34147` — paused, section 2, the bar resting on the card's floor |
 | Notes open | `688:34234` — the same moment with the pad up: the card is 178px shorter |
+| Bar highlight | `736:35590` — the wash under the bar when it is about to be pressed |
+| First run | `740:35592` — the keyboard card, beside the panel |
 | Everything else | v6.2's frames, unchanged |
 
 Both frames are the **paused** state, which is why they show End and Resume. Everything the
 two frames do not draw — idle, recording, the follow-up chips, the countdown, "almost
-completed", the session summary, the first-run card — is v6.2's, re-anchored to the card.
+completed", the session summary — is v6.2's, re-anchored to the card. The first-run card is
+its own frame, `740:35592`, and is described below.
 
 ## What changed from v6.2
 
@@ -119,6 +122,23 @@ beside Take Quote with the caption mark in it — but what the pill opens is v6.
 a conversation in [`v6.21.4`](CHANGELOG.md#v6214--the-transcript-reads-as-a-conversation):
 bubbles rather than name-prefixed paragraphs, because side and colour give you speaker and
 content in one pass and a name in bold makes you read the thing you least need first.
+
+**The first-run card stands beside the panel, not over it.** `740:35592` teaches five keys,
+and a card on a scrim can only be read — one next to the thing it describes can be worked
+against, which is what "try out the keyboard shortcuts" asks for. So there is no scrim, no
+`aria-modal`, and clicking the panel does not dismiss it: pressing **N** and **Escape** while
+the card is still on screen is the point of it.
+
+Recording is the exception, and the card says so on its own last line. **Enter** and
+**Cmd/Ctrl+P** do nothing until *Got it* — starting a session is the one move you cannot take
+back and press again to see what it did. The two keys are listed, said to be inert, and are.
+Escape is off the card's own dismiss list for the same reason: pressed there it should close
+the notepad you just opened with **N**, not put the lesson away mid-sentence. *Got it* is the
+only way out.
+
+(**Space Space** is listed and live, but a quote needs a session — while nothing is recording
+it has nothing to take, which is [`v6.21.3`](CHANGELOG.md#v6213--nothing-yet)'s behaviour
+rather than the gate's.)
 
 **One thing in `688:34147` is deliberately not built.** `724:35568`, a round light button
 over the script named "Button - Close onboarding". It belongs to the first-run overlay, not

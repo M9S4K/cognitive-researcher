@@ -290,27 +290,6 @@
       </div>
     </div>
 
-    <!-- ===== First run — what the keyboard does ==========================
-         Shown once, then remembered. ?tips=1 brings it back. -->
-    <div class="rp-tips" id="rp-tips" hidden>
-      <div class="rp-tips-card" role="dialog" aria-modal="true" aria-labelledby="rp-tips-title">
-        <h2 class="rp-tips-title" id="rp-tips-title">Before you start</h2>
-
-        <dl class="rp-tips-list">
-          <div><dt><kbd>&crarr;</kbd></dt><dd>Start, then move Ria on</dd></div>
-          <div><dt><kbd>&#8984;</kbd><kbd>P</kbd></dt><dd>Pause and resume</dd></div>
-          <div><dt><kbd>Space</kbd><kbd>Space</kbd></dt><dd>Take a quote</dd></div>
-          <div><dt><kbd>N</kbd></dt><dd>Your notes &middot; <kbd>Esc</kbd> closes them</dd></div>
-        </dl>
-
-        <p class="rp-tips-note">
-          Drag the panel by its header to move it — pull it to either edge of the
-          screen to dock it there.
-        </p>
-
-        <button class="rp-tips-go" id="rp-tips-go" type="button">Got it</button>
-      </div>
-    </div>
 
     <p class="rp-announce" id="rp-announce" role="status" aria-live="polite"></p>
 
@@ -366,6 +345,46 @@
     </div>
 
   </section>
+
+  <!-- ===== First run — the keyboard, tried rather than read ==============
+       Figma 740:35592. Beside the panel rather than over it: the point is to
+       try the keys on the real thing while the card is still saying what they
+       are, which you cannot do through a scrim. Recording is the exception —
+       Enter and Cmd/Ctrl+P do nothing until Got it — because starting the
+       session is the one move you cannot take back to try again. -->
+  <div class="rp-tips" id="rp-tips" hidden>
+    <div class="rp-tips-card" role="dialog" aria-labelledby="rp-tips-title"
+         aria-describedby="rp-tips-note">
+      <h2 class="rp-tips-title" id="rp-tips-title">Try out the keyboard shortcuts</h2>
+
+      <div class="rp-tips-list">
+        <div class="rp-tips-group">
+          <p class="rp-tips-label">Note-taking</p>
+          <dl>
+            <div><dt>Open the notepad</dt><dd><kbd>N</kbd></dd></div>
+            <div><dt>Closing the notepad</dt><dd><kbd>ESC</kbd></dd></div>
+            <div><dt>Note down a quote quickly</dt><dd><kbd>Space</kbd><kbd>Space</kbd></dd></div>
+          </dl>
+        </div>
+
+        <div class="rp-tips-group">
+          <p class="rp-tips-label">Recording</p>
+          <dl>
+            <div><dt>Start recording</dt><dd><kbd>&crarr;</kbd></dd></div>
+            <div><dt>Pause or resume recording</dt>
+              <dd><kbd>CTRL</kbd><span class="rp-tips-or">/</span><kbd>&#8984;</kbd><kbd>P</kbd></dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="rp-tips-foot">
+        <button class="rp-tips-go" id="rp-tips-go" type="button">Got it</button>
+        <p class="rp-tips-note" id="rp-tips-note">You can start/pause recording after clicking &lsquo;Got it&rsquo;</p>
+      </div>
+    </div>
+  </div>
+
 
 </div>
 </div>

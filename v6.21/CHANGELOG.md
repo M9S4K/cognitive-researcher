@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.9`](#v6219--the-tutorial-moves-beside-the-panel) | the tutorial moves beside the panel |
 | [`v6.21.8`](#v6218--the-highlight-is-a-wash-not-a-band) | the highlight is a wash, not a band |
 | [`v6.21.7`](#v6217--the-notes-bar-lights-up) | the notes bar lights up |
 | [`v6.21.6`](#v6216--the-notes-bar-and-notepad-rebuilt-on-the-revised-frames) | the notes bar and notepad, rebuilt on the revised frames |
@@ -24,6 +25,33 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.9 — the tutorial moves beside the panel
+
+**The transcript box lines up with the button that opens it.** It was `right: 14px` against a
+bar whose right padding is 7, so it stood a pill's width short of the control it belongs to.
+Both right edges are on 385 now.
+
+**The first-run card is `740:35592`**, and it stands beside the panel rather than over it.
+A card on a scrim can only be read; one next to the thing it describes can be worked against,
+which is what "try out the keyboard shortcuts" asks for. So: no scrim, no `aria-modal`, and
+clicking the panel no longer dismisses it — pressing **N** and **Escape** while the card is
+still on screen is the point of it.
+
+Two groups rather than one flat list, because the two halves are not the same offer.
+**Note-taking** — `N`, `ESC`, `Space Space` — works right now. **Recording** — `↵` and
+`CTRL / ⌘ P` — does nothing until *Got it*, which is what the card's own last line says.
+Starting a session is the one move you cannot take back and press again to see what it did,
+so it is listed, said to be inert, and is. The `preventDefault` stays either way, or Cmd+P
+would open the browser's print dialog on a demo.
+
+**Escape is off the card's dismiss list.** Escape is one of the things the card is teaching;
+pressed there it should close the notepad you just opened with `N`, not put the lesson away
+mid-sentence. *Got it* is the only way out.
+
+*(`Space Space` is listed and live, but a quote needs a session — while nothing is recording
+it has nothing to take, which is [`v6.21.3`](#v6213--nothing-yet)'s behaviour rather than the
+gate's. The **Start Recording** button is also still live; the ask was about the keys.)*
 
 ## v6.21.8 — the highlight is a wash, not a band
 

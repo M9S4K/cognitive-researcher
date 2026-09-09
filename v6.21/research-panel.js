@@ -1354,17 +1354,27 @@
     /* Transport first, and it works while you are writing too — stopping the
        session is something you may well want mid-note. Cmd+P is the browser's
        print, so it has to be taken; !shiftKey keeps it clear of the editor's
-       own Cmd+Shift+7 / 8. */
+       own Cmd+Shift+7 / 8.
+
+       Except while the first-run card is up. Its whole offer is "try these",
+       and you cannot try a thing you can only do once: starting the session
+       is not a keystroke you can take back and press again to see what it
+       did. So the two recording keys are listed, said to be inert, and are —
+       until Got it. The note-taking keys are live the whole time, which is
+       what makes the card worth reading in front of the panel rather than
+       over it. The preventDefault stays either way: swallowed, not passed on,
+       or Cmd+P would open the browser's print dialog on a demo. */
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey) {
       /* One key for the transport: it stops what is running and starts what is
          stopped, so you never have to remember which of the two you are in.
          Cmd+Enter stays as an explicit resume for anyone reaching for it. */
       if (e.key === 'p' || e.key === 'P') {
         e.preventDefault();
+        if (tipsUp()) return;
         if (mode === 'recording') pause(); else resume();
         return;
       }
-      if (e.key === 'Enter') { e.preventDefault(); resume(); return; }
+      if (e.key === 'Enter') { e.preventDefault(); if (tipsUp()) return; resume(); return; }
     }
 
     var t = e.target;
@@ -1373,7 +1383,10 @@
 
     switch (e.key) {
       case 'Enter':
-        e.preventDefault(); advance(); break;
+        e.preventDefault();
+        if (tipsUp()) break;
+        advance();
+        break;
       case ' ':
         /* Space is the quote gesture now that Cmd+P and Cmd+Enter carry the
            transport — a single tap that also paused would fire on the way to
@@ -1389,9 +1402,13 @@
       case 'N':
         e.preventDefault(); openNotes(); break;
       case 'Escape':
-        /* Topmost first: the card, then the transcript over the script, then
+        /* The first-run card is no longer on this list. Escape is one of the
+           things it is teaching — pressing it there should close the notepad
+           you just opened with N, not put the card away mid-lesson. Got it is
+           the way out, and the only one.
+
+           Topmost of what is left first: the transcript over the script, then
            the drawer under it. */
-        if (!elTips.hidden) { e.preventDefault(); closeTips(); break; }
         if (!elScript.hidden) { e.preventDefault(); openTranscript(false); break; }
         if (rp.classList.contains('notes-open')) { e.preventDefault(); openNotes(false); }
         break;
@@ -1490,6 +1507,11 @@
      ?tips=1 as the way back. */
   var TIPS_KEY = 'ria-v62-tips-seen';
 
+  /* Read by the keyboard handler above, which is defined earlier in the file
+     — function declarations hoist, so this is in scope by the time a key can
+     be pressed. */
+  function tipsUp() { return !elTips.hidden && !elTips.classList.contains('is-going'); }
+
   function closeTips() {
     if (elTips.hidden) return;
     elTips.classList.add('is-going');
@@ -1507,10 +1529,10 @@
   }
 
   document.getElementById('rp-tips-go').addEventListener('click', closeTips);
-  /* Anywhere off the card counts as "got it" too. */
-  elTips.addEventListener('pointerdown', function (e) {
-    if (!e.target.closest('.rp-tips-card')) closeTips();
-  });
+  /* Clicking off the card used to count as "got it". It cannot now: the card
+     stands beside the panel and the panel is what you are being invited to
+     press keys at, so a click on it would put the instructions away at the
+     moment you started following them. Got it is the only way out. */
 
   (function () {
     var q = new URLSearchParams(location.search);
