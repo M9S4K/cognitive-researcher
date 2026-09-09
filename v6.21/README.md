@@ -241,7 +241,30 @@ Nothing else in the file changed. Every other measurement it takes, it takes fro
 | `viewport.css` | v6.2's, plus the switch |
 | `research-panel.css` | the skin — the card, the shell, the cut, the two fades, the bar's two shapes |
 | `research-panel.js` | v6.2's, less two numbers |
+| `survey.html` / `survey.css` / `survey.js` | the post-session questionnaire — SUS, then NUF, then the JSON |
 | `assets/` | v6.2's, unchanged |
 
 Desktop only, as with the rest of v6: below 1100px the page scrolls sideways rather than
 reflowing to a phone layout.
+
+The questionnaire is the exception: it reflows under 720px, because a form is filled in
+wherever the participant happens to be sitting.
+
+## After the session
+
+`End` now ends on a door that opens. The completion screen keeps `View insights`, which
+still loops the prototype back to the top; **Next**, bottom right on the desktop rather than
+on the panel, goes to `survey.html` — ten SUS statements, then New / Useful / Feasible
+against the mid-fi baselines, then the participant number. Enter finishes it, and the answers
+come out as one file:
+
+```
+ria-P07-sus-nuf-2026-09-09.json
+```
+
+Both instruments with their questions and scales written alongside the answers, the computed
+SUS score, the NUF total and its baselines, the reasoning, and how long the questionnaire
+took. Every answer is required — a SUS with a hole in it cannot be scored. The file is kept
+in `localStorage` under the P number before it is downloaded, and the thank you offers it
+again, so a blocked download does not cost a session. See
+[`v6.21.22`](CHANGELOG.md#v62122--what-happens-after-the-session).

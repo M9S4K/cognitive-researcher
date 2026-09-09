@@ -1,0 +1,338 @@
+/* ---------------------------------------------------------------------------
+   v6.21 — the post-session questionnaire
+
+   The one light screen in a dark prototype, and deliberately so: the panel is
+   the thing being judged, and a form that looks like it would be asking the
+   participant to rate the form. Paper, not product — a grey-green ground,
+   white fields, mono for anything that is a number rather than a sentence.
+--------------------------------------------------------------------------- */
+
+:root {
+  --sv-bg:        #eef1f1;   /* the sheet's ground */
+  --sv-ink:       #14201d;   /* headings */
+  --sv-body:      #1d2b27;   /* questions */
+  --sv-mute:      #8e9b96;   /* legends, hints, placeholders */
+  --sv-line:      #dde3e1;   /* hairlines and field borders */
+  --sv-accent:    #3d7a68;   /* the mono numbers */
+  --sv-accent-lo: #7ba496;   /* the section mark */
+  --sv-on:        #1f4f42;   /* a chosen rating */
+  --sv-white:     #fff;
+  --sv-focus:     #1578e9;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* .sv-thanks and the steps are flex/blocks in their own right, which beats
+   the UA's [hidden] rule. Hiding is done with the attribute all through
+   survey.js, so the attribute has to be the one that wins. */
+[hidden] { display: none !important; }
+
+html, body { margin: 0; }
+
+body {
+  min-height: 100%;
+  background: var(--sv-bg);
+  color: var(--sv-body);
+  font-family: 'Mona Sans', Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sv {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 40px 32px 96px;
+}
+
+/* --- The line above everything ------------------------------------------ */
+.sv-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.sv-eyebrow, .sv-step {
+  margin: 0;
+  color: var(--sv-mute);
+  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* --- A sheet ------------------------------------------------------------- */
+.sv-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--sv-line);
+}
+.sv-mark {
+  color: var(--sv-accent-lo);
+  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-size: 13px;
+}
+.sv-title {
+  flex: 1;
+  margin: 0;
+  color: var(--sv-ink);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.sv-legend {
+  margin: 0;
+  color: var(--sv-mute);
+  font-size: 15px;
+  text-align: right;
+}
+
+/* --- The rows ------------------------------------------------------------ */
+.sv-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Every row is: text on the left, the 1–5 group hard right, a hairline under.
+   The hairline is on the row rather than between rows so the last one closes
+   the block off the way the frame does. */
+.sv-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 62px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgb(0 0 0 / 5%);
+}
+.sv-row-t { flex: 1; }
+.sv-q {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.sv-n {
+  margin-right: 8px;
+  color: var(--sv-accent);
+  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-size: 15px;
+}
+/* NUF's rows carry a name and a gloss instead of a numbered question. */
+.sv-name {
+  margin: 0 0 2px;
+  color: var(--sv-ink);
+  font-size: 17px;
+  font-weight: 500;
+}
+.sv-sub {
+  margin: 0;
+  color: var(--sv-mute);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* --- 1 to 5 --------------------------------------------------------------
+   Real radios, hidden under their labels, so arrow keys move within a group
+   and the group is one tab stop — a ten-question scale you have to tab
+   fifty times through is a scale people abandon. */
+.sv-scale {
+  display: flex;
+  flex: 0 0 auto;
+  border: 1px solid var(--sv-line);
+  border-radius: 8px;
+  background: var(--sv-white);
+  overflow: hidden;
+}
+.sv-scale input {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.sv-scale label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 42px;
+  border-left: 1px solid var(--sv-line);
+  color: #55625d;
+  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-size: 15px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.sv-scale label:first-of-type { border-left: 0; }
+.sv-scale label:hover { background: #f2f6f4; }
+.sv-scale input:checked + label {
+  background: var(--sv-on);
+  color: #fff;
+}
+.sv-scale input:focus-visible + label {
+  outline: 2px solid var(--sv-focus);
+  outline-offset: -2px;
+}
+/* Named on the group, not the row, so pointing at what is missing does not
+   recolour the question it belongs to. */
+.sv-row.is-missing .sv-scale { border-color: #c8503f; }
+
+/* --- The written answer and the P number --------------------------------- */
+.sv-label {
+  display: block;
+  margin: 32px 0 10px;
+  color: var(--sv-mute);
+  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sv-text, .sv-pid {
+  width: 100%;
+  border: 1px solid var(--sv-line);
+  border-radius: 8px;
+  background: var(--sv-white);
+}
+.sv-text {
+  padding: 16px 18px;
+  color: var(--sv-body);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.sv-text::placeholder, .sv-pid-in::placeholder { color: var(--sv-mute); }
+.sv-text:focus-visible, .sv-pid:focus-within {
+  outline: 2px solid var(--sv-focus);
+  outline-offset: 1px;
+}
+
+.sv-pid {
+  display: flex;
+  align-items: center;
+  max-width: 220px;
+  padding: 0 18px;
+}
+.sv-pid.is-missing { border-color: #c8503f; }
+.sv-pid-p, .sv-pid-in {
+  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-size: 18px;
+}
+.sv-pid-p { color: var(--sv-accent); }
+.sv-pid-in {
+  width: 100%;
+  padding: 14px 0 14px 2px;
+  border: 0;
+  background: none;
+  color: var(--sv-body);
+}
+.sv-pid-in:focus { outline: none; }
+.sv-hint {
+  margin: 8px 0 0;
+  color: var(--sv-mute);
+  font-size: 13px;
+}
+
+/* --- What is wrong, and what is next ------------------------------------- */
+.sv-error {
+  margin: 24px 0 0;
+  color: #a53c2c;
+  font-size: 15px;
+}
+.sv-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 36px;
+}
+.sv-next {
+  padding: 12px 28px;
+  border: 1px solid rgb(0 0 0 / 6%);
+  border-radius: 24px;
+  background: var(--sv-on);
+  color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+.sv-next:hover { background: #2a6555; }
+.sv-next:active { transform: scale(0.97); }
+.sv-back {
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  color: var(--sv-mute);
+  font-family: inherit;
+  font-size: 16px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sv-back:hover { color: var(--sv-body); }
+.sv-next:focus-visible, .sv-back:focus-visible {
+  outline: 2px solid var(--sv-focus);
+  outline-offset: 2px;
+}
+
+/* --- Thank you ------------------------------------------------------------ */
+.sv-thanks {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 120px 0;
+  text-align: center;
+}
+.sv-tick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  background: var(--sv-on);
+  color: #fff;
+}
+.sv-tick svg { width: 30px; height: 30px; }
+.sv-thanks-title {
+  margin: 6px 0 0;
+  color: var(--sv-ink);
+  font-size: 30px;
+  font-weight: 600;
+}
+.sv-thanks-body { margin: 0; color: var(--sv-mute); font-size: 16px; }
+.sv-thanks-acts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+/* A step arrives rather than appearing, and only ever one at a time. */
+.sv-sheet { animation: sv-in 320ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes sv-in {
+  from { opacity: 0; translate: 0 10px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+
+/* Narrow enough that the scale cannot sit beside the question. It goes under
+   it, left-aligned, rather than shrinking the boxes below a thumb. */
+@media (max-width: 720px) {
+  .sv { padding: 28px 20px 72px; }
+  .sv-head { flex-wrap: wrap; }
+  .sv-legend { flex-basis: 100%; text-align: left; }
+  .sv-row { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .sv-scale label { width: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sv-sheet { animation-duration: 1ms; }
+  .sv-next, .sv-scale label { transition-duration: 1ms; }
+}

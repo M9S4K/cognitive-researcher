@@ -2123,3 +2123,68 @@
 @media (prefers-reduced-motion: reduce) {
   .rp-script, .rp-script.is-going, .rp-script-body p { animation-duration: 1ms; }
 }
+
+/* --- On to the questionnaire ---------------------------------------------
+   The one control on this screen that is not the panel's. It sits on the
+   desktop at the bottom right, appears with the completion screen and goes
+   with it, so nothing offers to leave a session that is still running.
+
+   Off the panel deliberately: "View insights" is what the researcher does
+   with the session, Next is what the participant does after it, and putting
+   the second inside the first's frame would read as a second CTA for the
+   same thing. It clears the panel's floor (108 + 800) with room to spare on
+   either dock, and outranks it so a docked panel cannot cover it. */
+.rp-handoff {
+  position: absolute;
+  right: 28px;
+  bottom: 24px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 26px;
+  background: #1578e9;
+  color: #fff;
+  font-family: Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.16px;
+  line-height: 1.4;
+  text-decoration: none;
+  /* Not in the flow of anything, so it is hidden the panel's way: invisible
+     and untouchable, rather than display:none, which would cost it the
+     entrance below. */
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  translate: 0 8px;
+  transition:
+    opacity 200ms cubic-bezier(0.2, 0, 0, 1),
+    translate 200ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 160ms ease,
+    visibility 0s linear 200ms;
+}
+/* Last of the completion screen's four chunks to arrive — the summary has to
+   have been read before leaving it is worth offering. */
+.rp.is-done ~ .rp-handoff {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  translate: 0 0;
+  transition-duration: 420ms, 420ms, 160ms, 0s;
+  transition-delay: 560ms, 560ms, 0s, 0s;
+}
+.rp-handoff:hover { background: #2a86f0; }
+.rp-handoff:active { translate: 0 1px; }
+.rp-handoff:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 3px; }
+.rp-handoff-arrow { display: flex; }
+.rp-handoff-arrow svg { width: 16px; height: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-handoff, .rp.is-done ~ .rp-handoff {
+    transition-duration: 1ms;
+    transition-delay: 0s;
+  }
+}

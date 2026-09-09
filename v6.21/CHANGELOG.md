@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.22`](#v62122--what-happens-after-the-session) | the questionnaire the session hands over to |
 | [`v6.21.21`](#v62121--three-things-the-panel-was-not-saying) | three things the panel was not saying |
 | [`v6.21.20`](#v62120--one-line-after-the-walk) | one line after the walk |
 | [`v6.21.19`](#v62119--the-ring-follows-the-pad) | the ring follows the pad |
@@ -37,6 +38,50 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.22 — what happens after the session
+
+The prototype ended on a summary and a CTA that looped it back to the top. A live session
+does not end there — the participant is asked to score it — and that ask was happening in a
+different tool, which means a P number typed twice and two files to reconcile per session.
+It is now the screen after the completion screen.
+
+**Next is on the desktop, not on the panel.** "View insights" is what a *researcher* does
+with a finished session; Next is what a *participant* does after one. Putting the second
+inside the panel's frame would have made it a second CTA for the same thing, so it sits
+bottom right on the Teams desktop instead — outside the panel, clear of its floor on either
+dock, arriving 120ms after the last of the summary's four chunks so the numbers have been
+read before leaving them is offered. It exists only while the completion screen is up: End
+brings it, View insights takes it away with everything else.
+
+**`survey.html` is two steps and a thank you.** Ten SUS statements with Ria's name in them,
+then New / Useful / Feasible against the mid-fi baselines with a box for the reasoning, then
+the P number — last, because it is the researcher's field rather than the participant's, and
+required, because a file with no number on it is a file about nobody. Enter anywhere in the
+form does what the button does.
+
+**The questions are written from one list.** `survey.js` holds the wording, the key it lands
+on in the JSON and the direction it is scored in as three properties of one object. A form
+whose copy lives in the HTML and whose scoring lives in the script will eventually disagree
+with itself, and the disagreement is invisible until the numbers are already wrong. The SUS
+direction is stated per item rather than derived from the index, so reordering the list
+cannot silently invert a score.
+
+**Nothing is skippable.** A SUS with a hole in it cannot be scored and a NUF number that was
+never given is not the same as a low one, so Next marks what is missing, says how many, and
+scrolls the first one into the middle of the screen.
+
+**The file comes out on Finish.** `ria-P07-sus-nuf-2026-09-09.json` — both instruments with
+their questions and scales written alongside the answers, the computed SUS score, the NUF
+total and baselines, and how long the questionnaire itself took. It is written to
+`localStorage` under the participant's number *before* it is downloaded, and the thank you
+keeps a Download again, so a blocked download is a nuisance rather than a lost session.
+
+**Light, and the only light screen in the build.** The panel is the thing being judged; a
+questionnaire in the panel's own dark chrome reads as part of what is being rated. It is the
+one place the desktop-only rule is relaxed as well — under 720px the scale goes under its
+question rather than shrinking below a thumb, because a form is filled in wherever the
+participant happens to be sitting.
 
 ## v6.21.21 — three things the panel was not saying
 

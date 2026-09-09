@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ria — post-session questionnaire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Mona+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="survey.css">
+</head>
+<body>
+
+<!-- Two steps and a thank you, one page. The questions are written from
+     survey.js so the copy, the JSON keys and the scoring all read from one
+     list — a wording change in the form cannot drift from the wording in
+     the file that comes out the other end. -->
+<main class="sv" id="sv">
+
+  <header class="sv-top">
+    <p class="sv-eyebrow">Ria&nbsp;· post-session questionnaire</p>
+    <p class="sv-step" id="sv-progress">Step 1 of 2</p>
+  </header>
+
+  <form class="sv-form" id="sv-form" novalidate>
+
+    <!-- ===== Step 1 — System Usability Scale ============================ -->
+    <section class="sv-sheet" id="sv-step-sus">
+      <div class="sv-head">
+        <span class="sv-mark" aria-hidden="true">1</span>
+        <h1 class="sv-title">System Usability Scale</h1>
+        <p class="sv-legend">1 strongly disagree <span aria-hidden="true">&rarr;</span> 5 strongly agree</p>
+      </div>
+      <ol class="sv-rows" id="sv-sus"><!-- built by survey.js --></ol>
+    </section>
+
+    <!-- ===== Step 2 — NUF, then the participant number ================== -->
+    <section class="sv-sheet" id="sv-step-nuf" hidden>
+      <div class="sv-head">
+        <span class="sv-mark" aria-hidden="true">2</span>
+        <h1 class="sv-title">NUF</h1>
+        <p class="sv-legend">New&nbsp;· Useful&nbsp;· Feasible, 1–5, against mid-fi baselines</p>
+      </div>
+      <div class="sv-rows" id="sv-nuf"><!-- built by survey.js --></div>
+
+      <label class="sv-label" for="sv-why">Why those three numbers</label>
+      <textarea class="sv-text" id="sv-why" name="why" rows="4"
+                placeholder="Their reasoning, in their words."></textarea>
+
+      <!-- The one field that is not about the prototype. It is last because
+           it is the researcher's, not the participant's, and it is required
+           because a file with no P number on it is a file about nobody. -->
+      <label class="sv-label" for="sv-pid">Participant number</label>
+      <div class="sv-pid">
+        <span class="sv-pid-p" aria-hidden="true">P</span>
+        <input class="sv-pid-in" id="sv-pid" name="participant" type="text"
+               inputmode="numeric" autocomplete="off" placeholder="07"
+               aria-describedby="sv-pid-hint">
+      </div>
+      <p class="sv-hint" id="sv-pid-hint">Enter the number and press Enter to finish.</p>
+    </section>
+
+    <p class="sv-error" id="sv-error" role="alert" hidden></p>
+
+    <div class="sv-foot">
+      <button class="sv-back" id="sv-back" type="button" hidden>Back</button>
+      <button class="sv-next" id="sv-next" type="submit">Next</button>
+    </div>
+  </form>
+
+  <!-- ===== Thank you ==================================================== -->
+  <section class="sv-thanks" id="sv-thanks" hidden>
+    <span class="sv-tick" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17.5 19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+    <h1 class="sv-thanks-title">Thank you</h1>
+    <p class="sv-thanks-body" id="sv-thanks-body">Your answers are saved.</p>
+    <div class="sv-thanks-acts">
+      <button class="sv-next" id="sv-download" type="button">Download the JSON again</button>
+      <a class="sv-back" href="index.html">Back to the prototype</a>
+    </div>
+  </section>
+
+</main>
+
+<script src="survey.js"></script>
+</body>
+</html>
