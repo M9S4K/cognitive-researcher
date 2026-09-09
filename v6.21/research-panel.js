@@ -272,6 +272,18 @@
       });
       wrap.appendChild(beats);
 
+      /* Scrolling on past the end of a section is the one gesture the panel
+         asks for that nothing on it suggests. It is said once, under the
+         first section's last line where the hand is already heading, and it
+         goes the first time the gesture works. */
+      if (si === 0) {
+        var swipe = document.createElement('p');
+        swipe.className = 'rp-swipehint';
+        swipe.id = 'rp-swipehint';
+        swipe.textContent = 'Swipe down to the next section';
+        wrap.appendChild(swipe);
+      }
+
       doc.appendChild(wrap);
       sections.push(wrap);
     });
@@ -462,6 +474,16 @@
     return /\ds\s*$/.test(raw) && !/ms\s*$/.test(raw) ? n * 1000 : n;
   }
 
+  /* Gone for good on the first section change, however it was made — the
+     swipe, the countdown, the cue or the jump all count as "the user did
+     that". */
+  function dropSwipeHint() {
+    var hint = document.getElementById('rp-swipehint');
+    if (!hint || hint.classList.contains('is-going')) return;
+    hint.classList.add('is-going');
+    window.setTimeout(function () { if (hint.parentNode) hint.remove(); }, 260);
+  }
+
   function showSection(ix, animate) {
     var el = sections[ix];
     var back = ix < sectionIx;
@@ -506,6 +528,7 @@
       el.classList.add('is-entering');
     }
 
+    dropSwipeHint();
     stopLanding();
     elBody.scrollTop = 0;
     elBody.classList.remove('is-scrolled');
@@ -680,11 +703,34 @@
   var CUE_AFTER_Q = 6;
   var cueShown = false;
   var cueTimer = 0;
+  /* The eight seconds are a clock the reader can stop. Hovering the offer is
+     someone deciding whether to take it, and an offer that expires while you
+     are looking at it is the panel deciding for you — so the timer holds, and
+     the stroke under the pill holds with it, in CSS, on the same hover. */
+  var cueLeft = 8000;
+  var cueAt = 0;
+  function startCueClock() {
+    window.clearTimeout(cueTimer);
+    cueAt = Date.now();
+    cueTimer = window.setTimeout(hideJump, cueLeft);
+  }
+  function holdCueClock() {
+    if (!cueTimer) return;
+    window.clearTimeout(cueTimer);
+    cueTimer = 0;
+    cueLeft = Math.max(300, cueLeft - (Date.now() - cueAt));
+  }
 
-  function hideJump() {
+  /* Taking the offer moves the script, and goToSection puts the cue away as
+     part of that — which would take the pill with it in the same frame the
+     stroke started dimming. So while it is taken the cue ignores everyone
+     but its own timer, which is the one that knows how long the dim needs. */
+  function hideJump(force) {
+    if (!force && elJump.classList.contains('is-taken')) return;
     window.clearTimeout(cueTimer);
     cueTimer = 0;
     elJump.hidden = true;
+    elJump.classList.remove('is-taken');
   }
 
   function showJump(si) {
@@ -708,8 +754,9 @@
     bar.style.animation = 'none';
     void bar.offsetWidth;
     bar.style.animation = '';
-    window.clearTimeout(cueTimer);
-    cueTimer = window.setTimeout(hideJump, 8000);
+    elJump.classList.remove('is-taken');
+    cueLeft = 8000;
+    startCueClock();
     say(next.name + ' almost completed. Jump to it if you want to move on.');
   }
 
@@ -1388,8 +1435,18 @@
   /* Screen 3 is not built (see CLAUDE.md), so the hand-off loops the prototype
      back to the top rather than pretending at a door that does not open. */
   document.getElementById('rp-done-cta').addEventListener('click', reset);
+  elJump.addEventListener('pointerenter', holdCueClock);
+  elJump.addEventListener('pointerleave', function () {
+    if (!elJump.hidden && !elJump.classList.contains('is-taken')) startCueClock();
+  });
+
   document.getElementById('jumpcue-btn').addEventListener('click', function () {
-    hideJump();
+    /* Taken, so the stroke stops being a countdown — what is left of it is a
+       measure of an offer that is no longer running. It dims out as the
+       script moves rather than vanishing with the pill. */
+    holdCueClock();
+    elJump.classList.add('is-taken');
+    window.setTimeout(function () { hideJump(true); }, 340);
     goToSection(sectionIx + 1);
   });
   btnNotes.addEventListener('click', function () { openNotes(); });

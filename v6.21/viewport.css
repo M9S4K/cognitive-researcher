@@ -598,6 +598,19 @@ body.dev .cue {
   from { scale: 0 1; }
   to   { scale: 1 1; }
 }
+/* Considering the offer stops the clock on it. The stroke holds where it is
+   rather than running out from under someone who is reading the thing. */
+.jumpcue:hover .jumpcue-bar { animation-play-state: paused; }
+/* Taken. What is left of the stroke was a countdown and is now just a mark
+   on an offer that is over, so it goes out rather than finishing. */
+.jumpcue.is-taken .jumpcue-bar {
+  animation-play-state: paused;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jumpcue.is-taken .jumpcue-bar { transition: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .followup, .followup-chips b, .jumpcue { animation-duration: 1ms; }

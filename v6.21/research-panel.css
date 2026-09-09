@@ -836,6 +836,25 @@
 .rp-beat.is-done,
 .rp-beat.is-covered { opacity: 0.1; }
 
+/* Sits under the first section's last line, in the blank the tail already
+   leaves there, at the weight of something being suggested rather than
+   said. It scrolls with the script because it is *about* the scrolling —
+   pinning it to the panel would put it somewhere the gesture is not. */
+.rp-swipehint {
+  margin: 34px 0 0;
+  padding-left: 26px;
+  color: rgb(255 255 255 / 34%);
+  font-family: Inter, sans-serif;
+  font-size: 12px;
+  letter-spacing: -0.12px;
+  line-height: 1.4;
+  transition: opacity 240ms ease, translate 240ms ease;
+}
+.rp-swipehint.is-going { opacity: 0; translate: 0 -4px; }
+@media (prefers-reduced-motion: reduce) {
+  .rp-swipehint { transition: none; }
+}
+
 .rp-beat .num { flex: 0 0 30px; }
 .rp-beat .txt { flex: 1; min-width: 0; }
 
@@ -1046,8 +1065,13 @@
    shut, though: open, the bar is a heading with its own controls, and nothing
    happens when you click it. A highlight there would be an offer it cannot
    keep. */
-.rp:not(.notes-open) .rp-notes-head:hover::before,
-.rp:not(.notes-open) .rp-notes-head:focus-within::before { opacity: 1; }
+/* Lit from the left of Take Quote, not from anywhere on the bar. The wash
+   itself is left-anchored and dies before it reaches the two buttons, so a
+   hover *on* those buttons raising it was the bar offering to open on a
+   press that would do something else entirely. The toggle stretches to fill
+   that left half, which makes it the hit area as well as the trigger. */
+.rp:not(.notes-open) .rp-notes-head:has(.rp-notes-toggle:hover)::before,
+.rp:not(.notes-open) .rp-notes-head:has(.rp-notes-toggle:focus-visible)::before { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .rp-notes-head::before { transition: none; }
 }
@@ -1055,6 +1079,9 @@
   display: flex;
   align-items: center;
   gap: 3px;
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  align-self: stretch;
   padding: 0;
   border: 0;
   border-radius: 6px;

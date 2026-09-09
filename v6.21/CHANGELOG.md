@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.21`](#v62121--three-things-the-panel-was-not-saying) | three things the panel was not saying |
 | [`v6.21.20`](#v62120--one-line-after-the-walk) | one line after the walk |
 | [`v6.21.19`](#v62119--the-ring-follows-the-pad) | the ring follows the pad |
 | [`v6.21.18`](#v62118--one-move-per-step) | one move per step |
@@ -36,6 +37,30 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.21 — three things the panel was not saying
+
+**"Swipe down to the next section", under the first section's last line.** Scrolling on past the
+end of a section is the one gesture the panel asks for that nothing on it suggests. It sits in
+the blank the tail already leaves, at the weight of something suggested rather than said, and
+it scrolls *with* the script — pinning it to the panel would put it somewhere the gesture is
+not. It goes the first time a section changes, however that happened: the swipe, the countdown,
+the cue and the jump all count as having done it.
+
+**The notes bar lights from the left of Take Quote, not from anywhere on it.** The wash is
+left-anchored and dies before it reaches the two buttons, so raising it from a hover *on* those
+buttons was the bar offering to open on a press that would do something else entirely. The
+toggle stretches to fill that left half, which makes it the hit area as well as the trigger.
+
+**The jump offer waits while you consider it.** Hovering holds both clocks — the 8-second timer
+in JS and the stroke under the pill in CSS, on the same hover. An offer that expires while you
+are reading it is the panel deciding for you.
+
+**And taking it dims the stroke out rather than snatching the pill away.** What is left of the
+bar was a countdown and is now a mark on an offer that is over, so it fades over 320ms while
+the script moves underneath. That needed `hideJump` to ignore everyone but its own timer once
+the offer is taken — `goToSection` calls it as part of moving, which would otherwise have taken
+the pill in the same frame the dim started.
 
 ## v6.21.20 — one line after the walk
 
