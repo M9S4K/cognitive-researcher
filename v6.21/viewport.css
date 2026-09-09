@@ -530,13 +530,18 @@ body.dev .cue {
   font-weight: 400;
   line-height: 1.5;
   white-space: nowrap;
-  animation: followup-chip 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: followup-chip 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.followup-chips b:nth-child(2) { animation-delay: 80ms; }
-.followup-chips b:nth-child(3) { animation-delay: 160ms; }
+.followup-chips b:nth-child(2) { animation-delay: 110ms; }
+.followup-chips b:nth-child(3) { animation-delay: 220ms; }
+/* The probes resolve rather than slide in: out of focus and slightly large,
+   settling to sharp. It reads as Ria arriving at the thought instead of
+   pushing a control onto the screen, which matters for something that is a
+   suggestion. The blur is on filter, so it takes the chip's own shadow and
+   text with it. */
 @keyframes followup-chip {
-  from { opacity: 0; translate: 0 4px; }
-  to   { opacity: 1; translate: 0 0; }
+  from { opacity: 0; translate: 0 4px; scale: 1.06; filter: blur(7px); }
+  to   { opacity: 1; translate: 0 0; scale: 1;    filter: blur(0); }
 }
 
 /* --- "Almost completed" — Figma 688:34761 ---------------------------------
