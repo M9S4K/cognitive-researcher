@@ -81,16 +81,6 @@
               aria-label="Move the research script on to the next question">Next</button>
       <button class="cue cue--back" id="cue-back" type="button"
               aria-label="Move the research script back one question">Back</button>
-      <!-- ===== Version switch (demo chrome, not Teams) ==================
-           6.2 and 6.21 are the same prototype under two skins, and the only
-           way to judge a skin is to have the other one a click away. It is
-           parked on the Teams title bar rather than on the panel: it is not
-           part of what is being demonstrated, and the panel moves. -->
-      <div class="vswitch" role="group" aria-label="Panel version">
-        <a class="vswitch-opt" href="../v6.2/index.html">6.2</a>
-        <a class="vswitch-opt is-on" href="../v6.21/index.html" aria-current="page">6.21</a>
-      </div>
-
       <div class="tt-more"><img src="assets/teams/settings-more.svg" alt=""></div>
       <div class="tt-avatar">
         <img src="assets/teams/avatar-small.png" alt="">
@@ -381,16 +371,6 @@
 <script>
 /* Motion dials — DialKit, for tuning the section transition by hand.
    Loaded only for ?dials=1, so the shipped page fetches none of it. */
-/* The switch carries the query string across, so ?skip=call, ?dials=1 and the
-   rest survive a change of skin. */
-(function () {
-  var q = location.search;
-  if (!q) return;
-  Array.prototype.forEach.call(document.querySelectorAll('.vswitch-opt'), function (a) {
-    a.setAttribute('href', a.getAttribute('href') + q);
-  });
-}());
-
 if (new URLSearchParams(location.search).get('dials') === '1') {
   var d = document.createElement('script');
   d.type = 'module';

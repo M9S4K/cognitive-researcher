@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.18`](#v62118--one-move-per-step) | one move per step |
 | [`v6.21.17`](#v62117--carried-rather-than-snapped) | the card is carried rather than snapped |
 | [`v6.21.16`](#v62116--the-walk-answers-back) | the walk answers back |
 | [`v6.21.15`](#v62115--the-tour-card) | the tutorial becomes a tour card |
@@ -33,6 +34,40 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.18 — one move per step
+
+**The card stopped wobbling, and the cause was not the curve.** Placement centres the card on
+the target, which needs the card's height — and the height was still animating when the two
+follow-up placements ran. The first used the final height, the next two caught it mid-resize:
+`346 → 355 → 347`. Three writes, two of them corrections, which is exactly what a bounce looks
+like. Placement now uses the height the card is *going* to have, and a re-place that computes
+the same numbers writes nothing at all. **Six moves for six steps**, measured.
+
+Step 3 had a second version of the same fault: the chips are half a second behind the step
+that names them, so the card went to a centre fallback and then out to them — two moves where
+the walk means one. A step waiting for its target now holds the card where it is and lets the
+chips call it over.
+
+**Step 1 rings the whole tool** rather than the section title. It is the "this is your script"
+card; the script is all of it.
+
+**Every ring gets 16px of air**, and the corner radius goes with it — a ring 16 outside a 24px
+corner is a 40px corner, or the two curves fight. Straight-edged targets take the padding as
+their radius. The card clears the ring rather than the target, since at 16 those are no longer
+the same edge.
+
+**The stroke is 30% white**, down from 82%. Quiet enough to sit over a live panel for the
+length of a walk without becoming the thing you are looking at.
+
+**Got it is white**, like every Next before it. Green made it look like it started the session
+rather than closing the card.
+
+**The caret lands on the line after a quote** when the quote was taken from inside the pad.
+Quiet still means "do not pull the pad open over the script", but if the researcher was already
+typing there, leaving the caret above a block that just appeared below strands them.
+
+**The 6.2 / 6.21 switch is gone** from both builds, along with the query-string carrying it did.
 
 ## v6.21.17 — carried rather than snapped
 

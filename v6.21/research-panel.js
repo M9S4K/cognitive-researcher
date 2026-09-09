@@ -1278,7 +1278,18 @@
     var tail = para();
     elDoc.appendChild(tail);
     stampBlocks();
-    if (quiet) return el;
+    if (quiet) {
+      /* Quiet still means "do not pull the pad open over the script". But if
+         the caret was already in the pad — the researcher was mid-note when
+         they double-tapped — leaving it where it was strands them above a
+         block that just appeared below. It goes to the line after the quote,
+         which is where the next thing they type belongs. */
+      if (elDoc.contains(document.activeElement) || document.activeElement === elDoc) {
+        caretTo(tail);
+        elNoteScroll.scrollTop = elNoteScroll.scrollHeight;
+      }
+      return el;
+    }
     if (!rp.classList.contains('notes-open')) openNotes(true);
     elDoc.focus({ preventScroll: true });
     caretTo(tail);
@@ -1604,7 +1615,7 @@
     {
       title: 'Welcome to your focused script',
       body: 'Your whole guide laid out section by section. Ria shows one bit at a time so you can focus on the conversation.',
-      target: '.rp-secbar',
+      target: '#rp',
       enter: function () { previewAt(0, -1); }
     },
     {
@@ -1616,7 +1627,7 @@
     {
       title: 'Suggestions as you go',
       body: 'These are only suggestions, you can ignore them, you are in control',
-      target: '#followup',
+      target: '#followup', awaits: true,
       enter: function () { previewAt(1, 1); window.setTimeout(function () { if (tipsUp()) previewProbe(); }, 520); }
     },
     {
@@ -1752,7 +1763,18 @@
      when there is not 268 of room. Everything is measured against #viewport,
      which is what the card is positioned inside. */
   var CARD_GAP = 18;
+  var RING_PAD = 16;
   var coachTarget = null;
+  /* What placeCard last wrote. Writing the same numbers again is free, but
+     writing *different* numbers after the card has already come to rest is
+     the second little move that reads as a bounce — so a re-place that has
+     nothing to correct does nothing at all. */
+  var placed = { left: null, top: null, side: null };
+  /* The height the card is on its way to. Centring on the height it happens
+     to have *while* that is animating is what made it wobble: the first
+     placement used the final height and the next two caught it mid-resize,
+     correcting by 9px and back. */
+  var pendingH = 0;
   /* Anything that moves what the card is pointing at calls this rather than
      the card waiting on a timer to notice. The chips arrive half a second
      after the step does, and a timed re-place either fires before them or
@@ -1765,11 +1787,17 @@
     if (box && !box.width) box = null;         /* a hidden target points at nothing */
     var f = frame.getBoundingClientRect();
     var cw = elTipsCard.offsetWidth;
-    var ch = elTipsCard.offsetHeight;
+    var ch = pendingH || elTipsCard.offsetHeight;
 
     elTips.classList.remove('side-right', 'side-left', 'side-below', 'side-none');
     if (!box) {
       elTipsRing.hidden = true;
+      /* The chips are half a second behind the step that names them. Sending
+         the card to the middle of the screen and then out to them again is
+         two moves where the walk only means one, so a step that is waiting
+         for its target holds the card wherever it was and lets the chips
+         call it over when they arrive. */
+      if (STEPS[stepIx] && STEPS[stepIx].awaits) return;
       elTips.classList.add('side-none');
       /* The sign-off has nothing to point at, so it stands where the script
          does: beside the panel with its top on the script card's. That reads
@@ -1778,7 +1806,7 @@
       var scriptCard = rp.querySelector('.rp-card');
       if (STEPS[stepIx] && STEPS[stepIx].alignTop && scriptCard) {
         var sc = scriptCard.getBoundingClientRect();
-        elTipsCard.style.left = Math.round(pr0.right - f.left + CARD_GAP) + 'px';
+        elTipsCard.style.left = Math.round(pr0.right - f.left + RING_PAD + CARD_GAP) + 'px';
         elTipsCard.style.top = Math.round(sc.top - f.top) + 'px';
         return;
       }
@@ -1789,10 +1817,14 @@
 
     var x = box.left - f.left, y = box.top - f.top;
     elTipsRing.hidden = false;
-    elTipsRing.style.left = Math.round(x - 4) + 'px';
-    elTipsRing.style.top = Math.round(y - 4) + 'px';
-    elTipsRing.style.width = Math.round(box.width + 8) + 'px';
-    elTipsRing.style.height = Math.round(box.height + 8) + 'px';
+    elTipsRing.style.left = Math.round(x - RING_PAD) + 'px';
+    elTipsRing.style.top = Math.round(y - RING_PAD) + 'px';
+    elTipsRing.style.width = Math.round(box.width + RING_PAD * 2) + 'px';
+    elTipsRing.style.height = Math.round(box.height + RING_PAD * 2) + 'px';
+    /* Concentric: a ring 16 outside a 24px corner is a 40px corner, or the
+       two curves fight. Straight-edged targets get the padding as radius. */
+    var r0 = parseFloat(getComputedStyle(t).borderTopLeftRadius) || 0;
+    elTipsRing.style.borderRadius = Math.round(r0 + RING_PAD) + 'px';
 
     /* A target inside the panel is anchored to the panel, not to itself: at
        268 the card would otherwise stand on the script it is talking about,
@@ -1801,8 +1833,10 @@
        ring is what does the precise pointing anyway. */
     var pr = rp.getBoundingClientRect();
     var inPanel = box.left >= pr.left - 2 && box.right <= pr.right + 2;
-    var anchorRight = inPanel ? pr.right - f.left : x + box.width;
-    var anchorLeft = inPanel ? pr.left - f.left : x;
+    /* The card clears the ring, not the target — at 16 of padding the two
+       are not the same edge any more. */
+    var anchorRight = (inPanel ? pr.right - f.left : x + box.width) + RING_PAD;
+    var anchorLeft = (inPanel ? pr.left - f.left : x) - RING_PAD;
 
     var left, top, side;
     if (anchorRight + CARD_GAP + cw <= f.width - 12) {
@@ -1820,9 +1854,16 @@
 
     left = Math.max(12, Math.min(left, f.width - cw - 12));
     top = Math.max(12, Math.min(top, f.height - ch - 12));
+    left = Math.round(left);
+    top = Math.round(top);
+    if (placed.left === left && placed.top === top && placed.side === side) {
+      elTips.classList.add(side);
+      return;
+    }
+    placed.left = left; placed.top = top; placed.side = side;
     elTips.classList.add(side);
-    elTipsCard.style.left = Math.round(left) + 'px';
-    elTipsCard.style.top = Math.round(top) + 'px';
+    elTipsCard.style.left = left + 'px';
+    elTipsCard.style.top = top + 'px';
 
     /* The notch slides along the card's edge to meet the target's centre,
        kept 14 clear of the corners so it never straddles the radius. */
@@ -1862,7 +1903,7 @@
     /* One backstop, as the height transition lands: placement clamps against
        the card's height, and a card measured mid-resize can sit past the
        bottom of the window for a frame. */
-    window.setTimeout(function () { if (tipsUp() && STEPS[stepIx] === step) placeCard(coachTarget); }, 640);
+    window.setTimeout(function () { if (tipsUp() && STEPS[stepIx] === step) placeCard(coachTarget); }, 240);
   }
 
   /* A step change is three things at once and none of them is a cut: what
@@ -1883,12 +1924,14 @@
       elTipsCard.style.height = 'auto';
       paintStep();
       var to = elTipsCard.offsetHeight;
+      pendingH = to;
       elTipsCard.style.height = from + 'px';
       void elTipsCard.offsetHeight;                 /* commit the start value */
       elTipsCard.style.height = to + 'px';
       elTips.classList.remove('is-swapping');
       heightTimer = window.setTimeout(function () {
         elTipsCard.style.height = '';
+        pendingH = 0;
       }, 640);
       btnNext.focus({ preventScroll: true });
     }, 180);
@@ -1897,6 +1940,8 @@
   /* The first paint has nothing to fade from. */
   function firstStep() {
     stepIx = 0;
+    pendingH = 0;
+    placed.left = placed.top = placed.side = null;
     elTips.classList.remove('is-swapping');
     elTipsCard.style.height = '';
     paintStep();

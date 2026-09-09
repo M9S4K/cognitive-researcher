@@ -5,9 +5,9 @@ One screen, one job: the interaction of the floating tool. Everything behind it 
 Open `index.html` directly, or serve the repo and visit `/v6.2/index.html`.
 
 **There is a second skin.** [v6.21](../v6.21/README.md) is this panel with the script moved
-onto a card inside a grey shell, built from Figma `688:34147` / `688:34234`. It behaves
-identically — the two builds differ by a stylesheet and two numbers. The **6.2 / 6.21 switch**
-on the Teams title bar, top right, flips between them and carries the query string across.
+onto a card inside a grey shell, built from Figma `688:34147` / `688:34234`. It started out
+behaving identically and has since gone its own way — a first-run tour, a rebuilt transcript,
+and a good deal of tuning. Open either folder's `index.html` directly.
 
 **v6.2 is v6.1's behaviour under a new script design.** Nothing about how Ria moves changed; the
 chrome around her did. The behavioural notes below still describe what is built — see

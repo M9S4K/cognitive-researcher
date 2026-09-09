@@ -1650,9 +1650,11 @@
    the panel. */
 .rp-tips-ring {
   position: absolute;
-  border: 2px solid rgb(255 255 255 / 82%);
-  border-radius: 10px;
-  box-shadow: 0 0 0 3px rgb(0 0 0 / 45%);
+  /* 30% of white. Quiet enough to sit over a live panel for the length of a
+     walk without becoming the thing you are looking at — the ring says which
+     part, the card says what about it. */
+  border: 2px solid rgb(255 255 255 / 30%);
+  border-radius: 14px;
   pointer-events: none;
   /* The ring travels with the card, on the same curve, so the two read as
      one movement rather than two things arriving separately. */
@@ -1837,9 +1839,9 @@
 .rp-tips-back:focus-visible,
 .rp-tips-skip:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 
-/* White while it is Next, green when it becomes Got it — the last press is
-   the one that hands the panel over, and it should not look like the six
-   before it. */
+/* White throughout, Next and Got it alike: the walk's own button is not the
+   panel's Start Recording, and colouring the last press green made it look
+   like it started the session rather than closing the card. */
 .rp-tips-go {
   flex: none;
   height: 28px;
@@ -1859,8 +1861,6 @@
 .rp-tips-go:hover { background: #ececea; }
 .rp-tips-go:active { transform: scale(0.97); }
 .rp-tips-go:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
-.rp-tips.is-last .rp-tips-go { background: #00823a; color: #c3ffde; }
-.rp-tips.is-last .rp-tips-go:hover { background: #009544; }
 
 @media (prefers-reduced-motion: reduce) {
   .rp-tips, .rp-tips.is-going { animation-duration: 1ms; }

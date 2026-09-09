@@ -162,46 +162,6 @@ body {
 }
 .tt-avatar .status img { width: 100%; height: 100%; border-radius: 0; }
 
-/* --- Version switch (demo chrome, not Teams) -----------------------------
-   Sits in the title bar's right-hand cluster, clear of the overflow menu at
-   right 56.77 and the avatar behind it. Teams' own surface colours, so it
-   reads as a control on the app rather than a badge floating over it — it is
-   the only thing on this screen that is neither Teams nor Ria, and it should
-   not compete with either. */
-.vswitch {
-  position: absolute;
-  right: 104px;
-  top: 9.5px;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  height: 31px;
-  padding: 3px;
-  border: 0.5px solid rgb(255 255 255 / 10%);
-  border-radius: 8px;
-  background: #242424;
-}
-.vswitch-opt {
-  display: flex;
-  align-items: center;
-  height: 25px;
-  padding: 0 10px;
-  border-radius: 6px;
-  color: rgb(255 255 255 / 62%);
-  font-family: Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.2px;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color 160ms ease, color 160ms ease;
-}
-.vswitch-opt:hover { background: rgb(255 255 255 / 7%); color: #fff; }
-.vswitch-opt.is-on { background: #3a3a3a; color: #fff; }
-.vswitch-opt.is-on:hover { background: #444; }
-.vswitch-opt:focus-visible { outline: 2px solid #4da3ff; outline-offset: 2px; }
-
 /* App rail — 73 wide, #0a0a0a */
 .rail {
   position: absolute;

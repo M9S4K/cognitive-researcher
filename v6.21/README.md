@@ -15,15 +15,6 @@ Every tweak since the baseline has its own version number and git tag —
 [CHANGELOG.md](CHANGELOG.md) is the list, and `git checkout v6.21.2` goes back to one.
 This file describes the current state.
 
-## Switching between the two
-
-Both builds carry a **6.2 / 6.21 switch** on the Teams title bar, top right, next to the
-overflow menu. It reloads the other build at the same URL and carries the query string
-across, so `?skip=call`, `?dials=1` and the rest survive the change of skin.
-
-It is deliberately in the Teams chrome and not on the panel: it is demo furniture, not part
-of what is being demonstrated, and the panel moves.
-
 ## Sources
 
 | Part | Figma (file `tsSdoXbgADQZG1NBLUAkko`) |
