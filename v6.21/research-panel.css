@@ -1663,6 +1663,23 @@
 }
 .rp-tips-ring[hidden] { display: none; }
 
+/* The step changes rather than cutting: what the card says fades out, the box
+   travels and resizes while nothing is legible on it, and the new step fades
+   in where it lands. The foot does not fade — the frame stays put while its
+   contents change, which is what stops it reading as a new card each time. */
+.rp-tips-step,
+.rp-tips-title,
+.rp-tips-body,
+.rp-tips-try,
+.rp-tips-keys {
+  transition: opacity 150ms ease;
+}
+.rp-tips.is-swapping .rp-tips-step,
+.rp-tips.is-swapping .rp-tips-title,
+.rp-tips.is-swapping .rp-tips-body,
+.rp-tips.is-swapping .rp-tips-try,
+.rp-tips.is-swapping .rp-tips-keys { opacity: 0; }
+
 .rp-tips-card {
   position: absolute;
   width: 268px;
@@ -1672,9 +1689,11 @@
   background: #252525;          /* #1e1e1e is theirs, on a light app */
   box-shadow: 0 14px 34px rgb(0 0 0 / 45%), 0 3px 8px rgb(0 0 0 / 30%);
   pointer-events: auto;
+  overflow: hidden;
   transition:
-    top 280ms cubic-bezier(0.16, 1, 0.3, 1),
-    left 280ms cubic-bezier(0.16, 1, 0.3, 1);
+    top 380ms cubic-bezier(0.16, 1, 0.3, 1),
+    left 380ms cubic-bezier(0.16, 1, 0.3, 1),
+    height 300ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 /* What makes it point rather than float. Moved along the card's edge from JS
    to sit against the middle of the target. */
@@ -1692,6 +1711,18 @@
 .rp-tips.side-above .rp-tips-notch { bottom: -6px; }
 .rp-tips.side-none  .rp-tips-notch { display: none; }
 
+/* Above the title now that the foot is Skip · | · back · Next. */
+.rp-tips-step {
+  margin: 0 0 6px;
+  color: #8e8e8e;
+  font-family: Inter, sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.6px;
+  line-height: 1;
+  text-transform: uppercase;
+}
 .rp-tips-title {
   margin: 0 0 4px;
   color: #fff;
@@ -1710,13 +1741,25 @@
   line-height: 1.5;
 }
 
+/* The invitation, right above the keys it is inviting you to press. */
+.rp-tips-try[hidden] { display: none; }
+.rp-tips-try {
+  margin: 12px 0 0;
+  color: #fff;
+  font-family: Inter, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.12px;
+  line-height: 1.4;
+}
 .rp-tips-keys[hidden] { display: none; }
 .rp-tips-keys {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
 }
+.rp-tips-try:not([hidden]) + .rp-tips-keys { margin-top: 6px; }
 .rp-tips-keys > div {
   display: flex;
   align-items: center;
@@ -1757,29 +1800,29 @@
   white-space: nowrap;
 }
 
-.rp-tips-note[hidden] { display: none; }
-.rp-tips-note {
-  margin: 10px 0 0;
-  color: rgb(255 255 255 / 38%);
-  font-family: Inter, sans-serif;
-  font-size: 10.5px;
-  line-height: 1.4;
-}
-
 .rp-tips-foot {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 14px;
 }
-.rp-tips-step {
-  flex: 1 1 auto;
-  color: #8e8e8e;
-  font-family: Inter, sans-serif;
-  font-size: 11px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
+/* Skip is a different kind of leaving from Back, so a rule stands between
+   them rather than a gap doing the work on its own. */
+.rp-tips-skip { margin-right: auto; }
+.rp-tips-rule {
+  flex: none;
+  width: 1px;
+  height: 15px;
+  background: rgb(255 255 255 / 12%);
+}
+.rp-tips-back svg { display: block; width: 16px; height: 16px; }
+.rp-tips-back {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 9px;
 }
 .rp-tips-back,
 .rp-tips-skip {
@@ -1829,7 +1872,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rp-tips, .rp-tips.is-going { animation-duration: 1ms; }
-  .rp-tips-card, .rp-tips-ring { transition: none; }
+  .rp-tips-card, .rp-tips-ring,
+  .rp-tips-step, .rp-tips-title, .rp-tips-body,
+  .rp-tips-try, .rp-tips-keys { transition: none; }
 }
 
 /* --- Live transcript ------------------------------------------------------

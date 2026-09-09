@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.16`](#v62116--the-walk-answers-back) | the walk answers back |
 | [`v6.21.15`](#v62115--the-tour-card) | the tutorial becomes a tour card |
 | [`v6.21.14`](#v62114--the-tutorial-card-takes-live-participant-testings-size) | ~~the tutorial card takes live-participant-testing's size~~ — wrong card, superseded by .15 |
 | [`v6.21.13`](#v62113--a-walk-round-the-panel) | the tutorial becomes a seven-step walk |
@@ -31,6 +32,43 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.16 — the walk answers back
+
+**Pause moves up, to sit straight after "Ria takes notes for you"** — the two belong together,
+and the notepad now follows them at 6.
+
+**`Cmd/Ctrl+P` works during the walk.** It pauses and resumes the rehearsal, not a session, and
+`previewExit` puts the mode and the clock back either way. Steps 5 and 6 say **Try the
+shortcuts out** above their caps, because a step that invites you to press a key has to answer
+when you do. `↵` is still held: it is the one that starts something real.
+
+Step 5 is left **recording** rather than pre-paused for the same reason — a step that has
+already pressed the key for you has nothing to show when you press it.
+
+**The notepad no longer opens itself** on the notes step. `N` is the thing being taught, and it
+has nothing left to do on a pad that is already up.
+
+**The foot is Skip · rule · back arrow · Next.** The count moves above the title, which is where
+it can be read without competing with three controls.
+
+**The succession is gentle.** A step change is a 150ms fade of what the card says, the box
+travelling and re-heighting while nothing on it is legible, and the new step fading in where it
+lands. The height is animated by hand — the card is auto-height and auto does not transition.
+The foot does not fade: the frame stays put while its contents change, which is what stops each
+step reading as a new card.
+
+**Placement is event-driven, not timed.** The follow-up chips arrive half a second after step 3
+does, and a timed re-place either fired before them or raced whatever the next step had
+started. Whatever moves the target now calls `reposition()` itself; one 360ms backstop remains
+for the card's own height transition.
+
+### Copy
+
+- 1: "focus on the talk" → "focus on the **conversation**"
+- 3: "These are only suggestions, you can ignore them, you are in control" — the user's line, verbatim
+- 6: "Save your own thoughts" → "**Save your thoughts**"
+- The "You can start/pause recording after clicking 'Got it'" note is gone, along with its element.
 
 ## v6.21.15 — the tour card
 

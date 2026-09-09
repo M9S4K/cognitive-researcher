@@ -153,8 +153,8 @@ the card would stand on the script it is talking about.
 | 2 | The question list | Asked dim, unasked lit, covered dim too |
 | 3 | The live question + the participant | Probes, in both places — the chips animate in |
 | 4 | The header | Recording starts; Ria notes everything · `↵` |
-| 5 | The notes bar | The pad is still yours · `N` `Esc` `Space Space` |
-| 6 | The Pause button | Stop when it turns sensitive · `Ctrl / ⌘P` |
+| 5 | The Pause button | Stop when it turns sensitive · `Ctrl / ⌘P` |
+| 6 | The notes bar | The pad is still yours · `N` `Esc` `Space Space` |
 | 7 | — | Sign off · **Got it** |
 
 **The panel rehearses while the walk runs.** Steps 2–6 stand it on Section 2 with beat 1
@@ -164,11 +164,11 @@ actual follow-up code path with the script's own chips. `previewExit` puts every
 back, the clock included: run the walk six steps deep and the real session would otherwise
 open at 00:40 having recorded nothing.
 
-**Recording is shown, not tried.** `↵` and `Cmd/Ctrl+P` stay inert throughout — starting a
-session is the one move you cannot take back and press again to see what it did. They are
-demonstrated on the panel, named on the card, and the note under them says when they start
-working. The note-taking keys are live the whole time, which is what makes the walk worth
-running in front of the panel rather than over it.
+**Every key on the card works except one.** `Cmd/Ctrl+P` pauses and resumes the *rehearsal*,
+which is why steps 5 and 6 say **Try the shortcuts out** above their caps — a step that invites
+you to press a key has to answer when you do, and `previewExit` puts the mode and the clock
+back either way. `↵` is the exception and stays held: it is the one that starts something real,
+and you cannot take that back and press it again to see what it did.
 
 **Escape is off the card's dismiss list** for the same reason: pressed there it should close
 the notepad you just opened with **N**, not put the lesson away mid-sentence. **Got it** and

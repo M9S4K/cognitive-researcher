@@ -1383,7 +1383,10 @@
          Cmd+Enter stays as an explicit resume for anyone reaching for it. */
       if (e.key === 'p' || e.key === 'P') {
         e.preventDefault();
-        if (tipsUp()) return;
+        /* Live during the walk. It is pausing the rehearsal rather than a
+           session — previewExit puts the mode and the clock back either way —
+           and a step that invites you to press a key has to answer when you
+           do. Enter is still held: that one starts something real. */
         if (mode === 'recording') pause(); else resume();
         return;
       }
@@ -1541,7 +1544,7 @@
   var elStepTitle = document.getElementById('rp-tips-title');
   var elStepBody = document.getElementById('rp-tips-body');
   var elStepKeys = document.getElementById('rp-tips-keys');
-  var elStepNote = document.getElementById('rp-tips-note');
+  var elStepTry = document.getElementById('rp-tips-try');
   var elTipsCard = document.getElementById('rp-tips-card');
   var elTipsRing = document.getElementById('rp-tips-ring');
   var elTipsNotch = elTipsCard.querySelector('.rp-tips-notch');
@@ -1555,7 +1558,7 @@
   var STEPS = [
     {
       title: 'Welcome to your focused script',
-      body: 'Your whole guide laid out section by section. Ria shows one bit at a time so you can focus on the talk.',
+      body: 'Your whole guide laid out section by section. Ria shows one bit at a time so you can focus on the conversation.',
       target: '.rp-secbar',
       enter: function () { previewAt(0, -1); }
     },
@@ -1567,10 +1570,7 @@
     },
     {
       title: 'Suggestions as you go',
-      /* Their line was a comma splice at 124. Same promise, one sentence
-         shorter, and "suggestions only" carries the reassurance the second
-         half was making with two clauses. */
-      body: 'When something is worth digging into, Ria offers a probe. Suggestions only — you stay in control.',
+      body: 'These are only suggestions, you can ignore them, you are in control',
       target: '#followup',
       enter: function () { previewAt(1, 1); window.setTimeout(function () { if (tipsUp()) previewProbe(); }, 520); }
     },
@@ -1581,41 +1581,43 @@
          body says what she does, which is the part they need. */
       body: 'From the moment you record, Ria writes down every answer while you listen.',
       keys: [{ label: 'Start recording', caps: ['&crarr;'] }],
-      note: true, target: '.rp-headline',
+      target: '.rp-headline',
       enter: function () { previewAt(1, 1); previewMode('recording'); }
-    },
-    {
-      title: 'Save your own thoughts',
-      /* Was 131 characters and named N and Space twice over — the caps below
-         already say that. This says what the pad is *for*. */
-      body: 'Use the notepad for anything Ria will not catch. Take Quote saves their exact words.',
-      keys: [
-        { label: 'Open the notepad', caps: ['N'] },
-        { label: 'Close it again', caps: ['ESC'] },
-        { label: 'Quote them', caps: ['Space', 'Space'] }
-      ],
-      target: '.rp-notes-head',
-      enter: function () { previewAt(1, 1); previewMode('recording'); openNotes(true); }
     },
     {
       title: 'Pause for sensitive moments',
       /* "hit shortcut to stop recording" had a hole in it where the key
          should have been. The key is a cap now, so the sentence closes. */
       body: 'If the chat turns sensitive or off the record, stop recording until you are ready.',
+      try: true,
       keys: [{ label: 'Pause or resume', caps: ['CTRL', '/', '⌘', 'P'] }],
-      note: true, target: '.rp-toggle',
-      enter: function () {
-        openNotes(false);
-        previewAt(1, 1);
-        previewMode('recording');
-        window.setTimeout(function () { if (tipsUp() && stepIx === 5) previewMode('paused'); }, 700);
-      }
+      target: '.rp-toggle',
+      /* Left recording rather than paused: the invitation above the key is to
+         press it, and a step that has already pressed it for you has nothing
+         to show when you do. */
+      enter: function () { openNotes(false); previewAt(1, 1); previewMode('recording'); }
+    },
+    {
+      title: 'Save your thoughts',
+      /* Was 131 characters and named N and Space twice over — the caps below
+         already say that. This says what the pad is *for*. */
+      body: 'Use the notepad for anything Ria will not catch. Take Quote saves their exact words.',
+      try: true,
+      keys: [
+        { label: 'Open the notepad', caps: ['N'] },
+        { label: 'Close it again', caps: ['ESC'] },
+        { label: 'Quote them', caps: ['Space', 'Space'] }
+      ],
+      target: '.rp-notes-head',
+      /* The pad is not opened for them. N is the thing being taught and it
+         has nothing left to do on a pad that is already up. */
+      enter: function () { previewAt(1, 1); previewMode('recording'); }
     },
     {
       title: 'Ready when you are',
       body: 'Nothing records until you say so. Press enter to begin your session.',
       keys: [{ label: 'Start recording', caps: ['&crarr;'] }],
-      note: true, target: null,
+      target: null,
       enter: function () { previewExit(); }
     }
   ];
@@ -1669,6 +1671,7 @@
     showChips();
     showFollowUp(beat.chips);
     reveal(sectionIx, beatIx);
+    reposition();
   }
   function previewMode(next) {
     previewEnter();
@@ -1704,6 +1707,12 @@
      when there is not 268 of room. Everything is measured against #viewport,
      which is what the card is positioned inside. */
   var CARD_GAP = 18;
+  var coachTarget = null;
+  /* Anything that moves what the card is pointing at calls this rather than
+     the card waiting on a timer to notice. The chips arrive half a second
+     after the step does, and a timed re-place either fires before them or
+     races whatever the next step started. */
+  function reposition() { if (tipsUp()) placeCard(coachTarget); }
   function placeCard(sel) {
     var t = sel && rp.ownerDocument.querySelector(sel);
     var box = t && t.getBoundingClientRect();
@@ -1778,24 +1787,61 @@
       return '<div><dt>' + row.label + '</dt><dd>' + caps(row.caps) + '</dd></div>';
     }).join('');
     elStepKeys.hidden = !step.keys;
-    elStepNote.hidden = !step.note;
+    elStepTry.hidden = !step.try;
     btnBack.disabled = stepIx === 0;
     var last = stepIx === STEPS.length - 1;
     btnNext.textContent = last ? 'Got it' : 'Next';
     elTips.classList.toggle('is-last', last);
+    coachTarget = step.target;
     if (step.enter) step.enter();
     /* After enter(), because a step that opens the pad or brings the chips up
        has just moved the thing the card is pointing at. Two frames: one for
-       the layout, one for the transitions those changes started. */
-    placeCard(step.target);
+       the layout, one for the transitions those changes started. Anything
+       slower than that calls reposition() itself. */
+    placeCard(coachTarget);
     requestAnimationFrame(function () {
-      requestAnimationFrame(function () { if (tipsUp()) placeCard(step.target); });
+      requestAnimationFrame(function () { if (tipsUp() && coachTarget === step.target) placeCard(coachTarget); });
     });
-    window.setTimeout(function () { if (tipsUp() && STEPS[stepIx] === step) placeCard(step.target); }, 640);
+    /* One backstop, as the height transition lands: placement clamps against
+       the card's height, and a card measured mid-resize can sit past the
+       bottom of the window for a frame. */
+    window.setTimeout(function () { if (tipsUp() && STEPS[stepIx] === step) placeCard(coachTarget); }, 360);
   }
 
+  /* A step change is three things at once and none of them is a cut: what
+     the card says fades out over 150, the box travels and re-heights while
+     nothing on it is legible, and the new step fades in where it lands. The
+     height has to be animated by hand — the card is auto-height, and auto
+     does not transition. */
+  var swapTimer = 0, heightTimer = 0;
   function goStep(n) {
-    stepIx = Math.max(0, Math.min(STEPS.length - 1, n));
+    var next = Math.max(0, Math.min(STEPS.length - 1, n));
+    window.clearTimeout(swapTimer);
+    window.clearTimeout(heightTimer);
+
+    var from = elTipsCard.offsetHeight;
+    elTips.classList.add('is-swapping');
+    swapTimer = window.setTimeout(function () {
+      stepIx = next;
+      elTipsCard.style.height = 'auto';
+      paintStep();
+      var to = elTipsCard.offsetHeight;
+      elTipsCard.style.height = from + 'px';
+      void elTipsCard.offsetHeight;                 /* commit the start value */
+      elTipsCard.style.height = to + 'px';
+      elTips.classList.remove('is-swapping');
+      heightTimer = window.setTimeout(function () {
+        elTipsCard.style.height = '';
+      }, 340);
+      btnNext.focus({ preventScroll: true });
+    }, 150);
+  }
+
+  /* The first paint has nothing to fade from. */
+  function firstStep() {
+    stepIx = 0;
+    elTips.classList.remove('is-swapping');
+    elTipsCard.style.height = '';
     paintStep();
     btnNext.focus({ preventScroll: true });
   }
@@ -1814,7 +1860,7 @@
   function openTips() {
     elTips.hidden = false;
     elTips.classList.remove('is-going');
-    goStep(0);
+    firstStep();
   }
 
   btnNext.addEventListener('click', function () {
