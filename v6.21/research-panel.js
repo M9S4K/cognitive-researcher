@@ -56,7 +56,7 @@
         /* She answers "where are you from" on the way through this one,
            which is why beat 4 goes dim without ever going live. */
         { text: 'Could you please tell me about yourself?', covers: [3], quote: 'I\u2019m a product designer, mostly. I\u2019m doing a masters at the moment but honestly that\u2019s the smaller half of my week \u2014 work comes first and the course fits around it.' },
-        { text: 'What course are you studying?', chips: ['course length?', 'placement?'], quote: 'HCI, the MSc. I\u2019m not really learning to design \u2014 I\u2019ve been doing that for years. I\u2019m learning to prove I can.' },
+        { text: 'What course are you studying?', chips: ['which uni?', 'course length?'], quote: 'HCI, the MSc. I\u2019m not really learning to design \u2014 I\u2019ve been doing that for years. I\u2019m learning to prove I can.' },
         { text: 'Do you have any work experience?', chips: ['how long?'], quote: 'Six, near enough. All agency though. I\u2019ve never sat inside a product team, which I think is the gap on my CV.' },
         { text: 'Where are you from?', quote: 'I\u2019m not from London originally. I came down for the job and then just\u2026 stayed, really.' }
       ]
@@ -68,8 +68,8 @@
         /* The answer to this one is also the answer to "what has been the most
            challenging part?" four questions later, so Ria marks that one spent
            rather than making him say it twice. */
-        { text: 'What does a typical day or week look like for you?', chips: ['studio days?'], covers: [3], quote: 'Studio Monday to Wednesday, campus Thursday, and the coursework is whatever is left of the weekend.' },
-        { text: 'How do you usually balance studying, assignments, and your personal life?', chips: ['what gets dropped?', 'weekends too?'], quote: 'I don\u2019t balance it, I defer it. The assignment gets the hours nothing else wanted.' },
+        { text: 'What does a typical day or week look like for you?', covers: [3], quote: 'Studio Monday to Wednesday, campus Thursday, and the coursework is whatever is left of the weekend.' },
+        { text: 'How do you usually balance studying, assignments, and your personal life?', quote: 'I don\u2019t balance it, I defer it. The assignment gets the hours nothing else wanted.' },
         { text: 'What do you enjoy most about being a student at Kingston?' },
         { text: 'What has been the most challenging part?', chips: ['deadlines?', 'group work?'], quote: 'Group work, easily. Everyone else can meet on a Tuesday afternoon and I cannot.' },
         { text: 'Was there anything you wanted to capture or do during the session that you could not get to?' }
@@ -1770,7 +1770,7 @@
   }
   /* The real code path with the script's own chips, so what they are shown
      in the walk is exactly what turns up in the session. Beat 2 of the Warm
-     up carries two — "course length?" and "placement?". */
+     up carries two — "which uni?" and "course length?". */
   function previewProbe() {
     previewEnter();
     var beat = beatsOf(sectionIx)[beatIx];
