@@ -346,41 +346,30 @@
 
   </section>
 
-  <!-- ===== First run — the keyboard, tried rather than read ==============
-       Figma 740:35592. Beside the panel rather than over it: the point is to
-       try the keys on the real thing while the card is still saying what they
-       are, which you cannot do through a scrim. Recording is the exception —
-       Enter and Cmd/Ctrl+P do nothing until Got it — because starting the
-       session is the one move you cannot take back to try again. -->
+  <!-- ===== First run — a walk round the panel ==========================
+       Seven steps, beside the panel rather than over it, so each one can
+       point at the real thing and let it move while the card explains it.
+       The keys are split across the steps that earn them rather than listed
+       on one card: the note-taking ones can be tried where they are taught,
+       the recording ones are shown and stay inert until Got it.
+
+       Everything the card says is written from research-panel.js, so the
+       copy lives in one place. -->
   <div class="rp-tips" id="rp-tips" hidden>
     <div class="rp-tips-card" role="dialog" aria-labelledby="rp-tips-title"
-         aria-describedby="rp-tips-note">
-      <h2 class="rp-tips-title" id="rp-tips-title">Try out the keyboard shortcuts</h2>
-
-      <div class="rp-tips-list">
-        <div class="rp-tips-group">
-          <p class="rp-tips-label">Note-taking</p>
-          <dl>
-            <div><dt>Open the notepad</dt><dd><kbd>N</kbd></dd></div>
-            <div><dt>Closing the notepad</dt><dd><kbd>ESC</kbd></dd></div>
-            <div><dt>Note down a quote quickly</dt><dd><kbd>Space</kbd><kbd>Space</kbd></dd></div>
-          </dl>
-        </div>
-
-        <div class="rp-tips-group">
-          <p class="rp-tips-label">Recording</p>
-          <dl>
-            <div><dt>Start recording</dt><dd><kbd>&crarr;</kbd></dd></div>
-            <div><dt>Pause or resume recording</dt>
-              <dd><kbd>CTRL</kbd><span class="rp-tips-or">/</span><kbd>&#8984;</kbd><kbd>P</kbd></dd>
-            </div>
-          </dl>
-        </div>
-      </div>
+         aria-describedby="rp-tips-body">
+      <p class="rp-tips-step" id="rp-tips-step"></p>
+      <h2 class="rp-tips-title" id="rp-tips-title"></h2>
+      <p class="rp-tips-body" id="rp-tips-body"></p>
+      <dl class="rp-tips-keys" id="rp-tips-keys"></dl>
+      <p class="rp-tips-note" id="rp-tips-note" hidden>You can start/pause recording after clicking &lsquo;Got it&rsquo;</p>
 
       <div class="rp-tips-foot">
-        <button class="rp-tips-go" id="rp-tips-go" type="button">Got it</button>
-        <p class="rp-tips-note" id="rp-tips-note">You can start/pause recording after clicking &lsquo;Got it&rsquo;</p>
+        <button class="rp-tips-skip" id="rp-tips-skip" type="button">Skip</button>
+        <span class="rp-tips-nav">
+          <button class="rp-tips-back" id="rp-tips-back" type="button">Back</button>
+          <button class="rp-tips-go" id="rp-tips-go" type="button">Next</button>
+        </span>
       </div>
     </div>
   </div>
