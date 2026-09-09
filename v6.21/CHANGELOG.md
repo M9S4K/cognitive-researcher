@@ -1,0 +1,273 @@
+# v6.21 — changelog
+
+One version number per tweak, each one a commit and a git tag, so any of them can be
+gone back to on its own.
+
+```bash
+git checkout v6.21.3          # look at that version
+git checkout v6.21-tweaks     # come back
+git revert <sha>              # undo one tweak and keep the ones after it
+```
+
+`git tag -l 'v6.21.*'` lists them. `git log --oneline v6.21-tweaks` gives the shas.
+
+| Version | What changed |
+| --- | --- |
+| [`v6.21.10`](#v62110--the-notepad-joins-its-header) | the notepad joins its header |
+| [`v6.21.9`](#v6219--the-tutorial-moves-beside-the-panel) | the tutorial moves beside the panel |
+| [`v6.21.8`](#v6218--the-highlight-is-a-wash-not-a-band) | the highlight is a wash, not a band |
+| [`v6.21.7`](#v6217--the-notes-bar-lights-up) | the notes bar lights up |
+| [`v6.21.6`](#v6216--the-notes-bar-and-notepad-rebuilt-on-the-revised-frames) | the notes bar and notepad, rebuilt on the revised frames |
+| [`v6.21.5`](#v6215--the-summary-settles-rather-than-spins) | the summary settles rather than spins |
+| [`v6.21.4`](#v6214--the-transcript-reads-as-a-conversation) | the transcript reads as a conversation |
+| [`v6.21.3`](#v6213--nothing-yet) | double space with nothing to quote says so |
+| [`v6.21.2`](#v6212--the-countdown-stands-on-the-notes-bar) | the countdown stands on the notes bar |
+| [`v6.21.1`](#v6211--the-notes-bar-and-pad-closer-to-the-frames) | the notes bar and pad, closer to the frames |
+| [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
+
+---
+
+## v6.21.10 — the notepad joins its header
+
+**The gap under the bar is 2 rather than 7.** The frame's padding is 7, and on its own that
+is right — but the first line's box carries 3px of leading above the cap on top of it, so
+what you actually saw between the bar's text and the first note was 15px. The pad read as a
+block that happened to sit below the bar rather than the thing the bar is the header of. At 2
+that gap is 10 and the two join up. It is the second measurement in the build taken off the
+frame on purpose, after the top fade.
+
+**The pad's scroll ends fade over 3px.** Scrolled, the notes were sliced at the top and
+bottom — a line cut in half by an edge reads as a rendering fault rather than as more text.
+A `mask-image` ramp at each end dissolves it instead.
+
+It costs nothing at rest: the top 3px sits inside the pad's own padding and the bottom 3
+inside its 7, so there is nothing in the band to fade until something is scrolled into it. No
+class to toggle and nothing for JS to watch.
+
+## v6.21.9 — the tutorial moves beside the panel
+
+**The transcript box lines up with the button that opens it.** It was `right: 14px` against a
+bar whose right padding is 7, so it stood a pill's width short of the control it belongs to.
+Both right edges are on 385 now.
+
+**The first-run card is `740:35592`**, and it stands beside the panel rather than over it.
+A card on a scrim can only be read; one next to the thing it describes can be worked against,
+which is what "try out the keyboard shortcuts" asks for. So: no scrim, no `aria-modal`, and
+clicking the panel no longer dismisses it — pressing **N** and **Escape** while the card is
+still on screen is the point of it.
+
+Two groups rather than one flat list, because the two halves are not the same offer.
+**Note-taking** — `N`, `ESC`, `Space Space` — works right now. **Recording** — `↵` and
+`CTRL / ⌘ P` — does nothing until *Got it*, which is what the card's own last line says.
+Starting a session is the one move you cannot take back and press again to see what it did,
+so it is listed, said to be inert, and is. The `preventDefault` stays either way, or Cmd+P
+would open the browser's print dialog on a demo.
+
+**Escape is off the card's dismiss list.** Escape is one of the things the card is teaching;
+pressed there it should close the notepad you just opened with `N`, not put the lesson away
+mid-sentence. *Got it* is the only way out.
+
+*(`Space Space` is listed and live, but a quote needs a session — while nothing is recording
+it has nothing to take, which is [`v6.21.3`](#v6213--nothing-yet)'s behaviour rather than the
+gate's. The **Start Recording** button is also still live; the ask was about the keys.)*
+
+## v6.21.8 — the highlight is a wash, not a band
+
+`688:34147` gained the highlight as a real node — `736:35590`, a 381.98 × 27.22 rectangle at
+(6.69, 767.98). [`v6.21.7`](#v6217--the-notes-bar-lights-up) had been built from a screenshot,
+and it got the idea wrong in two ways.
+
+**It is a gradient, not a fill.** `#4a4a4a` at the left edge, out to nothing by **54.133%**,
+and nothing from there to the right. So it is brightest under the chevron and the words, and
+by the time it reaches Take Quote and the transcript toggle it has gone — those two sit on
+bare shell. Which is the honest thing for it to say: the bar-wide press it announces opens
+the notes. It does not press either of those buttons, and they have grounds of their own for
+that. The flat `#3a3a3a` band .7 drew lit all three equally and made the two pills look
+inert, because it was the same grey as their fill.
+
+**The radii are all different and all small** — 6 top left, 4 top right, 4 bottom right, 14
+bottom left, where it turns the same way the panel's own corner does a few pixels below it.
+Not the card's even 12.
+
+It is also 382 × 27.21 at (6.69, 767.98) rather than .7's 386 × 28 at (6, 766.5).
+
+Everything else from .7 stands: drawn as a pseudo-element so lighting the row up cannot
+resize it, answers focus as well as hover, and only while the pad is shut.
+
+## v6.21.7 — the notes bar lights up
+
+Hovering the bar used to paint `#3a3a3a` straight onto the row: a hard-edged rectangle the
+full width of the drawer, 23px tall, with square corners against a panel that has none. It
+was v6.2's rule surviving into a bar that had moved off the card and onto the shell, where
+nothing else has a square edge.
+
+It is a **rounded ground** now — 28 tall, the card's own 12px radius, spanning the card's
+width, in the same `#3a3a3a` the two pills use so they read by their border rather than their
+fill. One hover grey for the whole bar rather than a ladder of three.
+
+Drawn as a pseudo-element rather than laid out. The row's box is 23 tall and pinned to a
+centre the card's cut is measured against — lighting it up must not resize it — so the ground
+hangs 2.5px past it either way and the row never moves.
+
+It answers **focus as well as hover**, so reaching the bar by keyboard gets the same offer as
+reaching it by cursor.
+
+Still only while the pad is **shut**. The bar's handler opens the notes and does nothing else;
+open, there is nothing for a highlight to offer.
+
+*(From a reference screenshot rather than a frame — there is no hover variant in the file.)*
+
+## v6.21.6 — the notes bar and notepad, rebuilt on the revised frames
+
+`688:34147` and `688:34234` had both moved on since .0 was built. The old read had the bar
+living *on* the card's floor when shut and stepping down onto the shell when open. It does
+not: **the bar is a row on the shell in both states**, and the card is cut short above it in
+both. Everything below follows from that.
+
+| | was built | frame now says |
+| --- | --- | --- |
+| Card, notes away | 711 tall, floor at 793 | **683**, floor at **765** |
+| Card, pad open | 533, floor at 615 | unchanged |
+| Bar, notes away | a `#2d2d2d` strip on the card's floor at 758, radius 4 / 18.63 | **bare row on the shell at y 771**, no ground |
+| Bar, pad open | a bare row at 624.37, inset 22 → 378 | **y 623**, chevron at x 12 |
+| Bar contents | moved sideways between the two states | **same x in both** — 12, 30, 349, 385 |
+| Notepad | 379 wide at x 10, text at x 34 / y 651 | **386 at x 6**, text at **x 14 / y 653**, radius 12 / 20 |
+| Chevron | 14px box | **16px**, per `724:35565` |
+| Transcript toggle | a bare glyph ([`v6.21.1`](#v6211--the-notes-bar-and-pad-closer-to-the-frames)) | **a pill**, `724:35553`, 30.9 × 18.63, radius 6 / 10 |
+
+**The bar is one row in two places now, not one shape in two shapes.** Its height, contents
+and horizontal positions are identical in both states; only the block's y changes, by 146.
+Nothing inside the bar moves sideways as the pad opens, which is what makes the two read as
+one bar rather than two.
+
+**The card is cut in both states.** `--rp-card-cut` was 0 → 178; it is 28 → 178. The clip
+approach is unchanged and still the point: the box, the scroller and every number inside it
+stay put, so opening the notes moves nothing in the script.
+
+**The bottom fade moved into the card**, pinned to the cut with `bottom: var(--rp-card-cut)`,
+so it lands over the script at 765 or 615 without having to know which. That drops the pair of
+hand-fitted heights .2 needed. `readPad` becomes 75 shut and 225 open — both just "the cut,
+less the 48px ramp" — `NOTES_ROOM_MAX` 150, and `--rp-tail` 95.
+
+**The transcript pill is back.** [`v6.21.1`](#v6211--the-notes-bar-and-pad-closer-to-the-frames)
+stripped it to a bare glyph on the reading that the frames put only Take Quote on the right of
+the bar. The frames have since put the toggle there themselves, drawn as a pill, so the pill
+is back — with the exported caption mark (`724:35554`) in place of the three CSS bars.
+
+**The chevron becomes a cross, and now the frames say so.** `724:35565` is a chevron and
+`724:35574` is a cross, at 16px. Kept as the two-bar morph rather than swapping two SVGs,
+with the arm lengths taken off the exports: 5.51 offset 1.95 either side of centre for the
+chevron, 9.81 through the middle for the cross.
+
+**Not built:** `724:35568`, a round light "Button - Close onboarding" over the script in
+`688:34147`. That belongs to the first-run overlay, which v6.21 already dismisses with its own
+**Got it** — worth a decision of its own rather than smuggling in here.
+
+## v6.21.5 — the summary settles rather than spins
+
+**The counts are gentler.** Two things made the roll frantic rather than lively: a cubic
+ease-out spends its first third at a speed no digit survives, so the opening was a blur
+rather than a count; and stepping every 16ms redrew three numbers 56 times where about half
+of those changed anything. It is 1150ms on a 2.1 exponent, sampled at 32 — the same idea said
+quietly. You can see it counting now, which is the only reason to animate a number.
+
+`ROLL_MS`, `ROLL_EASE` and `ROLL_STEP` sit together at the top of the roll, if it wants
+tuning again.
+
+**More air before the CTA.** The frame's gap is 32, but the frame has no "+8 probes". That
+line hangs out of the metrics row's flow so the three numbers can keep one line, which means
+it eats into the gap without the gap knowing — 32 measured from the labels was 16 measured
+from the thing you can actually see. 48 puts the button back where 32 looked like it was.
+
+## v6.21.4 — the transcript reads as a conversation
+
+**Bubbles, not paragraphs.** Who is speaking used to be a name in bold at the head of each
+line — the thing you have to read *first* and the thing you least need, because you know who
+the two people are. Side and colour carry it now, the way every messaging app carries it, so
+the eye gets speaker and content in one pass. Ria's transcription of the participant sits
+left on `#4a4a4a`; your own side sits right on `#262626`, with the tail corner turning the
+other way. Bubbles cap at 86% so the alternation is visible as alternation. The name stays on
+the element as an `aria-label` for anyone listening rather than looking, where there is no
+left and no right.
+
+**The box is wider and lighter.** 272 rather than 232: at 232 a bubble wrapped after four
+words and the alternation read as ragged text. And `#2e2e2e` rather than `#202020`, because
+two-tone bubbles need a ground *between* the two tones — on `#202020` your own dark bubble
+was the same colour as the box and stopped being a bubble at all. Type is 11.5px, up from
+10.5.
+
+**The scrollbar has its own lane.** `scrollbar-gutter: stable` plus 4px of padding, so the
+thumb stops riding on the last word of every bubble and the bubbles do not change width the
+first time the box overflows.
+
+**It closes the way it opens.** Closing was `hidden` taking effect on the next frame — the
+one transition in the panel that was a cut. There is now an exit: the same three properties
+reversed, no travel of its own, 220ms against the 260 it arrives on, because an exit should
+be softer than the enter it answers. Pressing the toggle mid-exit retargets rather than
+hiding the box a moment later.
+
+**It gets out of the countdown's way.** While a section is spent, "Scrolling to next section"
+stands in the gap between the box and the bar. The box lifts 34px instead of 8 rather than
+letting the label sit on its floor.
+
+## v6.21.3 — "Nothing yet"
+
+Two spaces before Ria has heard anything is a gesture aimed at nothing. It used to answer
+with an empty blockquote and a caret in it.
+
+That is a reasonable thing for the **button** to do — you pressed it, so you meant to write
+something, and the pad opens to show you where. By keyboard it is not: the pad may well be
+shut, so the reply was a stub appearing in a document you cannot see, at the one moment in a
+session when your attention is least free.
+
+The keyboard route now leaves the document alone and flashes **Nothing yet** above the bar,
+in the same place and with the same 220ms in / 520ms out that "Quote taken" uses. Screen
+readers get "Nothing to quote yet."
+
+The Take Quote button is unchanged: it still drops an empty quote for you to type into.
+
+## v6.21.2 — the countdown stands on the notes bar
+
+"Scrolling to next section" was wrong in three ways at the frame's own y 741.6.
+
+It ran **1.6px into the collapsed bar** at 758, which is what read as clipped. With the pad
+**open** the card is cut at 615, so it was not on screen at all. And inside the card it sat
+**under the drawer's fade**, which washed it to the same grey as the script it was lying on.
+
+It now comes out of the card and stands on the panel above that fade, anchored to the bar
+rather than to the frame: 14px of air over wherever the bar is, travelling on the same 420ms
+curve the bar does.
+
+The drawer's fade is **front-loaded** to go with it — same envelope, still starting 92 above
+the script's floor so `readPad` is unchanged, but solid by the two-thirds mark instead of
+only at the bar. That is what gives the row ground: it sits inside the opaque part of the
+ramp, so an unscrolled script no longer reads through the label.
+
+## v6.21.1 — the notes bar and pad, closer to the frames
+
+Four things the build had that neither frame does.
+
+**The pad stopped lighting up when you type in it.** v6.2's notepad was its own `#303030`
+card, so stepping it to `#333` on focus read as that card coming forward. v6.21's pad has no
+surface — it *is* the shell — so the same step drew a pale rounded box on a frame that has
+none, and it was the first thing you saw when the caret landed. Gone. The caret is the
+indicator, which is what v6.2's own comment said it was.
+
+**The transcript toggle stopped being a second pill.** `688:34314` puts one thing on the
+right of the bar: Take Quote. The toggle stays — the transcript is real and has to be
+reachable — but it loses its pill and border, keeps the three bars, and only grows a ground
+under the cursor or while it is on.
+
+**The open bar sits where the frame puts it.** 22 to 378: 17 in from the card's left edge,
+14 from its right. It was symmetric at 16/16, which moved both ends off the frame to fix an
+asymmetry nobody can see.
+
+**The chevron is the exported glyph's size.** `assets/icon-chevron-14.svg` is
+`M3.5 5.25 L7 8.75 L10.5 5.25` — two 3.5 × 3.5 arms, so each bar is 4.95 long. They were 8,
+which read as a caret laid flat beside the frame's.
+
+## v6.21.0 — the panel on a card
+
+The baseline. v6.2's panel with the script moved onto a `#1d1d1d` card inside a `#2d2d2d`
+shell, built from `688:34147` and `688:34234`. Behaviour unchanged; `research-panel.js`
+differs from v6.2's by two numbers. See [README.md](README.md).

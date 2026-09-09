@@ -1,0 +1,1967 @@
+/* ---------------------------------------------------------------------------
+   v6.21 — Research Script panel, re-skinned
+   Same panel as v6.2, same behaviour, drawn to Figma 688:34147 (notes shut)
+   and 688:34234 (notes open). The change is one idea: the script is no longer
+   painted straight onto the panel floor. The panel is a #2d2d2d shell with a
+   24px radius, and the script lives inside it on its own #1d1d1d card —
+   5px in from either side, 82 from the top, 7 off the floor, radius 12.
+   The header and the notes pad stand on the shell; only the script is on
+   the card. See README.md for what moved and why.
+
+   Everything below is v6.2's, with the values the two frames changed.
+
+   v6.2's own note follows.
+   1:1 with the thirteen "Main Container" frames on Figma page 642:25878
+   (Term-3 UX Final Project). A fixed 397 x 800 floating panel: it never
+   resizes, so every state has to be spent inside the same box.
+
+   The frames, in order, and what each one is:
+     1  idle — footer bar, Start Recording
+     2  recording, section fresh: every beat lit
+     3  beat 1 done, beat 2 live
+     4  beat 2 done, beat 3 live
+     5  section spent — the next-section link takes over and counts down
+     6  section 2 arrives, fresh again
+     7  a beat marked covered by an earlier answer stays dim
+     8  Ria offers follow-up chips under the live beat
+     9  chips move on with the live beat
+    10  notes drawer open over the script
+    11  a longer section
+    12  paused — End / Resume, live badge gone
+    13  notes drawer open, chevron flipped
+
+   Sizes are Figma values to 3dp. Where two frames disagree the later one
+   wins (see README).
+--------------------------------------------------------------------------- */
+
+/* One focus colour for the whole panel. Measured against every surface it
+   crosses: #1d1d1d 6.4:1, #2d2d2d 5.3:1, #2c2c2c 5.3:1, #303030 5.0:1 —
+   all clear of the 3:1 a non-text indicator needs. */
+:root {
+  --rp-focus: #4da3ff;
+
+  /* The section change is a spring: stiffness 100, damping 17, mass 1.
+     Damping ratio 17 / (2 x sqrt(100)) = 0.850 — 90% of the way in 319ms,
+     settled at 876ms, overshooting 0.6%. Softer and slower than the 118 /
+     16.2 it came from (0.746, 733ms, 3%): most of what read as sharp was the
+     bounce at the end, not the speed.
+
+     Every one of these values is tunable live — load the page with ?dials=1
+     and motion-dials.js re-solves the curve as you drag. The numbers below
+     are the authored defaults, and the page needs none of that to run.
+
+     CSS has no spring(), so the curve is sampled into a linear() to 0.1%. */
+  --rp-spring-ms: 876ms;
+  --rp-spring: linear(
+    0.0000 0.0%, 0.0026 0.8%, 0.0098 1.7%, 0.0282 2.9%, 0.0542 4.2%,
+    0.0860 5.4%, 0.1354 7.1%, 0.2045 9.2%, 0.4397 15.8%, 0.5222 18.3%,
+    0.5982 20.8%, 0.6666 23.3%, 0.7270 25.8%, 0.7795 28.3%, 0.8245 30.8%,
+    0.8625 33.3%, 0.8989 36.2%, 0.9278 39.2%, 0.9531 42.5%, 0.9735 46.2%,
+    0.9886 50.4%, 0.9997 55.8%, 1.0056 63.3%, 1.0048 78.3%, 1.0010 100.0%
+  );
+
+  /* How far anything travels on that spring. The movement is a hint of
+     direction, not a slide. */
+  /* How far each half of the cross-fade drifts. Small on purpose: the move is
+     there to say which way the script went, not to carry the text across the
+     panel — at 8 and 5 it read as the page being thrown rather than turned. */
+  --rp-shift: 5px;
+  --rp-shift-title: 3px;
+
+  /* The fade is not sprung — springing opacity pushes it past 1 and back,
+     which the browser clamps, and a clamp mid-cross-fade is the hitch that
+     reads as roughness. It runs on its own ease and finishes early. */
+  --rp-fade-ms: 460ms;
+  --rp-fade: cubic-bezier(0.33, 0, 0.2, 1);
+
+  /* --- Scrolling ---------------------------------------------------------
+     The other half of the motion, and tunable the same way. research-panel.js
+     reads all four of these at the moment it uses them, so a dial takes
+     effect on the next gesture rather than on the next reload.
+
+     tail    the blank a section carries after its last line, so that line can
+             come to rest clear of the collapsed notes strip instead of behind
+             it. It also decides what counts as a section worth scrolling:
+             overflow of less than this hides nothing you need to read, so a
+             gesture there is a section change rather than a scroll.
+     snap-ms how long the panel takes to bring a newly live beat into view.
+     snap    the shape of that move, 1 = linear and higher = more front-loaded.
+             This is the snappiness: 3 leaves at speed and coasts in.
+     gap     wheel events closer together than this belong to one gesture.
+             Low enough that deliberate notches on a mouse count separately,
+             high enough that a trackpad's inertia stays part of the swipe it
+             came from.
+     lead    how far past the notes pad a revealed beat comes to rest. */
+  --rp-tail: 95px;
+  --rp-snap-ms: 460ms;
+  --rp-snap: 3;
+  --rp-gesture-gap: 90ms;
+  --rp-reveal-lead: 28px;
+
+  /* The resistance at either end of a section. Running into the end used to
+     hand you the next section on the first event of the next gesture, which
+     felt like the panel deciding rather than you. Now the script gives, a
+     little, and lets go once you have actually pushed:
+       band   how much wheel you have to push through before it goes
+       hold   and for how long — a mouse notch is 100px on its own, so
+              distance alone would let one click through untouched
+       pull   how far it moves while you are pushing, at full stretch
+       back   how long it takes to spring back if you stop short */
+  --rp-band: 60px;
+  --rp-band-hold: 140ms;
+  --rp-band-pull: 12px;
+  --rp-band-back: 320ms;
+
+  /* The next-section countdown, from the frame that reads "Scrolling to next
+     section in 3 seconds". */
+  --rp-arm-ms: 3000ms;
+}
+
+/* --- Header (81) — Figma 657:31309 idle, 667:32499 recording -------------
+   Taller than v6.1's 52: the recording badge moved up into it, above the
+   title, and Start Recording came up out of the footer. */
+.rp-header {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 81px;
+  padding: 20px 24px 12px;
+  background: #2d2d2d;
+  cursor: grab;
+  user-select: none;    /* it is a drag handle; the script itself stays selectable */
+}
+.rp.is-dragging .rp-header { cursor: grabbing; }
+
+/* The grip from v5.2 — assets/handle.svg, 43 x 6 of dots. */
+.rp-grip {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  display: block;
+  width: 43px;
+  height: 6px;
+  translate: -50% 0;
+  opacity: 0.75;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.rp-header:hover .rp-grip,
+.rp.is-dragging .rp-grip { opacity: 1; }
+
+/* --- The three header states — Figma 688:33777 idle, 688:33669 recording,
+   688:33374 paused ---------------------------------------------------------
+   The frames differ in what is on the header, not in how it is built, so the
+   header is one layout with three states rather than three layouts. Everything
+   that persists between them moves; everything new fades and rises in;
+   everything leaving fades out, softer than it entered.
+
+   All of it runs on transitions rather than keyframes, so a mode change caught
+   mid-flight retargets instead of finishing the old one and starting again. */
+:root {
+  /* better-ui's cross-fade curve, used for every swap in the header. */
+  --rp-swap: cubic-bezier(0.2, 0, 0, 1);
+  --rp-swap-ms: 300ms;
+  /* Exits are softer than enters: shorter, and no travel of their own. */
+  --rp-swap-out-ms: 200ms;
+}
+
+.rp-headline { display: flex; flex-direction: column; gap: 8px; }
+
+.rp-title {
+  margin: 0;
+  color: #fff;
+  font-family: 'Mona Sans', Inter, sans-serif;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+/* The badge, above the title while there is a session. Idle has no badge at
+   all — 688:33777 centres the title on its own — so the row collapses to
+   nothing and gives its 8px gap back rather than sitting there invisible.
+   Height and margin are what the title rides on the way in and out. */
+.rp-live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 11.172px;
+  padding-left: 1px;
+  color: #d2d2d2;
+  font-family: 'Mona Sans', Inter, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition:
+    height var(--rp-swap-ms) var(--rp-swap),
+    margin-bottom var(--rp-swap-ms) var(--rp-swap),
+    opacity var(--rp-swap-ms) var(--rp-swap),
+    translate var(--rp-swap-ms) var(--rp-swap),
+    filter var(--rp-swap-ms) var(--rp-swap);
+}
+.rp.is-idle .rp-live {
+  height: 0;
+  margin-bottom: -8px;      /* hand the column's gap back */
+  opacity: 0;
+  translate: 0 4px;
+  filter: blur(3px);
+  pointer-events: none;
+}
+
+/* The meter and the pause mark share one 9 x 11 slot and cross-fade in it.
+   The meter is 12.181 tall and hangs 0.62 above the slot, clipped — Figma
+   688:33747. The mark is the 8.379 square centred, 688:33378. */
+.rp-live-ico {
+  position: relative;
+  display: block;
+  width: 9px;
+  height: 11px;
+  overflow: hidden;
+  flex: none;
+}
+/* better-ui's icon swap, exactly: opacity 0 to 1, scale 0.25 to 1,
+   blur 4px to 0, on the same curve. Neither icon ever leaves the DOM, so
+   both directions animate. */
+.rp-wave, .rp-pausemark {
+  position: absolute;
+  display: block;
+  transition:
+    opacity var(--rp-swap-ms) var(--rp-swap),
+    scale var(--rp-swap-ms) var(--rp-swap),
+    filter var(--rp-swap-ms) var(--rp-swap);
+}
+.rp-wave     { left: 0; top: -0.62px; width: 9px; height: 12.181px; }
+.rp-pausemark{ left: 50%; top: 50%; width: 8.379px; height: 8.379px; margin: -4.19px 0 0 -4.19px; }
+
+.rp-pausemark { opacity: 0; scale: 0.25; filter: blur(4px); }
+.rp.is-paused .rp-wave      { opacity: 0; scale: 0.25; filter: blur(4px); }
+.rp.is-paused .rp-pausemark { opacity: 1; scale: 1; filter: blur(0); }
+
+/* Three bars at a level meter's pace, and only while it is a level meter. */
+@media (prefers-reduced-motion: no-preference) {
+  .rp.is-recording .rp-wave { animation: rp-wave 1.6s ease-in-out infinite; }
+}
+@keyframes rp-wave {
+  0%, 100% { transform: scaleY(1); }
+  30%      { transform: scaleY(0.62); }
+  65%      { transform: scaleY(1.12); }
+}
+
+/* --- The right-hand slot -------------------------------------------------
+   Start Recording and the session controls are the same slot, stacked. The
+   grid takes the width of the wider of the two and both sit hard right, so
+   the header's right edge is fixed and they can cross-fade in place instead
+   of one collapsing and the other appearing where it was. */
+.rp-actions {
+  display: grid;
+  align-items: center;
+  justify-items: end;
+}
+.rp-start-wrap, .rp-session { grid-area: 1 / 1; }
+
+.rp-start-wrap, .rp-session {
+  transition:
+    opacity var(--rp-swap-ms) var(--rp-swap),
+    translate var(--rp-swap-ms) var(--rp-swap),
+    filter var(--rp-swap-ms) var(--rp-swap),
+    visibility 0s;
+}
+/* Whichever is not the current state is out of the way for the pointer and
+   for Tab as well as for the eye. visibility waits out the fade, then hides. */
+.rp:not(.is-idle) .rp-start-wrap,
+.rp.is-idle .rp-session {
+  opacity: 0;
+  translate: 0 6px;
+  filter: blur(3px);
+  visibility: hidden;
+  transition-duration: var(--rp-swap-out-ms), var(--rp-swap-out-ms),
+                       var(--rp-swap-out-ms), 0s;
+  transition-delay: 0s, 0s, 0s, var(--rp-swap-out-ms);
+}
+/* The one arriving waits for the other to be most of the way gone — better-ui
+   stages an infrequent entrance rather than crossing it. */
+.rp.is-idle .rp-start-wrap,
+.rp:not(.is-idle) .rp-session { transition-delay: 90ms, 90ms, 90ms, 0s; }
+
+/* Start Recording, with its caption underneath — Figma 688:33802 */
+.rp-start-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 129px;
+}
+.rp-start {
+  width: 100%;
+  padding: 7px 11px;
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 26px;
+  background: #00823a;
+  color: #c3ffde;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.14px;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+.rp-start:hover { background: #009544; }
+.rp-consent {
+  width: 100%;
+  color: #fff;
+  font-size: 10px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* --- In-session: clock over controls — Figma 688:33709 ------------------
+   The same two rows as the headline opposite, so the clock lands on the
+   badge's line and the buttons land on the title's. The clock's 9px inset
+   matches the pill's, which is what puts the two right edges on one line. */
+.rp-session {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.rp-clock {
+  display: flex;
+  align-items: center;
+  height: 11.172px;
+  padding: 0 9px;
+  color: rgb(145 145 145 / 55%);
+  font-family: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
+  font-size: 10px;
+  line-height: 10px;
+  letter-spacing: 0.2px;
+  /* Tabular figures, or the row twitches once a second as the digits change
+     width. */
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.rp-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 29px;
+}
+
+.rp-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 31px;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #fff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.rp-btn img { display: block; width: 12px; height: 12px; }
+
+/* End keeps its place through the recording state — 688:33713 draws it at
+   zero opacity rather than removing it, so pausing does not shove the pill
+   sideways. Hidden to the pointer and to Tab while it is invisible. */
+.rp-btn--end {
+  transition:
+    opacity var(--rp-swap-ms) var(--rp-swap),
+    scale var(--rp-swap-ms) var(--rp-swap),
+    filter var(--rp-swap-ms) var(--rp-swap),
+    background-color 160ms ease,
+    visibility 0s;
+  transition-delay: 90ms, 90ms, 90ms, 0s;
+}
+.rp:not(.is-paused) .rp-btn--end {
+  opacity: 0;
+  scale: 0.94;
+  filter: blur(3px);
+  visibility: hidden;
+  transition-duration: var(--rp-swap-out-ms), var(--rp-swap-out-ms),
+                       var(--rp-swap-out-ms), 160ms, 0s;
+  transition-delay: 0s, 0s, 0s, 0s, var(--rp-swap-out-ms);
+}
+.rp-btn--end:hover { background: rgb(255 255 255 / 8%); }
+
+/* One pill, two minds. Figma draws Pause (688:33720) and Resume (688:33425)
+   as the same #444 shape in the same slot, so the shape lives here and only
+   its contents cross-fade — no two stacked pills compositing through each
+   other, and the width is a thing that changes rather than a thing that
+   swaps. */
+.rp-toggle {
+  position: relative;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  box-sizing: border-box;
+  width: 79px;
+  height: 28.865px;
+  border: 1px solid rgb(255 255 255 / 3%);
+  border-radius: 8px;
+  background: #444;
+  transition: width var(--rp-swap-ms) var(--rp-swap),
+              background-color 160ms ease;
+}
+.rp.is-paused .rp-toggle { width: 83px; }
+.rp-toggle:hover { background: #4d4d4d; }
+
+.rp-btn--pause, .rp-btn--resume {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  background: none;
+  transition:
+    opacity var(--rp-swap-ms) var(--rp-swap),
+    filter var(--rp-swap-ms) var(--rp-swap),
+    visibility 0s;
+  transition-delay: 90ms, 90ms, 0s;
+}
+/* Pause is the quieter of the two: 0.81 white on both glyph and label, and an
+   11.172 icon box holding an 8.379 leaf. Resume is the action you want when
+   the session is stopped, so it is full white at 12. */
+.rp-btn--pause { color: rgb(255 255 255 / 81%); }
+.rp-btn--pause img { width: 8.379px; height: 8.379px; }
+
+.rp:not(.is-recording) .rp-btn--pause,
+.rp:not(.is-paused)    .rp-btn--resume {
+  opacity: 0;
+  filter: blur(3px);
+  visibility: hidden;
+  transition-duration: var(--rp-swap-out-ms), var(--rp-swap-out-ms), 0s;
+  transition-delay: 0s, 0s, var(--rp-swap-out-ms);
+}
+
+/* One control at a time — and Resume and End inherit Pause's row, so the
+   header does not shift when you stop. The clock stays through a pause,
+   frozen, for the same reason the badge does. */
+.rp.is-idle .rp-toggle { visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-live, .rp-wave, .rp-pausemark, .rp-start-wrap, .rp-session,
+  .rp-btn--end, .rp-btn--pause, .rp-btn--resume, .rp-toggle {
+    transition-duration: 1ms;
+    transition-delay: 0s;
+  }
+}
+
+.rp-btn:focus-visible,
+.rp-start:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp-btn:active, .rp-start:active { transform: scale(0.96); }
+
+/* --- Section title (39, at card y 13 = panel 95) — Figma 688:34310 -------
+   Centred between two rules, and chrome: the script scrolls underneath it.
+   It sits on the card now, not on the panel, so its offsets are the card's. */
+.rp-secbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 12px;               /* card y 13, less the card's own 1px border */
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 39px;
+  padding: 6px 24px;
+}
+.rp-rule {
+  flex: 1;
+  height: 1px;
+  background: rgb(255 255 255 / 12%);
+}
+.rp-secname {
+  color: #d3d3d3;
+  font-family: 'Mona Sans', Inter, sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* The script dissolves as it rises under the title. Figma draws this as a
+   398 x 94.52 "Document Container" bitmap pinned to the card's top edge
+   (688:34309); it is a gradient here so it stays crisp and follows the card
+   colour. Shorter than v6.2's 159 because it now only has the card's own
+   ceiling to cover, not the panel's.
+
+   Taller than the frame's 94.52, though. At 94.52 the ramp had to go from
+   88% to nothing in the 44px under the title, and a line coming up through
+   it stepped rather than dissolved. 150 keeps v6.2's ramp — solid at the
+   ceiling, 88% at the title's foot, clear 100px later — re-anchored to the
+   card's top instead of the panel's. */
+.rp-topfade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 2;
+  height: 150px;
+  pointer-events: none;
+  opacity: 0;
+  /* Solid at the card's ceiling, still 88% at card y 51 where the title
+     ends — enough to leave a ghost of the line passing under it — and clear
+     by card y 150. */
+  background: linear-gradient(
+    180deg,
+    #1d1d1d 0%,
+    rgb(29 29 29 / 88%) 34%,
+    rgb(29 29 29 / 0%) 100%
+  );
+  transition: opacity 200ms ease;
+}
+.rp:has(.rp-body.is-scrolled) .rp-topfade { opacity: 1; }
+
+/* --- "Scrolling to next section" — Figma 667:32851 -----------------------
+   Bottom-centred chrome, and it only exists while it is counting down. */
+@property --rp-pie {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 100%;
+}
+/* It belongs to the notes bar, not to the card. Three things were wrong with
+   it at the frame's own y 741.6:
+
+     it ran 1.6px *into* the collapsed bar at 758, which is what read as
+       clipped;
+     with the pad open the card is cut at 615, so it was not on screen at all;
+     and inside the card it sat under the drawer's fade, which washed it to
+       the same grey as the script it was lying on top of.
+
+   So it comes out of the card, stands on the panel above the fade, and is
+   anchored to the bar rather than to the frame: 14px of air over whichever
+   position the bar is in, on the same 420ms curve the bar travels on. The
+   fade is now behind it, which is what makes it legible over a script that
+   has not been scrolled. */
+.rp-next {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--rp-next-lift, 45px);   /* bar top 769, less 14 of margin */
+  z-index: 4;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 18px;
+  transition: bottom 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.rp.notes-open .rp-next { --rp-next-lift: 191px; }   /* bar top 623 */
+@media (prefers-reduced-motion: reduce) {
+  .rp-next { transition: none; }
+}
+.rp.is-arming .rp-next { display: flex; }
+.rp-next-label {
+  border: 0;
+  background: none;
+  color: #fff;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 18px;
+  text-align: center;
+  cursor: pointer;
+  transition: opacity 240ms ease;
+}
+.rp-next-label:hover { opacity: 0.75; }
+.rp-next-label:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 3px; border-radius: 3px; }
+
+/* The mark drains over the three seconds before the script moves on. */
+.rp-pie {
+  width: 14.422px;
+  height: 14.422px;
+  border-radius: 50%;
+  background: conic-gradient(#f1f1f1 var(--rp-pie), transparent 0);
+}
+/* It fills rather than empties: the mark is how much of the wait is done, so
+   it should be growing towards the thing that is about to happen rather than
+   eating itself down to nothing. */
+.rp.is-arming .rp-pie { animation: rp-pie-fill var(--rp-arm-ms, 3000ms) linear forwards; }
+.rp.is-paused .rp-pie { animation-play-state: paused; }
+@keyframes rp-pie-fill {
+  from { --rp-pie: 0%; }
+  to   { --rp-pie: 100%; }
+}
+
+/* --- Shell ---------------------------------------------------------------
+   Fixed length, as asked: 397 x 800, never taller, never shorter. The
+   shadow falls to the right, which is why the panel lives on the left. */
+.rp {
+  position: absolute;
+  left: 97px;                  /* clear of the Teams app rail (73) */
+  top: 108px;                  /* centred in the 948px desktop band */
+  z-index: 20;
+  width: 397px;
+  height: 800px;
+  overflow: hidden;
+  /* the length is fixed; on a short window the whole panel scales as one
+     unit rather than reflowing anything inside it */
+  transform: scale(var(--rp-fit, 1));
+  transform-origin: 0 0;
+  border: 0.5px solid rgb(255 255 255 / 10%);
+  border-radius: 24px;
+  /* The shell is the header's grey, not the script's. Everything that is
+     chrome — header, notes pad — stands on this; the script does not. */
+  background: #2d2d2d;
+  /* Figma leans the whole stack to the right (101 -> 4px, all x+), which
+     only works with the panel pinned left. It docks either side now, so the
+     shadow is centred and softened: ambient below, contact close in. */
+  box-shadow:
+    0 32px 64px rgb(0 0 0 / 22%),
+    0 12px 28px rgb(0 0 0 / 16%),
+    0 3px 8px rgb(0 0 0 / 12%);
+  transition: left 320ms cubic-bezier(0.16, 1, 0.3, 1),
+              top 320ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 260ms ease;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+/* Picked up, it shrinks to a thumbnail under the cursor — small enough to
+   see the dock target it is being pulled into. The origin is set from the
+   grab point, so the panel contracts around the pointer rather than jumping
+   out from under it. */
+.rp.is-dragging {
+  will-change: left, top, transform;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 220ms ease;
+  transform: scale(calc(var(--rp-fit, 1) * 0.34));
+  box-shadow:
+    0 48px 88px rgb(0 0 0 / 38%),
+    0 18px 36px rgb(0 0 0 / 26%),
+    0 4px 10px rgb(0 0 0 / 16%);
+}
+.rp.is-dragging * { pointer-events: none; }
+
+/* --- Script card (387 x 711 at 5, 82) — Figma 688:34203 ------------------
+   The one thing v6.21 adds. The script, its title, its fade and the
+   countdown all live on this card; the header and the notes pad live on the
+   shell behind it. Clipping is the card's job now, which is what lets the
+   script end on a rounded corner rather than at the panel's own edge. */
+.rp-card {
+  position: absolute;
+  /* 5, 82, 387 x 711 on the frame. Half a pixel off each of those, because
+     the panel's 0.5px border is inside the box these are measured from. */
+  left: 4.5px;
+  right: 4.5px;
+  top: 81.5px;
+  bottom: 6.5px;
+  z-index: 1;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 5%);
+  border-radius: 12px;
+  background: #1d1d1d;
+  /* The card ends above the notes in both states — 683 tall with the bar
+     shut (688:34203, floor at 765) and 533 with the pad up (688:34290, floor
+     at 615). Clipping is how it ends there rather than a height: the box,
+     the scroller inside it and every measurement the script depends on stay
+     exactly where they are, so opening the notes moves nothing in the
+     script. Only what you can see of it changes, which is the truth about
+     what a notepad does. */
+  clip-path: inset(0 0 var(--rp-card-cut, 28px) 0 round 12px);
+  transition:
+    clip-path 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.rp.notes-open .rp-card { --rp-card-cut: 178px; }   /* 793 - 615 */
+@media (prefers-reduced-motion: reduce) {
+  .rp-card { transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1); }
+}
+
+/* --- Script body --------------------------------------------------------- */
+/* The whole script is one document and the body scrolls it, so "Scroll to
+   next section" is literally what happens. Padding clears whatever the
+   notes drawer is standing over at the time. */
+.rp-body {
+  position: absolute;
+  /* The body fills the card and reaches up behind the section title, with
+     padding putting the first beat at Figma's card y 87 (panel 169). A line
+     that scrolls up passes behind the title and dissolves there — clipping
+     it at the body's own top edge is what made the title look like it sat on
+     a solid block. */
+  inset: 0;
+  padding-top: 86px;       /* card y 87, less the card's own 1px border */
+  z-index: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 0;
+  /* Reserved always, so a question's measure does not change the moment the
+     thumb appears. --rp-gutter is measured once at boot and given back out of
+     the text column's right padding. */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  /* The thumb is only there while you are using it. A section that overflows
+     by 30px would otherwise flash a bar the instant the wheel moved, which
+     reads as something appearing rather than something responding. */
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 260ms ease;
+}
+.rp-body.is-scrolling,
+.rp-body:hover { scrollbar-color: rgb(255 255 255 / 18%) transparent; }
+
+.rp-body::-webkit-scrollbar { width: 6px; }
+.rp-body::-webkit-scrollbar-track { background: transparent; }
+.rp-body::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: transparent;
+  transition: background-color 260ms ease;
+}
+.rp-body.is-scrolling::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 18%); }
+.rp-body:hover::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 26%); }
+/* Sections keep one height whatever the drawer is doing — re-sizing them
+   underneath an open pad moves your place in the script. What grows instead
+   is the room after the last one, and only by as much as the open pad takes:
+   112 (the section's own tail) + 163 = 274.6, which rests the last line 20px
+   above the open pad's fade at y 545.4. */
+/* How much room the open pad needs is a question about *this* section: only
+   the part of it the pad actually covers has to be scrollable out from under.
+   A section whose last question already sits above the open pad needs none,
+   and must not grow a scrollbar for the privilege. Measured in JS into
+   --rp-notes-room; the 163 is the most it can ever be. */
+.rp.notes-open .rp-body { padding-bottom: var(--rp-notes-room, 163px); }
+
+/* One section is on screen at a time. Moving between them is a cross-fade
+   in place: the one you are leaving drifts up as it goes, the one arriving
+   drifts up into the same slot. */
+.rp-doc {
+  position: relative;
+  transform: translateY(var(--rp-pull, 0px));
+}
+/* While the gesture is pushing, the pull tracks the hand with no transition of
+   its own — it is already as smooth as the wheel is. Letting go is the only
+   part that needs easing. */
+.rp-body.is-springing .rp-doc {
+  transition: transform var(--rp-band-back) cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-doc { transform: none; }
+}
+
+.rp-section {
+  position: relative;
+  display: none;
+  flex-direction: column;
+  gap: 36px;
+  /* One section fills exactly what is on show, so the next one always
+     starts below the fold and scrolling on lands it cleanly. The height is
+     set from JS, because what is on show depends on the notes drawer. */
+  /* A section fills the panel. Its 58px tail clears both the collapsed notes
+     strip (from y 763) and the countdown row (y 741.6), so a last line is
+     never behind either. */
+  min-height: var(--rp-view, 560px);
+  /* Scrolled to its end, the last line comes to rest 20px above the top of
+     the collapsed notes fade (y 708.4) rather than against it. The tail is
+     inside the min-height, not on top of it, so a section that fits is
+     exactly one screenful and does not scroll at all. */
+  padding-bottom: var(--rp-tail);
+}
+.rp-section.is-on { display: flex; }
+.rp-section.is-leaving {
+  display: flex;
+  position: absolute;
+  inset: 0 0 auto 0;
+  pointer-events: none;
+}
+/* Both halves get their own compositing layer for the length of the move, so
+   the text is rasterised once and the GPU fades it rather than the CPU
+   redrawing 20px type every frame. */
+.rp-section.is-leaving,
+.rp-section.is-entering {
+  will-change: opacity, transform;
+  backface-visibility: hidden;
+}
+
+/* Two animations, not one. The movement runs on the spring, where the
+   overshoot is the settle you want. The fade runs on a plain ease and
+   finishes early — springing opacity pushes it past 1 and back, which the
+   browser clamps, and a clamp in the middle of a cross-fade is the hitch
+   that reads as roughness. Fast comes from the fade being over in 380ms;
+   smooth comes from it never reversing. */
+.rp-section.is-leaving {
+  animation:
+    rp-move-out-up var(--rp-spring-ms) var(--rp-spring) forwards,
+    rp-fade-out var(--rp-fade-ms) var(--rp-fade) forwards;
+}
+.rp-section.is-entering {
+  animation:
+    rp-move-in-up var(--rp-spring-ms) var(--rp-spring) both,
+    rp-fade-in var(--rp-fade-ms) var(--rp-fade) both;
+}
+.rp-section.is-leaving.is-back  { animation-name: rp-move-out-down, rp-fade-out; }
+.rp-section.is-entering.is-back { animation-name: rp-move-in-down, rp-fade-in; }
+
+@keyframes rp-move-out-up   { to   { transform: translateY(calc(var(--rp-shift) * -1)); } }
+@keyframes rp-move-in-up    { from { transform: translateY(var(--rp-shift)); } }
+@keyframes rp-move-out-down { to   { transform: translateY(var(--rp-shift)); } }
+@keyframes rp-move-in-down  { from { transform: translateY(calc(var(--rp-shift) * -1)); } }
+@keyframes rp-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes rp-fade-in  { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .rp-section.is-leaving, .rp-section.is-entering { animation-duration: 1ms; }
+}
+
+
+.rp-beats {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  /* Figma 688:34292 puts the 333px column at card x 27, both sides — less
+     the card's own 1px border, which is inside them. */
+  padding-left: 26px;
+  padding-right: max(0px, calc(26px - var(--rp-gutter, 0px)));
+}
+
+.rp-beat {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.5;        /* 688:34296 — 30px rows, 48 between them */
+}
+.rp-beat.is-done,
+.rp-beat.is-covered { opacity: 0.1; }
+
+.rp-beat .num { flex: 0 0 30px; }
+.rp-beat .txt { flex: 1; min-width: 0; }
+
+/* Follow-up chips sit under the live beat without moving it — the question
+   rhythm has to hold still while Ria thinks. */
+.rp-chips {
+  position: absolute;
+  left: 25px;
+  top: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4.351px;
+  margin-top: 3px;
+}
+.rp-chip {
+  display: flex;
+  align-items: center;
+  height: 17.9px;
+  padding: 0 8.702px;
+  border: 0.5px solid rgb(255 255 255 / 5%);
+  border-radius: 5px;
+  background: #202020;
+  color: #878787;        /* 4.5:1 on #202020 — Figma has #646464 at 2.8:1 */
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(4px);
+  animation: rp-chip-in 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.rp-chip:nth-child(2) { animation-delay: 70ms; }
+.rp-chip:nth-child(3) { animation-delay: 140ms; }
+@keyframes rp-chip-in {
+  to { opacity: 1; transform: none; }
+}
+
+/* --- Notes drawer — Figma 724:35552 shut / 724:35460 + 688:34322 open -----
+   The bar never stands on the card. It is a row on the shell under it, in
+   both states, and all that changes between them is how far down the shell
+   it is: y 771 with the pad away, y 623 with the pad up, and the card cut to
+   765 or 615 to leave room for it. 146px between the two, which is exactly
+   the 148 the card gives up.
+
+   Nothing here is a surface you can see. The pad is #2d2d2d on a #2d2d2d
+   shell, so what reads as "the drawer opening" is the script card getting
+   shorter — no card sliding up, no shadow, no second ground. The bar is bare
+   type on the panel either way. */
+.rp-notes {
+  position: absolute;
+  left: 5.5px;            /* the pad's own 6, less the panel's 0.5 border */
+  right: 4.5px;
+  bottom: 4.5px;          /* 688:34322 ends at 795, not on the floor */
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  height: 172px;          /* 623 -> 795 */
+  transform: translateY(var(--rp-notes-y, 146px));   /* 769 -> 623 */
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.rp.notes-open .rp-notes { transform: none; }
+
+/* The script does not stop at the card's floor, it dissolves into it — the
+   same idea as the fade under the section title, at the other end. It lives
+   in the card and is pinned to the cut, so it is over the script at 765 with
+   the bar shut and at 615 with the pad up without having to know which.
+
+   Front-loaded rather than linear: solid by the two-thirds mark instead of
+   only at the very edge. That is what gives the countdown row ground — it
+   sits 14 above the notes bar, inside the part of the ramp that is opaque,
+   so a script that has not been scrolled does not read through the label. */
+.rp-notes-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--rp-card-cut, 28px);
+  z-index: 2;
+  height: 48px;
+  transition: bottom 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  background: linear-gradient(
+    180deg,
+    rgb(29 29 29 / 0%) 0%,
+    rgb(29 29 29 / 60%) 22%,
+    #1d1d1d 50%
+  );
+  transition: height 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  /* Shut, it is decoration lying over the script, and a click on the script
+     underneath it has to reach the script. Open, it is the drawer's own
+     shoulder and clicking it puts the drawer away. */
+  pointer-events: none;
+}
+.rp.notes-open .rp-notes-fade { pointer-events: auto; }
+
+/* Confirmation for a quote taken by keyboard, where there is no button press
+   to feel and the drawer may be shut. It sits above the bar rather than in it,
+   outside the card because the card clips, and rides with the drawer so it is
+   in the same place whether the pad is open or not.
+
+   It arrives the way better-ui enters things — opacity, a small rise, blur off
+   — and leaves more than twice as slowly with no travel at all, because an
+   exit should be softer than the enter it answers. The 0s translate delay is
+   what keeps the drop out of the exit: it snaps back only once the fade has
+   finished and nothing is on screen to see it. */
+.rp-quote-flash {
+  position: absolute;
+  right: 16px;                        /* the bar's own inset — right edges line up */
+  bottom: calc(100% + 8px);
+  z-index: 1;
+  color: rgb(255 255 255 / 62%);
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 70%);
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 4px;
+  filter: blur(3px);
+  transition:
+    opacity 520ms var(--rp-swap),
+    filter 520ms var(--rp-swap),
+    translate 0s 520ms;
+}
+.rp.quote-flash .rp-quote-flash {
+  opacity: 1;
+  translate: 0 0;
+  filter: blur(0);
+  transition:
+    opacity 220ms var(--rp-swap),
+    translate 220ms var(--rp-swap),
+    filter 220ms var(--rp-swap);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-quote-flash, .rp.quote-flash .rp-quote-flash { transition-duration: 1ms; }
+}
+
+.rp-notes-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  /* No surface and no shadow: open, this is the shell. */
+  background: none;
+}
+
+/* The same row in both states, and the same place across the panel: the
+   chevron at x 12, the label at 30, Take Quote ending at 349 and the
+   transcript pill at 385. Only the y differs, and that is the block's, not
+   the row's — so nothing inside the bar moves sideways when the pad opens,
+   which is what makes the two states read as one bar in two places rather
+   than two bars. */
+.rp-notes-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: 23px;
+  margin: 0;
+  padding: 0 7px 0 6px;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+}
+/* The ground the bar stands on when you are about to press it — Figma
+   736:35590, a 381.98 x 27.22 rectangle at (6.69, 767.98).
+
+   It is a wash, not a band: #4a4a4a at the left edge, out to nothing by
+   54.133%, and nothing from there to the right. So it is brightest under the
+   chevron and the words, and by the time it reaches Take Quote and the
+   transcript toggle it is gone — those two sit on bare shell. Which is the
+   honest thing for it to say: the bar-wide press it is announcing opens the
+   notes. It does not press either of those buttons, and they have their own
+   grounds for that.
+
+   The radii are all different and all small — 6 at the top left, 4 across
+   the top right and bottom right, 14 at the bottom left, where it turns the
+   same way the panel's own corner does a few pixels below it.
+
+   Drawn rather than laid out: the row's box is 23 tall and pinned to a
+   centre the card's cut is measured against, so lighting it up must not
+   resize it. The insets put the rectangle exactly where the frame does
+   without the row moving at all. Its children are positioned so they paint
+   after it; without that an absolutely-positioned ::before sits in the
+   positioned layer and covers the text it is meant to be behind. */
+.rp-notes-head::before {
+  content: '';
+  position: absolute;
+  inset: -1.02px 3.32px -3.2px 0.69px;
+  border-radius: 6px 4px 4px 14px;
+  background: linear-gradient(90deg, #4a4a4a 0%, rgb(74 74 74 / 0%) 54.133%);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.rp-notes-toggle,
+.rp-notes-tools { position: relative; }
+/* The whole bar is the target — anywhere on it opens the drawer, not just the
+   words — so the whole bar is what lifts under the cursor. Only while it is
+   shut, though: open, the bar is a heading with its own controls, and nothing
+   happens when you click it. A highlight there would be an offer it cannot
+   keep. */
+.rp:not(.notes-open) .rp-notes-head:hover::before,
+.rp:not(.notes-open) .rp-notes-head:focus-within::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .rp-notes-head::before { transition: none; }
+}
+.rp-notes-toggle {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #fff;
+  font-family: 'Mona Sans', Inter, sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: -0.12px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: opacity 160ms ease;
+}
+.rp-notes-toggle:hover { opacity: 0.75; }
+.rp-notes-toggle:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+
+.rp-notes-tools { display: flex; align-items: center; gap: 5px; }
+.rp-note-tool {
+  height: 19px;
+  padding: 0 8px;
+  border: 0.455px solid rgb(255 255 255 / 10%);
+  border-radius: 6px;
+  background: #3a3a3a;
+  color: #e3e3e3;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: -0.05px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.rp-note-tool:hover { background: #4a4a4a; color: #fff; }
+.rp-note-tool:active { transform: scale(0.96); }
+.rp-note-tool:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+
+/* 724:35553 — the same pill as Take Quote, 30.9 wide, with one corner turned
+   up: 6 everywhere and 10 at the foot on the right. (v6.21.1 made this a
+   bare glyph, on the reading that the frames put only Take Quote on the
+   right of the bar. The frames have since put the toggle there themselves,
+   drawn as this pill, so the pill is back.) */
+.rp-note-tool--icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 18.626px;
+  padding: 0 8px;
+  border-radius: 6px 6px 10px 6px;
+}
+/* On, it is the one lit thing in the bar. */
+.rp-note-tool--icon[aria-pressed="true"] {
+  border-color: rgb(255 255 255 / 22%);
+  background: #565656;
+}
+
+/* 724:35554: a 14 x 9.93 frame at 2.5 radius with the caption mark inside it
+   — 724:35555 is the border, and the two broken rules are the exported
+   Group 3. Currentcolor on the frame, so it tracks the button's own state;
+   the mark is white in the export and stays white. */
+.rp-tr-ico {
+  display: block;
+  position: relative;
+  width: 13.999px;
+  height: 9.932px;
+  border: 1px solid currentcolor;
+  border-radius: 2.5px;
+}
+.rp-tr-ico img {
+  position: absolute;
+  left: 2.48px;            /* 3.48 in the frame, less its own 1px border */
+  top: 3.8px;
+  display: block;
+  width: 8.033px;
+  height: 3.013px;
+}
+/* Chevron and cross are the same two bars at the same angles — all that
+   changes is whether they meet at a point or cross at their middles.
+
+   Both are exported: assets/icon-chevron-16.svg is
+   M4.10 10.06 L8 6.16 L11.90 10.06 at 1.4947, and assets/icon-close-16.svg
+   is the same box with 6.94 x 6.94 of cross at 1.5. Those give the numbers
+   below — arms of 5.51 offset 1.95 either side of centre for the chevron,
+   bars of 9.81 through the middle for the cross — so the drawn shapes are
+   the exported ones and the movement between them is the panel's. */
+.rp-chev {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+.rp-chev i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5.51px;
+  height: 1.5px;
+  border-radius: 0.75px;
+  background: #fff;
+  transition:
+    translate var(--rp-spring-ms) var(--rp-spring),
+    width var(--rp-spring-ms) var(--rp-spring);
+}
+/* The chevron's apex is at 8, 6.16 and its feet at 10.06, so the pair sits
+   0.11 below the box's own centre. */
+.rp-chev i:nth-child(1) { rotate: -45deg; translate: calc(-50% - 1.95px) calc(-50% + 0.11px); }
+.rp-chev i:nth-child(2) { rotate:  45deg; translate: calc(-50% + 1.95px) calc(-50% + 0.11px); }
+.rp.notes-open .rp-chev i:nth-child(1),
+.rp.notes-open .rp-chev i:nth-child(2) { width: 9.81px; translate: -50% -50%; }
+
+.rp-notes-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  /* 688:34322: 386 wide at x 6, 8 of padding either side and 7 top and
+     bottom. The radius is 12 at the shoulders and 20 at the foot, nesting
+     inside the panel's own 24 — you cannot see any of it, because the pad
+     and the shell are the same grey, but it is what the pad would be if they
+     ever stopped being.
+
+     The top padding is 2 rather than the frame's 7. At 7 the first line sat
+     15px under the bar's own text once the line box's leading was counted on
+     top of it, and the pad read as a block that happened to be below the bar
+     rather than the thing the bar is the header of. 2 puts that at 10 and
+     the two join up. It is the one measurement here taken off the frame on
+     purpose. */
+  padding: 2px max(0px, calc(8px - var(--rp-gutter, 0px))) 7px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border-radius: 12px 12px 20px 20px;
+  background: #2d2d2d;
+  /* Scrolled, the notes were sliced at both ends — a line cut in half by an
+     edge reads as a rendering fault rather than as more text. 3px of ramp at
+     each end dissolves it instead.
+
+     It costs nothing at rest: the top 3px is inside the pad's own padding and
+     the bottom 3 is inside its 7, so there is nothing there to fade until
+     something is scrolled into it. */
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 0,
+    #000 3px,
+    #000 calc(100% - 3px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    transparent 0,
+    #000 3px,
+    #000 calc(100% - 3px),
+    transparent 100%
+  );
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 260ms ease;
+}
+.rp-notes-body.is-scrolling,
+.rp-notes-body:hover { scrollbar-color: rgb(255 255 255 / 18%) transparent; }
+
+.rp-notes-body::-webkit-scrollbar { width: 6px; }
+.rp-notes-body::-webkit-scrollbar-track { background: transparent; }
+.rp-notes-body::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: transparent;
+  transition: background-color 260ms ease;
+}
+.rp-notes-body.is-scrolling::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 18%); }
+.rp-notes-body:hover::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 26%); }
+/* Collapsed, the strip below "Your notes" is empty in every frame — the
+   notes only surface once the drawer is up. */
+.rp-notes-body {
+  gap: 10px;
+  transition: opacity 220ms ease, scrollbar-color 260ms ease;
+}
+.rp:not(.notes-open) .rp-notes-body {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A small document, not one line at a time: paragraphs, bullets and
+   numbers, each block stamped with the moment it was started. Ria's own
+   notes are taken silently and never appear here. */
+.rp-note-doc {
+  position: relative;
+  min-height: 100%;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.5;
+  outline: none;
+}
+/* No ring, and nothing lifts either. v6.2's pad was its own #303030 card, so
+   a step to #333 on focus read as that card lighting up. This pad has no
+   surface of its own — it is the shell — so the same step draws a pale
+   rounded box on a frame that has none, and it is the first thing you see
+   when the caret lands. The caret is the indicator, which is what v6.2 said
+   it was in the first place. */
+.rp-note-doc:focus-visible { outline: none; }
+
+/* The document always holds at least one <p><br>, so neither :empty nor
+   :placeholder-shown can find it — JS carries the class instead. */
+.rp-note-doc.is-empty::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #fff;
+  opacity: 0.5;             /* 688:34323 — 4.4:1 on #2d2d2d */
+  pointer-events: none;
+  user-select: none;
+}
+.rp-note-doc > * { margin: 0 0 8px; }
+.rp-note-doc > *:last-child { margin-bottom: 0; }
+.rp-note-doc ul, .rp-note-doc ol { padding-left: 18px; }
+.rp-note-doc blockquote {
+  position: relative;
+  margin: 0 0 8px;
+  padding-left: 12px;
+  border-left: 2px solid rgb(255 255 255 / 22%);
+  color: #fff;
+  font-style: italic;
+  opacity: 0.9;
+}
+.rp-note-doc li { margin-bottom: 4px; }
+.rp-note-doc p, .rp-note-doc li { position: relative; }
+
+/* The stamp sits at the end of the sentence, a size down. Pseudo-content,
+   so it is never part of the text you are editing. */
+.rp-note-doc [data-t]::after {
+  content: attr(data-t);
+  margin-left: 6px;
+  color: #fff;
+  font-family: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
+  font-size: 9px;
+  /* Quieter than the sentence it dates, but not below the 3:1 a small piece of
+     text needs: 0.36 of white over the card's #303030 is 3.1:1. */
+  opacity: 0.36;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 1px;
+  user-select: none;
+  pointer-events: none;
+}
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp *, .rp *::before, .rp *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* --- Live region ---------------------------------------------------------
+   Ria moving on is a visual change only — opacity and position. This says
+   the same thing to a screen reader. */
+.rp-announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Docked to an edge ---------------------------------------------------
+   The side that meets the screen edge squares off, so it reads as attached
+   rather than floating a pixel away. */
+.rp.is-docked-left  { border-radius: 0 24px 24px 0; }
+.rp.is-docked-right { border-radius: 24px 0 0 24px; }
+.rp.is-docked-left  { box-shadow: 18px 0 48px rgb(0 0 0 / 24%), 4px 0 12px rgb(0 0 0 / 14%); }
+.rp.is-docked-right { box-shadow: -18px 0 48px rgb(0 0 0 / 24%), -4px 0 12px rgb(0 0 0 / 14%); }
+
+/* --- Section heading swap ------------------------------------------------ */
+/* The title is chrome — the body scrolls under it — but on a section change
+   it is displaced along with the body it names, the same way and at the same
+   speed. */
+.rp-secbar.is-swapping > .rp-secname {
+  animation:
+    rp-title-up var(--rp-spring-ms) var(--rp-spring) both,
+    rp-fade-in var(--rp-fade-ms) var(--rp-fade) both;
+}
+.rp-secbar.is-swapping.is-back > .rp-secname { animation-name: rp-title-down, rp-fade-in; }
+@keyframes rp-title-up   { from { transform: translateY(var(--rp-shift-title)); } }
+@keyframes rp-title-down { from { transform: translateY(calc(var(--rp-shift-title) * -1)); } }
+
+/* --- Beat state changes fade rather than snap ---------------------------- */
+.rp-beat { transition: opacity 480ms cubic-bezier(0.33, 1, 0.68, 1); }
+.rp-chips { transition: opacity 240ms ease; }
+
+
+
+/* Empty lines still need a box to sit in. */
+.rp-note-doc p:empty::before,
+.rp-note-doc li:empty::before { content: ''; display: inline-block; }
+
+/* --- First paint ---------------------------------------------------------
+   Nothing animates into place on load. Without this the drawer transitions
+   from its declared offset to the one JS sets, a second after the page has
+   already been drawn — it reads as the bar floating and then dropping. */
+.rp.is-booting,
+.rp.is-booting * {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* --- Session complete — Figma 707:35170 -----------------------------------
+   A whole-panel takeover: the header, the section bar, the script, the
+   countdown row and the notes drawer all leave, and this arrives in their
+   place. The panel keeps its own 397 x 800 and its own #2d2d2d, so what
+   changes is the contents, not the object.
+
+   better-ui calls this an infrequent staged entrance where sequence
+   communicates hierarchy — a success state — so it is split into semantic
+   chunks and staggered by 100ms rather than animating one container: the
+   mark, then what happened, then what it came to, then what you do next.
+   Each chunk enters on the same three properties, opacity + translateY +
+   blur, and the chrome it replaces leaves faster and without travel, because
+   an exit should be softer than the enter it answers. */
+
+/* What leaves. Faded rather than displaced: five things sliding at once reads
+   as the panel falling apart, and only one of them is what you are looking at
+   by then anyway. */
+.rp.is-done .rp-header,
+.rp.is-done .rp-card,
+.rp.is-done .rp-secbar,
+.rp.is-done .rp-body,
+.rp.is-done .rp-topfade,
+.rp.is-done .rp-next,
+.rp.is-done .rp-notes {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+/* The drawer is put away in the same breath as the session ends, so it has a
+   slide of its own already running. Naming only opacity above would drop that
+   transition on the floor and snap the drawer shut inside the fade. */
+.rp.is-done .rp-notes {
+  transition:
+    opacity 200ms cubic-bezier(0.2, 0, 0, 1),
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.rp-done {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  /* 707:35170 gives the Main Container its own #2d2d2d — the header's grey,
+     not the script's #1d1d1d. Without it the screen was sitting on whatever
+     the panel underneath happened to be. */
+  background: #2d2d2d;
+  visibility: hidden;
+  pointer-events: none;
+}
+.rp.is-done .rp-done { visibility: visible; pointer-events: auto; }
+
+/* Centred, less the 17.17px the frame sits the block above the middle. */
+.rp-done-inner {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 17.17px);
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* 32 in the frame, but the frame has no "+8 probes". That line hangs out
+     of the metrics row's flow so the three numbers keep one line, which
+     means it eats into this gap without the gap knowing — 32 measured from
+     the labels was 16 measured from the thing you can actually see. 48 puts
+     the CTA back where 32 looked like it was. */
+  gap: 48px;
+  width: 357px;
+}
+.rp-done-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 297px;
+}
+.rp-done-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 208px;
+}
+
+/* The mark is a gradient disc with the tick knocked through it in the panel's
+   own #2d2d2d — the tick is the background showing, which is why it is a
+   stroke on a transparent SVG and not a white glyph. The gradient's centre is
+   the top of the circle, at its own radius, so the light falls from above. */
+.rp-done-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 86.659px;
+  height: 86.659px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(
+    circle 86.659px at 43.329px 0,
+    #fff 44.105%, #cfcfcf 72.053%, #9f9f9f 100%
+  );
+}
+.rp-done-mark img { display: block; width: 86.659px; height: 86.659px; }
+
+/* Figma keeps "Session complete" on one line and lets it overrun the 208px
+   column it is centred in — 707:35256 is nowrap. The column is what the mark
+   above it is sized against, not a measure for the text. */
+.rp-done-msg {
+  margin: 0;
+  width: 100%;
+  white-space: nowrap;
+  color: #fff;
+  font-family: 'Mona Sans', Inter, sans-serif;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.rp-done-metrics {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+}
+.rp-metric {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 83px;
+  text-align: center;
+  white-space: nowrap;
+}
+.rp-metric--wide { width: auto; }
+.rp-metric-n {
+  color: #fff;
+  font-family: 'Mona Sans', Inter, sans-serif;
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.2;
+  /* The count changes as you read it on the way in; tabular keeps the label
+     under it from shifting. */
+  font-variant-numeric: tabular-nums;
+}
+.rp-metric-of { font-size: 17px; }
+.rp-metric-l {
+  color: #cfcfcf;
+  font-family: Inter, sans-serif;
+  font-size: 14.731px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+/* What the count does not say on its own. Out of flow so the three numbers
+   keep one line and the block stays where the frame centres it — in flow it
+   would make its own column taller and lift the other two off the row. */
+.rp-metric-sub {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 1px;
+  /* Lighter than the label it hangs under — it is a footnote to the count,
+     not a fourth metric. 42% of white on the panel's #2d2d2d is 3.7:1, under
+     the 4.5 small text is meant to hold; kept there deliberately, as with the
+     note stamps, because it is a gloss on a number that is already legible.
+     0.48 is where it would clear 4.5 if that is wanted back. */
+  color: rgb(255 255 255 / 42%);
+  font-family: Inter, sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: center;
+}
+/* Only the insight count gets a sparkle, and it hangs off the number rather
+   than sitting in the row — Figma 707:35247, mirrored so its long point leans
+   away from the digits.
+
+   The frame pins it at left 6.5 of the 83px column, which puts it exactly at
+   the left edge of a two-digit count. A real session can produce one digit or
+   three, so it is anchored to the number itself instead and lands in the same
+   place at 17 while staying put at 3. */
+.rp-metric--insights .rp-metric-n { position: relative; }
+.rp-sparkle {
+  position: absolute;
+  right: 100%;
+  top: -1px;
+  display: block;
+  width: 18.42px;
+  height: 18.42px;
+  scale: -1 1;
+}
+
+.rp-done-cta {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 26px;
+  background: #1578e9;
+  color: #c3ffde;
+  font-family: Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.16px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+.rp-done-cta:hover { background: #2a86f0; }
+.rp-done-cta:active { transform: scale(0.96); }
+.rp-done-cta:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+
+/* The stagger. Four chunks, 100ms apart, each on opacity + translateY + blur.
+   The delays are only on the way in: leaving, they all go together and fast,
+   or ending a session twice in a row makes you wait through a queue. */
+.rp-done-mark,
+.rp-done-msg,
+.rp-done-metrics,
+.rp-done-cta {
+  opacity: 0;
+  translate: 0 12px;
+  filter: blur(4px);
+  transition:
+    opacity 200ms cubic-bezier(0.2, 0, 0, 1),
+    translate 200ms cubic-bezier(0.2, 0, 0, 1),
+    filter 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.rp.is-done .rp-done-mark,
+.rp.is-done .rp-done-msg,
+.rp.is-done .rp-done-metrics,
+.rp.is-done .rp-done-cta {
+  opacity: 1;
+  translate: 0 0;
+  filter: blur(0);
+  transition-duration: 420ms;
+}
+.rp.is-done .rp-done-mark    { transition-delay: 140ms; }
+.rp.is-done .rp-done-msg     { transition-delay: 240ms; }
+.rp.is-done .rp-done-metrics { transition-delay: 340ms; }
+.rp.is-done .rp-done-cta     { transition-delay: 440ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rp.is-done .rp-header, .rp.is-done .rp-secbar, .rp.is-done .rp-body,
+  .rp.is-done .rp-topfade, .rp.is-done .rp-next, .rp.is-done .rp-notes,
+  .rp-done-mark, .rp-done-msg, .rp-done-metrics, .rp-done-cta,
+  .rp.is-done .rp-done-mark, .rp.is-done .rp-done-msg,
+  .rp.is-done .rp-done-metrics, .rp.is-done .rp-done-cta {
+    transition-duration: 1ms;
+    transition-delay: 0s;
+  }
+}
+
+/* --- First run — Figma 740:35592 -----------------------------------------
+   Nearly everything the panel does is on a key, and none of the keys are
+   written anywhere on it. Say it once, remember that it was said, and give
+   ?tips=1 as the way back.
+
+   It stands *beside* the panel now rather than over it. A card on a scrim
+   can only be read; a card next to the thing it is describing can be worked
+   against, which is what "try out the keyboard shortcuts" asks for. So there
+   is no scrim, no aria-modal, and clicking the panel does not dismiss it —
+   pressing N and Escape while the card is still on screen is the point.
+
+   Anchored to the panel's own slot: 28px off its right edge at (97, 108),
+   centred on its 800. The panel can be dragged out from under it, but this
+   is the first thing on screen at load, before there is anything to drag it
+   away from. */
+.rp-tips[hidden] { display: none; }
+.rp-tips {
+  position: absolute;
+  left: 522px;                  /* 97 + 397 + 28 */
+  top: 330px;                   /* 108 + (800 - 355) / 2 */
+  z-index: 30;
+  width: 348px;
+  animation: rp-tips-in 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+.rp-tips.is-going { animation: rp-tips-out 180ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes rp-tips-in  { from { opacity: 0; translate: -8px 0; filter: blur(4px); }
+                         to   { opacity: 1; translate: 0 0; filter: blur(0); } }
+@keyframes rp-tips-out { from { opacity: 1; translate: 0 0; filter: blur(0); }
+                         to   { opacity: 0; translate: 0 0; filter: blur(3px); } }
+
+.rp-tips-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+  padding: 20px 20px 28px;
+  border: 0.455px solid rgb(255 255 255 / 8%);
+  border-radius: 16px;
+  background: #252525;
+  /* Figma draws this as a drop-shadow on the frame rather than a box-shadow,
+     which is the same thing here and keeps the 0.455px border out of it. */
+  filter:
+    drop-shadow(0 18px 20px rgb(0 0 0 / 45%))
+    drop-shadow(0 4px 5px rgb(0 0 0 / 30%));
+}
+
+.rp-tips-title {
+  width: 100%;
+  margin: 0;
+  color: #fff;
+  font-family: 'Mona Sans', Inter, sans-serif;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Two groups, because the two halves of the card are not the same offer:
+   the note-taking keys work right now, and the recording ones do not work
+   until Got it. */
+.rp-tips-list {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 307.091px;
+}
+.rp-tips-group { display: flex; flex-direction: column; gap: 9px; }
+.rp-tips-label {
+  margin: 0;
+  color: #8e8e8e;
+  font-family: Inter, sans-serif;
+  font-size: 8px;
+  letter-spacing: 1px;
+  line-height: 16.8px;
+  text-transform: uppercase;
+}
+.rp-tips-group dl { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.rp-tips-group dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 19px;
+}
+.rp-tips-group dt {
+  color: #cfcfcf;
+  font-family: Inter, sans-serif;
+  font-size: 12px;
+  line-height: 16.8px;
+}
+.rp-tips-group dd {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+}
+/* The one gap that is not 3: CTRL and the Cmd pair are alternatives, not a
+   chord, so the slash between them gets air on both sides. */
+.rp-tips-or {
+  margin: 0 3px;
+  color: #f0f0f0;
+  font-family: Inter, sans-serif;
+  font-size: 11px;
+  line-height: 15.4px;
+  opacity: 0.3;
+}
+
+/* A key cap with a lip — the 1px of #3d3d3d under it is the whole
+   difference between a chip and something you press. */
+.rp-tips kbd {
+  display: flex;
+  align-items: center;
+  min-height: 19px;
+  padding: 1px 6px 0;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 5px;
+  background: #272727;
+  box-shadow: 0 1px 0 #3d3d3d;
+  color: #f0f0f0;
+  font-family: Inter, sans-serif;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 15.4px;
+  white-space: nowrap;
+}
+/* 740:35664 — four letters in the same 19px cap, so it gives up half its
+   padding rather than growing. */
+.rp-tips-group dd > kbd:first-child:not(:only-child) { padding-left: 3px; padding-right: 3px; }
+.rp-tips-or ~ kbd { padding-left: 6px; padding-right: 6px; }
+
+.rp-tips-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+.rp-tips-go {
+  width: 307px;
+  height: 36px;
+  border: 0.909px solid rgb(255 255 255 / 15%);
+  border-radius: 26px;
+  background: #00823a;
+  color: #c3ffde;
+  font-family: Inter, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+.rp-tips-go:hover { background: #009544; }
+.rp-tips-go:active { transform: scale(0.98); }
+.rp-tips-go:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+
+/* Says what the card cannot show: the two recording keys above are listed
+   but inert until the button under this line is pressed. */
+.rp-tips-note {
+  margin: 0;
+  color: #cfcfcf;
+  font-family: Inter, sans-serif;
+  font-size: 10px;
+  line-height: 16.8px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-tips, .rp-tips.is-going { animation-duration: 1ms; }
+}
+
+/* --- Live transcript ------------------------------------------------------
+   Ria is transcribing the whole time; this is where you can see that she is.
+   Deliberately small — a transcript you can comfortably read is a transcript
+   you read instead of the participant, which is the opposite of what the
+   panel is for. Three or four lines, the newest at the bottom, and it scrolls
+   itself.
+
+   It hangs off the notes drawer rather than the panel, so it rides up with
+   the pad and stays the same distance above the bar in either state. */
+.rp-script[hidden] { display: none; }
+.rp-script {
+  position: absolute;
+  /* Lined up with the button that opens it: the bar's right padding is 7, so
+     7 here puts this box's right edge on the transcript pill's, at 385. At 14
+     it stood a pill's width short of the control it belongs to. */
+  right: 7px;
+  /* Off the drawer, so it rides up with the pad and keeps the same distance
+     above the bar in either state. The extra clearance is for the countdown,
+     which stands in that gap while a section is spent — the box moves up
+     rather than letting the label sit on its floor. */
+  bottom: calc(100% + var(--rp-script-lift, 8px));
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  /* Wider than v6.2's 232. Turn-taking needs room to be turn-taking: at 232
+     a bubble wrapped after four words and the alternation that carries who
+     is speaking read as ragged text instead. Still short — three or four
+     exchanges — because a transcript you can comfortably read is a
+     transcript you read instead of the participant. */
+  width: 272px;
+  max-height: 196px;
+  padding: 8px 4px 9px 10px;   /* the 6 the scroll gutter gives back is on the right */
+  border: 0.5px solid rgb(255 255 255 / 7%);
+  border-radius: 12px;
+  /* Lighter than v6.2's #202020. Two-tone bubbles need a ground between the
+     two tones — on #202020 your own dark bubble was the same as the box and
+     stopped reading as a bubble at all. #2e2e2e over the card's #1d1d1d
+     still reads as something raised over the script. */
+  background: rgb(46 46 46 / 94%);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 38%), 0 2px 6px rgb(0 0 0 / 28%);
+  animation: rp-script-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+/* It leaves the way it arrived, reversed and softer — the same three
+   properties, no travel of its own, and a little longer. Closing it used to
+   be `hidden` taking effect on the next frame, which is the one transition
+   in the panel that was a cut. JS holds `is-going` for the length of this
+   and hides it after. */
+.rp-script.is-going {
+  animation: rp-script-out 220ms cubic-bezier(0.2, 0, 0, 1) both;
+  pointer-events: none;
+}
+@keyframes rp-script-in {
+  from { opacity: 0; translate: 0 8px; filter: blur(4px); }
+  to   { opacity: 1; translate: 0 0; filter: blur(0); }
+}
+@keyframes rp-script-out {
+  from { opacity: 1; translate: 0 0; filter: blur(0); }
+  to   { opacity: 0; translate: 0 4px; filter: blur(3px); }
+}
+.rp.is-arming .rp-script { --rp-script-lift: 34px; }
+.rp-script { transition: bottom 320ms cubic-bezier(0.16, 1, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .rp-script { transition: none; }
+}
+
+.rp-script-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 7px;
+  padding-right: 6px;
+  color: rgb(255 255 255 / 50%);
+  font-family: Inter, sans-serif;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  user-select: none;
+}
+/* The same green the badge's meter uses — one colour for "she is on". */
+.rp-script-live {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #6dff8a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rp.is-recording .rp-script-live { animation: rp-script-pulse 1.6s ease-in-out infinite; }
+}
+.rp:not(.is-recording) .rp-script-live { background: #7a7a7a; }
+@keyframes rp-script-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
+}
+
+.rp-script-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 14%) transparent;
+  /* The thumb gets its own lane rather than riding on the last word of every
+     bubble. `stable` reserves it whether or not there is anything to scroll,
+     so the bubbles do not shift width the first time the box overflows. */
+  scrollbar-gutter: stable;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  font-family: Inter, sans-serif;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.rp-script-body::-webkit-scrollbar { width: 4px; }
+.rp-script-body::-webkit-scrollbar-track { background: transparent; }
+.rp-script-body::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: rgb(255 255 255 / 14%);
+}
+
+/* A conversation, drawn as one. Who is speaking was a name in bold at the
+   head of a paragraph, which is the thing you have to read *first* and the
+   thing you least need — you know who the two people are. Side and colour
+   carry it instead, the way every messaging app you have ever used carries
+   it, so the eye gets speaker and content in one pass.
+
+   Ria's transcription of the participant sits left and light; your own side
+   of it sits right and dark. Bubbles cap at 86% so the alternation is
+   visible as alternation — a full-width bubble on each side is two
+   paragraphs again. */
+.rp-script-body p {
+  max-width: 86%;
+  margin: 0;
+  padding: 6px 9px 7px;
+  border-radius: 12px;
+  color: rgb(255 255 255 / 88%);
+  animation: rp-script-line 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+/* The participant, lighter than the box. White at 88% on #4a4a4a is 6.3:1. */
+.rp-script-body p.is-them {
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+  background: #4a4a4a;
+}
+/* You, darker than it, and the corner turns the other way. 12.4:1. */
+.rp-script-body p:not(.is-them) {
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  background: #262626;
+}
+/* Everything but the newest exchange steps back — the older bubbles are
+   there to show it is running, not to be read back. */
+.rp-script-body p:not(:last-child) { color: rgb(255 255 255 / 62%); }
+@keyframes rp-script-line {
+  from { opacity: 0; translate: 0 4px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+
+/* "Listening." is not something anybody said, so it is not a bubble. */
+.rp-script-body p.rp-script-empty {
+  align-self: stretch;
+  max-width: none;
+  padding: 2px 0;
+  border-radius: 0;
+  background: none;
+  color: rgb(255 255 255 / 48%);
+  font-style: italic;
+}
+
+/* Visually hidden, still read aloud. */
+.rp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The quote flash steps over the transcript when both are up. */
+.rp.transcript-open .rp-quote-flash { bottom: calc(100% + 184px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-script, .rp-script.is-going, .rp-script-body p { animation-duration: 1ms; }
+}

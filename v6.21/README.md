@@ -1,0 +1,215 @@
+# v6.21 — the same panel, on a card
+
+v6.21 is **v6.2 with one idea changed**: the script is no longer painted onto the panel
+floor. The panel became a grey shell and the script moved onto a card inside it.
+
+Nothing about how it behaves is different. Same script, same state machine, same keys, same
+scrolling, same countdown, same session summary, same docking. `research-panel.js` differs
+from v6.2's by two numbers, both of which are measurements of where the new card ends. If
+you want to know *why* the panel does what it does, read [`../v6.2/README.md`](../v6.2/README.md) —
+all of it still applies. This file is only about what it now looks like.
+
+Open `index.html` directly, or serve the repo and visit `/v6.21/index.html`.
+
+Every tweak since the baseline has its own version number and git tag —
+[CHANGELOG.md](CHANGELOG.md) is the list, and `git checkout v6.21.2` goes back to one.
+This file describes the current state.
+
+## Switching between the two
+
+Both builds carry a **6.2 / 6.21 switch** on the Teams title bar, top right, next to the
+overflow menu. It reloads the other build at the same URL and carries the query string
+across, so `?skip=call`, `?dials=1` and the rest survive the change of skin.
+
+It is deliberately in the Teams chrome and not on the panel: it is demo furniture, not part
+of what is being demonstrated, and the panel moves.
+
+## Sources
+
+| Part | Figma (file `tsSdoXbgADQZG1NBLUAkko`) |
+| --- | --- |
+| Notes shut | `688:34147` — paused, section 2, the bar resting on the card's floor |
+| Notes open | `688:34234` — the same moment with the pad up: the card is 178px shorter |
+| Bar highlight | `736:35590` — the wash under the bar when it is about to be pressed |
+| First run | `740:35592` — the keyboard card, beside the panel |
+| Everything else | v6.2's frames, unchanged |
+
+Both frames are the **paused** state, which is why they show End and Resume. Everything the
+two frames do not draw — idle, recording, the follow-up chips, the countdown, "almost
+completed", the session summary — is v6.2's, re-anchored to the card. The first-run card is
+its own frame, `740:35592`, and is described below.
+
+## What changed from v6.2
+
+| | v6.2 | v6.21 |
+| --- | --- | --- |
+| Panel | `#1d1d1d`, radius 20 | **`#2d2d2d`, radius 24** — the header's grey, not the script's |
+| Script | painted on the panel | on its own **387 × 711 card** at (5, 82), `#1d1d1d`, radius 12 |
+| Header | 81 tall, a hairline under it | 81 tall, **no rule** — the card's own edge is the separation |
+| Section title | panel y 101 | card y 13 (**panel 95**) |
+| First beat | panel y 160, 36px indent | card y 87 (**panel 169**), **27px** indent inside the card |
+| Beat type | 20px / 1.4, `#e3e3e3` | 20px / **1.5**, **`#fff`** — 30px rows on the same 48px gap |
+| Notes bar | a row inside a `#303030` card, floating on the script | **bare type on the shell**, under the card, in both states — y 771 shut, y 623 open |
+| Notes shut | the card's drawer collapsed onto the panel floor | the **script card is cut to 765** and the bar sits below it |
+| Notes open | the drawer slid up over the script | the **card is cut to 615** and the pad fills the rest |
+| Notes surface | `#303030`, its own colour, with a shadow | **`#2d2d2d` on `#2d2d2d`** — invisible, so what you see is the card getting shorter |
+| Notes text | x 24 in the drawer | **x 14**, first line at **y 653**, per `688:34322` |
+
+## The one thing worth explaining
+
+**The card is clipped, not resized.**
+
+Figma draws two card heights: 683 with the notes away (`688:34203`, floor at 765) and 533
+with the pad up (`688:34290`, floor at 615), each ending on its own rounded corners with the
+notes below it on the shell. The obvious way to build that is to animate the card's height —
+and it is the wrong way. The script scroller *is* the card's box. Shrink it and every
+measurement the script depends on moves underneath the reader: what counts as one screenful,
+how far a section can scroll, where a section comes to rest. Opening the notes would shuffle
+the script.
+
+So the card keeps one 711px box and gives up *clip* instead:
+
+```css
+.rp-card { clip-path: inset(0 0 var(--rp-card-cut, 28px) 0 round 12px); }
+.rp.notes-open .rp-card { --rp-card-cut: 178px; }
+```
+
+`inset(… round 12px)` rounds the cut edge as well, so the card ends on the corners Figma
+gives it either way. The box, the scroller and every number inside it never move. Only what
+you can see of the script changes — which is the truth about what opening a notepad does.
+
+The pad below is nothing you can see: `#2d2d2d` on a `#2d2d2d` shell, no shadow, no border.
+What reads as "the drawer opening" is the script card getting shorter.
+
+## The other things worth explaining
+
+**The bar is one row in two places.** Same height, same contents, same x across the panel in
+both states — chevron at 12, label at 30, Take Quote ending at 349, the transcript pill at
+385. Only the y differs, and that is the block's rather than the row's, so nothing inside the
+bar moves sideways when the pad opens. 146px between the two, on the same 420ms curve the
+card's cut travels on. What does change is the glyph: `724:35565`'s chevron becomes
+`724:35574`'s cross, which the two frames now draw explicitly.
+
+**Two fades, both ending on an edge.** The script dissolves under the section title on the
+way up and into the card's own floor on the way down; neither is allowed to paint the card's
+`#1d1d1d` onto the shell's `#2d2d2d`. The bottom fade lives *in* the card and is pinned to
+the cut — `bottom: var(--rp-card-cut)` — so it is over the script at 765 with the bar away
+and at 615 with the pad up without having to know which.
+
+**The top fade is 150px, not the frame's 94.52.** `688:34309` is a 398 × 94.52 bitmap pinned
+to the card's ceiling. At that height the ramp has to fall from 88% to nothing in the 44px
+under the title, and a line coming up through it steps rather than dissolves. 150 keeps
+v6.2's ramp — solid at the ceiling, 88% at the title's foot, clear 100px later — re-anchored
+to the card's top instead of the panel's.
+
+**Every offset inside the card gives a pixel back.** Figma measures a frame's children from
+the frame edge; CSS measures them from the padding box, which is inside the card's 1px
+border and the panel's own 0.5px one. So the card sits at `left: 4.5px; top: 81.5px` and each
+of its children is one less than the frame says — the section bar at 12 for 13, the body's
+padding at 86 for 87, the beats' indent at 26 for 27. The measurements below are what came
+out the other side.
+
+**The countdown belongs to the notes bar, not to the frame.** `688:34147` has nothing at the
+bottom of the script, so v6.2's y 741.6 carried over — and it was wrong three ways: 1.6px
+*inside* the collapsed bar at 758, gone entirely once the pad opens and cuts the card at 615,
+and under the drawer's fade, which washed the label to the grey of the script beneath it. It
+now stands on the panel above that fade, 14px over wherever the bar is. The drawer's fade is
+front-loaded to match — same envelope, so `readPad` is still 92, but solid by two thirds
+instead of only at the bar, which is what gives the row ground.
+
+**The transcript box is not in either frame.** Its *toggle* now is — `724:35553`, the pill
+beside Take Quote with the caption mark in it — but what the pill opens is v6.2's, rebuilt as
+a conversation in [`v6.21.4`](CHANGELOG.md#v6214--the-transcript-reads-as-a-conversation):
+bubbles rather than name-prefixed paragraphs, because side and colour give you speaker and
+content in one pass and a name in bold makes you read the thing you least need first.
+
+**The first-run card stands beside the panel, not over it.** `740:35592` teaches five keys,
+and a card on a scrim can only be read — one next to the thing it describes can be worked
+against, which is what "try out the keyboard shortcuts" asks for. So there is no scrim, no
+`aria-modal`, and clicking the panel does not dismiss it: pressing **N** and **Escape** while
+the card is still on screen is the point of it.
+
+Recording is the exception, and the card says so on its own last line. **Enter** and
+**Cmd/Ctrl+P** do nothing until *Got it* — starting a session is the one move you cannot take
+back and press again to see what it did. The two keys are listed, said to be inert, and are.
+Escape is off the card's own dismiss list for the same reason: pressed there it should close
+the notepad you just opened with **N**, not put the lesson away mid-sentence. *Got it* is the
+only way out.
+
+(**Space Space** is listed and live, but a quote needs a session — while nothing is recording
+it has nothing to take, which is [`v6.21.3`](CHANGELOG.md#v6213--nothing-yet)'s behaviour
+rather than the gate's.)
+
+**One thing in `688:34147` is deliberately not built.** `724:35568`, a round light button
+over the script named "Button - Close onboarding". It belongs to the first-run overlay, not
+to the notes bar, and v6.21 already dismisses that with its own **Got it**. Worth a decision
+of its own rather than smuggling in here.
+
+## Fidelity
+
+Measured in the browser against `688:34147` / `688:34234`, panel-relative:
+
+| | Figma | Built |
+| --- | --- | --- |
+| Panel | 397 × 800, radius 24 | 397 × 800, radius 24 |
+| Header | 81 tall, 20 / 12 padding, x 24 | 81, x 24.5 (the 0.5px border) |
+| Script card | 5, 82, 387 × 711, radius 12 | 5 / 82 / 387 × 711 |
+| Section bar | card y 13, 39 tall | panel 95, 385 × 39 |
+| Section title | x 112.5, 172 wide, 18px | 111.9 / 173.2 |
+| First beat | x 32, y 169, 333 wide | 32 / 169 / 333 |
+| Question rows | 30 tall on a 78 pitch (20/1.5 + 48) | 30 / 78 |
+| Number column | 30 | 30 |
+| Clock | x 324, 49 wide | 323.5 / 49 |
+| End / Resume | 235 and 294, 31 and 28.86 tall | 231.5 / 289.5, 31 / 28.86 |
+| Card cut, shut | 765 | 765 |
+| Card cut, open | 615 | 615 |
+| Notes bar, shut | row at y 771, chevron x 12 | 769 (23 tall, same centre) / 12 |
+| Notes bar, open | row at y 623, chevron x 12 | 623 / 12 |
+| Take Quote | 277.2 → 349.1, 19 tall | 278.2 → 349 / 19 |
+| Transcript pill | 354.1 → 385, 30.9 × 18.63 | 354 → 385 / 31 × 18.6 |
+| Notepad | 6, 646, 386 × 149 | 6 / 646 / 386 × 149 |
+| Note placeholder | x 14, y 653 | 14 / **648** — see below |
+| Bar highlight | 6.69, 767.98, 381.98 × 27.22 | 6.69 / 767.98 / 382 × 27.21 |
+
+Sub-pixel drift is the two borders, which Figma draws inside the frame and CSS draws around
+the box.
+
+The collapsed bar is drawn 19 tall in the frame and 23 here, on the same centre, so that one
+row height serves both states and nothing inside it shifts as the pad opens.
+
+The top fade is deliberately not at its frame value — 150px against the frame's 94.52px
+bitmap — for the reason given above.
+
+Neither is the notepad's top padding: **2 against the frame's 7**. At 7 the first line sat
+15px under the bar's own text once the line box's leading was counted on top of the padding,
+and the pad read as a block that happened to be below the bar rather than the thing the bar
+is the header of. At 2 that gap is 10 and the two join up.
+
+## What moved in the JavaScript
+
+Two constants, both of them measurements of the new geometry, in `research-panel.js`:
+
+| | v6.2 | v6.21 | what it is |
+| --- | --- | --- | --- |
+| `readPadOpen()` | 255 | **225** | how far up from the script's box the open cut's fade starts |
+| `readPad()` shut | 92 | **75** | the same, with the notes away |
+| `NOTES_ROOM_MAX` | 163 | **150** | the most extra scroll the open pad can ever ask a section for |
+
+The fade is 48 tall and pinned to the cut in both states, so both readings are just "the cut,
+less the ramp" — 765 − 48 and 615 − 48, against a body whose box ends at 792 either way.
+`--rp-tail` is 95 to match, which still rests a section's last line 20px clear of the ramp.
+Nothing else in the file changed. Every other measurement it takes, it takes from the DOM.
+
+## Files
+
+| | |
+| --- | --- |
+| `CHANGELOG.md` | one version number per tweak, each one a git tag |
+| `index.html` | v6.2's, with the script wrapped in `.rp-card` and the version switch added |
+| `viewport.css` | v6.2's, plus the switch |
+| `research-panel.css` | the skin — the card, the shell, the cut, the two fades, the bar's two shapes |
+| `research-panel.js` | v6.2's, less two numbers |
+| `assets/` | v6.2's, unchanged |
+
+Desktop only, as with the rest of v6: below 1100px the page scrolls sideways rather than
+reflowing to a phone layout.
