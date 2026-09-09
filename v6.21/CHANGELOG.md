@@ -13,6 +13,10 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.33`](#v62133--the-offer-says-what-taking-it-does) | the section offer says what taking it does |
+| [`v6.21.32`](#v62132--the-panel-grows-back-the-way-it-shrank) | the panel grows back the way it shrank |
+| [`v6.21.31`](#v62131--suggestions-can-be-ignored) | suggestions can be ignored, said once |
+| [`v6.21.30`](#v62130--fewer-probes-and-a-better-first-pair) | fewer probes, and a better first pair |
 | [`v6.21.29`](#v62129--the-swipe-line-moves-up-to-the-line-it-is-about) | the swipe line moves up to the line it is about |
 | [`v6.21.28`](#v62128--two-people-one-screen) | two people, one screen |
 | [`v6.21.27`](#v62127--the-bare-link-opens-the-hi-fi-build) | the bare link opens the hi-fi build |
@@ -45,6 +49,48 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.33 — the offer says what taking it does
+
+The pill said "Jump to Section 4". Jumping is the mechanism, not the point — the offer is
+made because that section's ground has already been covered, and taking it finishes the
+section. It says **Complete section 4 now**, which is the thing you are agreeing to.
+
+Still built from the section's own name, so it follows the script rather than being typed in.
+
+## v6.21.32 — the panel grows back the way it shrank
+
+Picked up, the panel shrinks to a thumbnail over 220ms. Let go, it went back to full size in
+a single frame — a snap, where the way in had been a settle.
+
+Two things were needed. `transform` had to join the base rule's transition list, because
+`is-dragging` carried the only one and dropping the class dropped the animation with it. And
+the grab-point transform origin has to be *held* until the grow lands: it was cleared with
+the class, which put the origin back to the panel's corner halfway through, so the panel
+would have swung across the screen on its way up. It is cleared 260ms later now, and picking
+the panel up again cancels that.
+
+## v6.21.31 — suggestions can be ignored
+
+Under the first set of probes Ria offers, in small grey type: *suggestions can be ignored.
+The probes are worth reading as an offer rather than an instruction, and nothing else on the
+call says so.
+
+Once, and not again — it is a fact about what the probes *are*, not about any particular
+pair, and repeating it under every offer would make it part of the furniture. The walk shows
+it every time it demonstrates a probe but never uses it up, so a participant who has been
+walked through still gets it on their own first probe in the real session.
+
+## v6.21.30 — fewer probes, and a better first pair
+
+The first probes anyone sees are now **which uni?** and **course length?** — "placement?" is
+gone. The pair that opens the feature should be the two most obvious things to ask next, and
+which university someone is at is a more natural follow-up to what they are studying than a
+placement is.
+
+Four probes elsewhere go entirely: "studio days?" and, under the balance question, "what gets
+dropped?" and "weekends too?". Ria offering something at nearly every question made the offers
+cheap. Fewer of them means each one reads as a judgement rather than a reflex.
 
 ## v6.21.29 — the swipe line moves up to the line it is about
 

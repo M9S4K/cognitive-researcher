@@ -751,11 +751,13 @@
        up. Naming the section you are standing in would make the button an
        offer to jump to somewhere you have not got to yet. */
     document.getElementById('jumpcue-label').textContent = next.name + ' almost completed';
-    /* The frame's button says "Jump to Section 4", not the whole title — the
-       label above already carries the name, and the pill has to stay narrow
-       enough to sit clear of the panel floating to its left. */
+    /* The button names the section rather than the whole title — the label
+       above already carries the name, and the pill has to stay narrow enough
+       to sit clear of the panel floating to its left. It says "Complete
+       section 4 now" rather than "Jump to": the offer is to finish the
+       section, and jumping is only how you get there. */
     document.getElementById('jumpcue-btn-label').textContent =
-      'Jump to ' + next.name.split(' - ')[0];
+      'Complete ' + next.name.split(' - ')[0].toLowerCase() + ' now';
     elJump.hidden = false;
     /* Restart the sweep, and let it be the clock: when it reaches the far
        side of the pill the offer is over. */
