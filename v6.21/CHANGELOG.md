@@ -13,6 +13,8 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.15`](#v62115--the-tour-card) | the tutorial becomes a tour card |
+| [`v6.21.14`](#v62114--the-tutorial-card-takes-live-participant-testings-size) | ~~the tutorial card takes live-participant-testing's size~~ — wrong card, superseded by .15 |
 | [`v6.21.13`](#v62113--a-walk-round-the-panel) | the tutorial becomes a seven-step walk |
 | [`v6.21.12`](#v62112--the-fades-stop-leaking) | the fades stop leaking |
 | [`v6.21.11`](#v62111--recording-not-started-yet) | taking a quote before the session says so |
@@ -29,6 +31,58 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.15 — the tour card
+
+[`v6.21.14`](#v62114--the-tutorial-card-takes-live-participant-testings-size) matched the wrong
+card. `live-participant-testing`'s **onboarding modal** is 770 × 579; its **tour card** — the
+coach mark that points at a control — is **268 wide**, and that is the one this should have
+been. It goes from 770 back to 268.
+
+Taken from it: 268 wide, **14px** radius, `14 / 16 / 12` padding, the shadow, a **notch** that
+makes it point rather than float, title 600 14/1.35 at −0.14 tracking, copy 400 13/1.5 in
+`#c9c9c7` at −0.13, 16px square key caps on `#222121`, and a foot of *count · Skip · Next*
+with Next as a 28px white pill.
+
+Inverted for a dark app: the **ring** is white on a dark halo rather than `#1e1e1e` on a white
+one, and the card is `#252525` rather than `#1e1e1e`, which on this stage would disappear.
+
+**The scrim is not taken.** That build punches a hole in 55% black and swallows the pointer;
+its own comment names the trade — *"you can read about a control, not try it"*. This walk is
+the other way round: the panel rehearses while you read and the note-taking keys work where
+they are taught. The ring does the pointing the hole was doing there.
+
+**Placement is computed per step.** The card goes beside what it names — right by preference,
+then left, then below — with the notch sliding along its edge to meet the target's centre and
+the ring drawn round the target itself. A target *inside* the panel anchors to the **panel's**
+edge instead of its own: at 268 the card would otherwise stand on the script it is describing.
+Step 3's target is the follow-up chips on the call, so the card crosses to 942 and rings them
+where they appear.
+
+## v6.21.14 — the tutorial card takes live-participant-testing's size
+
+`live-participant-testing`'s onboarding card — and v5.2's before it — is **770.353 × 579.293**
+at radius **18.342**, centred on a dim backdrop. The card here was 348 wide, which next to it
+read as a tooltip.
+
+**The width is taken as-is.** 770.353, and the radius with it. At 1512 the card runs 522 to
+1292 and still leaves 220 of margin beside the panel.
+
+**The height is not, and cannot be.** 579 in a 982 window leaves 400px of clearance, and the
+participant sits dead in the middle of it at 467–667. A card that tall covers the person step
+3 is pointing at, wherever you put it. So the box is their width at content height — 287 for
+most steps, 415 for the notepad's three key rows — with a 300 floor so the short ones do not
+shrink back to a tooltip.
+
+Type scaled to suit: title **19 → 34**, body **12 → 19** on a 560px measure, key labels 12 → 15,
+caps 10 → 13, Next 32 → 46 tall. Padding 40 / 48 / 34.
+
+Step positions retuned so the taller card still clears what the walk points at — verified on
+step 3, where the card ends at 415, the participant starts at 467 and the follow-up chips at
+693.
+
+*(Their card is centred over everything on an 18%-black backdrop. This one stays beside the
+panel: the walk points, and steps 2–6 need the panel visible while it rehearses.)*
 
 ## v6.21.13 — a walk round the panel
 

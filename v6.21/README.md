@@ -135,8 +135,17 @@ no scrim, no `aria-modal`, and clicking the panel does not dismiss it — pressi
 **Escape** while the card is still on screen is the point of it.
 
 Each step points at one thing, says one thing about it, and where a key belongs to that thing,
-shows the key. `740:35592`'s single list is split across the steps that earn it; its key-cap
-styling stays.
+shows the key. `740:35592`'s single list is split across the steps that earn it.
+
+The card is **`live-participant-testing`'s tour card** — 268 wide, 14px radius, a notch that
+makes it point rather than float, and a ring drawn round whatever it names. What is not taken
+is that build's scrim: it punches a hole in 55% black and swallows the pointer, and its own
+comment names the trade — *"you can read about a control, not try it"*. This walk is built the
+other way round, so nothing is dimmed and nothing is blocked, and the ring does the pointing
+the hole was doing there.
+
+A target inside the panel is anchored to the **panel's** edge rather than its own, or at 268
+the card would stand on the script it is talking about.
 
 | # | Points at | About |
 | --- | --- | --- |
