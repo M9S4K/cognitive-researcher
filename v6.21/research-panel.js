@@ -1542,6 +1542,9 @@
   var elStepBody = document.getElementById('rp-tips-body');
   var elStepKeys = document.getElementById('rp-tips-keys');
   var elStepNote = document.getElementById('rp-tips-note');
+  var elTipsCard = document.getElementById('rp-tips-card');
+  var elTipsRing = document.getElementById('rp-tips-ring');
+  var elTipsNotch = elTipsCard.querySelector('.rp-tips-notch');
   var btnBack = document.getElementById('rp-tips-back');
   var btnNext = document.getElementById('rp-tips-go');
   var btnSkip = document.getElementById('rp-tips-skip');
@@ -1553,13 +1556,13 @@
     {
       title: 'Welcome to your focused script',
       body: 'Your whole guide laid out section by section. Ria shows one bit at a time so you can focus on the talk.',
-      target: 'script', at: 20,
+      target: '.rp-secbar',
       enter: function () { previewAt(0, -1); }
     },
     {
       title: 'Ria tracks your questions',
       body: 'Asked questions dim, while unaddressed questions stay lit. If an answer covers a later topic, Ria dims it as well.',
-      target: 'beats', at: 20,
+      target: '.rp-section.is-on .rp-beats',
       enter: function () { previewAt(1, 1); }
     },
     {
@@ -1568,7 +1571,7 @@
          shorter, and "suggestions only" carries the reassurance the second
          half was making with two clauses. */
       body: 'When something is worth digging into, Ria offers a probe. Suggestions only — you stay in control.',
-      target: 'probe', at: 20,
+      target: '#followup',
       enter: function () { previewAt(1, 1); window.setTimeout(function () { if (tipsUp()) previewProbe(); }, 520); }
     },
     {
@@ -1578,7 +1581,7 @@
          body says what she does, which is the part they need. */
       body: 'From the moment you record, Ria writes down every answer while you listen.',
       keys: [{ label: 'Start recording', caps: ['&crarr;'] }],
-      note: true, target: 'header', at: 20,
+      note: true, target: '.rp-headline',
       enter: function () { previewAt(1, 1); previewMode('recording'); }
     },
     {
@@ -1591,7 +1594,7 @@
         { label: 'Close it again', caps: ['ESC'] },
         { label: 'Quote them', caps: ['Space', 'Space'] }
       ],
-      target: 'notes', at: 330,
+      target: '.rp-notes-head',
       enter: function () { previewAt(1, 1); previewMode('recording'); openNotes(true); }
     },
     {
@@ -1600,7 +1603,7 @@
          should have been. The key is a cap now, so the sentence closes. */
       body: 'If the chat turns sensitive or off the record, stop recording until you are ready.',
       keys: [{ label: 'Pause or resume', caps: ['CTRL', '/', '⌘', 'P'] }],
-      note: true, target: 'transport', at: 20,
+      note: true, target: '.rp-toggle',
       enter: function () {
         openNotes(false);
         previewAt(1, 1);
@@ -1612,7 +1615,7 @@
       title: 'Ready when you are',
       body: 'Nothing records until you say so. Press enter to begin your session.',
       keys: [{ label: 'Start recording', caps: ['&crarr;'] }],
-      note: true, target: null, at: 150,
+      note: true, target: null,
       enter: function () { previewExit(); }
     }
   ];
@@ -1695,6 +1698,77 @@
     }).join('');
   }
 
+  /* The card goes beside what it is naming, the notch against the middle of
+     it, and the ring round it. Preferred side is right — the panel lives on
+     the left and the call is open ground — falling back to left, then below,
+     when there is not 268 of room. Everything is measured against #viewport,
+     which is what the card is positioned inside. */
+  var CARD_GAP = 18;
+  function placeCard(sel) {
+    var t = sel && rp.ownerDocument.querySelector(sel);
+    var box = t && t.getBoundingClientRect();
+    if (box && !box.width) box = null;         /* a hidden target points at nothing */
+    var f = frame.getBoundingClientRect();
+    var cw = elTipsCard.offsetWidth;
+    var ch = elTipsCard.offsetHeight;
+
+    elTips.classList.remove('side-right', 'side-left', 'side-below', 'side-none');
+    if (!box) {
+      elTipsRing.hidden = true;
+      elTips.classList.add('side-none');
+      elTipsCard.style.left = Math.round((f.width - cw) / 2) + 'px';
+      elTipsCard.style.top = Math.round((f.height - ch) / 2) + 'px';
+      return;
+    }
+
+    var x = box.left - f.left, y = box.top - f.top;
+    elTipsRing.hidden = false;
+    elTipsRing.style.left = Math.round(x - 4) + 'px';
+    elTipsRing.style.top = Math.round(y - 4) + 'px';
+    elTipsRing.style.width = Math.round(box.width + 8) + 'px';
+    elTipsRing.style.height = Math.round(box.height + 8) + 'px';
+
+    /* A target inside the panel is anchored to the panel, not to itself: at
+       268 the card would otherwise stand on the script it is talking about,
+       which is the one thing the walk cannot afford to hide. The notch still
+       meets the target's line, just from the far side of the panel — and the
+       ring is what does the precise pointing anyway. */
+    var pr = rp.getBoundingClientRect();
+    var inPanel = box.left >= pr.left - 2 && box.right <= pr.right + 2;
+    var anchorRight = inPanel ? pr.right - f.left : x + box.width;
+    var anchorLeft = inPanel ? pr.left - f.left : x;
+
+    var left, top, side;
+    if (anchorRight + CARD_GAP + cw <= f.width - 12) {
+      side = 'side-right';
+      left = anchorRight + CARD_GAP;
+    } else if (anchorLeft - CARD_GAP - cw >= 12) {
+      side = 'side-left';
+      left = anchorLeft - CARD_GAP - cw;
+    } else {
+      side = 'side-below';
+      left = x + box.width / 2 - cw / 2;
+      top = y + box.height + CARD_GAP;
+    }
+    if (side !== 'side-below') top = y + box.height / 2 - ch / 2;
+
+    left = Math.max(12, Math.min(left, f.width - cw - 12));
+    top = Math.max(12, Math.min(top, f.height - ch - 12));
+    elTips.classList.add(side);
+    elTipsCard.style.left = Math.round(left) + 'px';
+    elTipsCard.style.top = Math.round(top) + 'px';
+
+    /* The notch slides along the card's edge to meet the target's centre,
+       kept 14 clear of the corners so it never straddles the radius. */
+    if (side === 'side-below') {
+      elTipsNotch.style.top = '';
+      elTipsNotch.style.left = Math.max(14, Math.min(x + box.width / 2 - left - 6, cw - 26)) + 'px';
+    } else {
+      elTipsNotch.style.left = '';
+      elTipsNotch.style.top = Math.max(14, Math.min(y + box.height / 2 - top - 6, ch - 26)) + 'px';
+    }
+  }
+
   function paintStep() {
     var step = STEPS[stepIx];
     elStepNo.textContent = (stepIx + 1) + ' of ' + STEPS.length;
@@ -1706,10 +1780,18 @@
     elStepKeys.hidden = !step.keys;
     elStepNote.hidden = !step.note;
     btnBack.disabled = stepIx === 0;
-    btnNext.textContent = stepIx === STEPS.length - 1 ? 'Got it' : 'Next';
-    elTips.style.top = (108 + step.at) + 'px';
-    rp.setAttribute('data-coach', step.target || '');
+    var last = stepIx === STEPS.length - 1;
+    btnNext.textContent = last ? 'Got it' : 'Next';
+    elTips.classList.toggle('is-last', last);
     if (step.enter) step.enter();
+    /* After enter(), because a step that opens the pad or brings the chips up
+       has just moved the thing the card is pointing at. Two frames: one for
+       the layout, one for the transitions those changes started. */
+    placeCard(step.target);
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { if (tipsUp()) placeCard(step.target); });
+    });
+    window.setTimeout(function () { if (tipsUp() && STEPS[stepIx] === step) placeCard(step.target); }, 640);
   }
 
   function goStep(n) {
@@ -1721,7 +1803,6 @@
   function closeTips() {
     if (elTips.hidden) return;
     previewExit();
-    rp.removeAttribute('data-coach');
     elTips.classList.add('is-going');
     window.setTimeout(function () {
       elTips.hidden = true;

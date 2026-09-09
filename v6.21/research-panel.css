@@ -1621,243 +1621,215 @@
   }
 }
 
-/* --- First run — Figma 740:35592 -----------------------------------------
-   Nearly everything the panel does is on a key, and none of the keys are
-   written anywhere on it. Say it once, remember that it was said, and give
-   ?tips=1 as the way back.
+/* --- First run — the tour ------------------------------------------------
+   live-participant-testing's tour card, at its own size: 268 wide, 14px
+   radius, a notch that makes it point rather than float, and a ring drawn
+   round whatever it is naming. Its palette is a light app's, so the ring is
+   inverted here — white on a dark halo instead of dark on a white one.
 
-   It stands *beside* the panel now rather than over it. A card on a scrim
-   can only be read; a card next to the thing it is describing can be worked
-   against, which is what "try out the keyboard shortcuts" asks for. So there
-   is no scrim, no aria-modal, and clicking the panel does not dismiss it —
-   pressing N and Escape while the card is still on screen is the point.
-
-   Anchored to the panel's own slot: 28px off its right edge at (97, 108),
-   centred on its 800. The panel can be dragged out from under it, but this
-   is the first thing on screen at load, before there is anything to drag it
-   away from. */
+   What is not taken is its scrim. That build punches a hole in 55% black and
+   swallows the pointer, and its own comment names the trade: "you can read
+   about a control, not try it". This walk is built the other way round —
+   the panel rehearses while you read, and N and Escape work where they are
+   taught — so nothing is dimmed and nothing is blocked. The ring does the
+   pointing that the hole was doing there. */
 .rp-tips[hidden] { display: none; }
 .rp-tips {
   position: absolute;
-  left: 522px;                  /* 97 + 397 + 28 */
-  top: 438px;                   /* written per step from JS */
+  inset: 0;
   z-index: 30;
-  /* live-participant-testing's onboarding card, and v5.2's before it, is
-     770.353 x 579.293 at radius 18.342 — centred on a dim backdrop, which it
-     can afford because it points at nothing.
-
-     The width is taken as-is: at 1512 the card runs 522 to 1292 and still
-     leaves 220 of margin. The *height* is not, and cannot be. 579 in a 982
-     window leaves 400px of clearance, and the participant sits dead in the
-     middle of it at 467-667 — a card that tall covers the person step 3 is
-     pointing at, wherever you put it. So the box is their width at content
-     height, which is 330 to 430 depending on the step. */
-  width: 770.353px;
-  animation: rp-tips-in 320ms cubic-bezier(0.2, 0, 0, 1) both;
-  /* It changes subject rather than wandering: three bands of the panel and
-     the same curve the panel's own things travel on. */
-  transition: top 420ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-@media (prefers-reduced-motion: reduce) {
-  .rp-tips { transition: none; }
+  pointer-events: none;         /* only the card takes the pointer */
+  animation: rp-tips-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 .rp-tips.is-going { animation: rp-tips-out 180ms cubic-bezier(0.2, 0, 0, 1) both; }
-@keyframes rp-tips-in  { from { opacity: 0; translate: -8px 0; filter: blur(4px); }
-                         to   { opacity: 1; translate: 0 0; filter: blur(0); } }
-@keyframes rp-tips-out { from { opacity: 1; translate: 0 0; filter: blur(0); }
-                         to   { opacity: 0; translate: 0 0; filter: blur(3px); } }
+@keyframes rp-tips-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rp-tips-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* Round the thing being named. Positioned from JS against the target's own
+   box, so it can wrap something on the call stage as readily as something in
+   the panel. */
+.rp-tips-ring {
+  position: absolute;
+  border: 2px solid rgb(255 255 255 / 82%);
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px rgb(0 0 0 / 45%);
+  pointer-events: none;
+  transition:
+    top 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    left 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    height 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms ease;
+}
+.rp-tips-ring[hidden] { display: none; }
 
 .rp-tips-card {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 22px;
-  /* Their 579 is fixed. This one floors rather than fixes: 300 stops the
-     short steps reading as tooltips, and the tallest — the notepad's three
-     key rows — takes 415 of its own accord. Fixing it would put every card
-     at the height of the longest one, and the extra 160px is exactly where
-     the participant is standing on step 3. */
-  min-height: 300px;
-  padding: 40px 48px 34px;
-  border: 0.455px solid rgb(255 255 255 / 8%);
-  border-radius: 18.342px;      /* theirs */
+  position: absolute;
+  width: 268px;
+  padding: 14px 16px 12px;
+  border: 0.5px solid rgb(255 255 255 / 8%);
+  border-radius: 14px;
+  background: #252525;          /* #1e1e1e is theirs, on a light app */
+  box-shadow: 0 14px 34px rgb(0 0 0 / 45%), 0 3px 8px rgb(0 0 0 / 30%);
+  pointer-events: auto;
+  transition:
+    top 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    left 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* What makes it point rather than float. Moved along the card's edge from JS
+   to sit against the middle of the target. */
+.rp-tips-notch {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
   background: #252525;
-  /* Figma draws this as a drop-shadow on the frame rather than a box-shadow,
-     which is the same thing here and keeps the 0.455px border out of it. */
-  filter:
-    drop-shadow(0 18px 20px rgb(0 0 0 / 45%))
-    drop-shadow(0 4px 5px rgb(0 0 0 / 30%));
+  transform: rotate(45deg);
 }
+.rp-tips.side-right .rp-tips-notch { left: -6px; }
+.rp-tips.side-left  .rp-tips-notch { right: -6px; }
+.rp-tips.side-below .rp-tips-notch { top: -6px; }
+.rp-tips.side-above .rp-tips-notch { bottom: -6px; }
+.rp-tips.side-none  .rp-tips-notch { display: none; }
 
-/* Which of seven, said quietly. It is orientation, not a heading. */
-.rp-tips-step {
-  margin: 0;
-  color: #8e8e8e;
-  font-family: Inter, sans-serif;
-  font-size: 10px;
-  letter-spacing: 1.4px;
-  line-height: 16.8px;
-  text-transform: uppercase;
-}
 .rp-tips-title {
-  width: 100%;
-  margin: -14px 0 0;
+  margin: 0 0 4px;
   color: #fff;
   font-family: 'Mona Sans', Inter, sans-serif;
-  font-size: 34px;
-  font-weight: 500;
-  line-height: 1.25;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.14px;
+  line-height: 1.35;
 }
-/* Their body copy runs the card's full 665 of 770. This one holds a measure
-   instead — at 19px the same width would be 70 characters a line, which is
-   past what anyone reads twice. */
 .rp-tips-body {
-  margin: -10px 0 0;
-  max-width: 560px;             /* ~58 characters at 19px */
-  color: #cfcfcf;
+  margin: 0;
+  color: #c9c9c7;
   font-family: Inter, sans-serif;
-  font-size: 19px;
+  font-size: 13px;
+  letter-spacing: -0.13px;
   line-height: 1.5;
 }
 
-/* Two groups, because the two halves of the card are not the same offer:
-   the note-taking keys work right now, and the recording ones do not work
-   until Got it. */
 .rp-tips-keys[hidden] { display: none; }
 .rp-tips-keys {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  margin: 0;
-  padding-top: 4px;
+  gap: 5px;
+  margin: 10px 0 0;
 }
 .rp-tips-keys > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  min-height: 28px;
-  max-width: 440px;
+  gap: 12px;
+  min-height: 18px;
 }
 .rp-tips-keys dt {
-  color: #cfcfcf;
+  color: #9a9a98;
   font-family: Inter, sans-serif;
-  font-size: 15px;
-  line-height: 21px;
+  font-size: 12px;
+  letter-spacing: -0.12px;
+  line-height: 1.4;
 }
-.rp-tips-keys dd {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  margin: 0;
-}
-/* The one gap that is not 3: CTRL and the Cmd pair are alternatives, not a
-   chord, so the slash between them gets air on both sides. */
+.rp-tips-keys dd { display: flex; align-items: center; gap: 3px; margin: 0; }
 .rp-tips-or {
-  margin: 0 3px;
-  color: #f0f0f0;
+  margin: 0 2px;
+  color: #ababab;
   font-family: Inter, sans-serif;
   font-size: 11px;
-  line-height: 15.4px;
-  opacity: 0.3;
+  opacity: 0.5;
 }
-
-/* A key cap with a lip — the 1px of #3d3d3d under it is the whole
-   difference between a chip and something you press. */
+/* Their key cap: 16 square, #222121 on a #474747 hairline. */
 .rp-tips kbd {
-  display: flex;
-  align-items: center;
-  min-height: 26px;
-  padding: 1px 9px 0;
-  border: 1px solid rgb(255 255 255 / 10%);
-  border-radius: 5px;
-  background: #272727;
-  box-shadow: 0 1px 0 #3d3d3d;
-  color: #f0f0f0;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border: 0.77px solid #474747;
+  border-radius: 3.5px;
+  background: #222121;
+  color: #ababab;
   font-family: Inter, sans-serif;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 19px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
   white-space: nowrap;
 }
-/* 740:35664 — four letters in the same 19px cap, so it gives up half its
-   padding rather than growing. */
-.rp-tips-keys dd > kbd:first-child:not(:only-child) { padding-left: 3px; padding-right: 3px; }
-.rp-tips-or ~ kbd { padding-left: 6px; padding-right: 6px; }
 
-/* Skip on the left, the pair that moves you on the right — the two are
-   different kinds of leaving and should not sit in one row of equals. */
+.rp-tips-note[hidden] { display: none; }
+.rp-tips-note {
+  margin: 10px 0 0;
+  color: rgb(255 255 255 / 38%);
+  font-family: Inter, sans-serif;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
 .rp-tips-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  padding-top: 8px;
+  gap: 8px;
+  margin-top: 12px;
 }
-.rp-tips-nav { display: flex; align-items: center; gap: 8px; }
-.rp-tips-skip,
-.rp-tips-back {
-  padding: 0;
+.rp-tips-step {
+  flex: 1 1 auto;
+  color: #8e8e8e;
+  font-family: Inter, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.rp-tips-back,
+.rp-tips-skip {
+  flex: none;
+  padding: 5px 8px;
   border: 0;
+  border-radius: 9px;
   background: none;
-  color: rgb(255 255 255 / 50%);
-  font-family: Inter, sans-serif;
-  font-size: 15px;
-  cursor: pointer;
-  transition: color 160ms ease, opacity 160ms ease;
-}
-.rp-tips-skip:hover,
-.rp-tips-back:hover { color: #fff; }
-.rp-tips-back:disabled { opacity: 0.3; pointer-events: none; }
-.rp-tips-skip:focus-visible,
-.rp-tips-back:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 3px; border-radius: 4px; }
-.rp-tips-go {
-  min-width: 138px;
-  height: 46px;
-  padding: 0 26px;
-  border: 0.909px solid rgb(255 255 255 / 15%);
-  border-radius: 26px;
-  background: #00823a;
-  color: #c3ffde;
-  font-family: Inter, sans-serif;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 160ms ease, transform 160ms ease;
-}
-.rp-tips-go:hover { background: #009544; }
-.rp-tips-go:active { transform: scale(0.98); }
-.rp-tips-go:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
-
-/* Says what the card cannot show: a recording key named above is listed but
-   inert until Got it. Only on the steps that name one. */
-.rp-tips-note[hidden] { display: none; }
-.rp-tips-note {
-  margin: 0;
-  color: rgb(255 255 255 / 45%);
+  color: #ababab;
   font-family: Inter, sans-serif;
   font-size: 12px;
-  line-height: 17px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
 }
+.rp-tips-back:hover,
+.rp-tips-skip:hover { background: #2d2d2d; color: #fff; }
+.rp-tips-back:disabled { opacity: 0.32; pointer-events: none; }
+.rp-tips-back:focus-visible,
+.rp-tips-skip:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 
-/* --- What the card is pointing at ---------------------------------------
-   No scrim. The panel has to stay legible and pressable while the walk runs,
-   so the target is lifted rather than everything else being buried. */
-.rp[data-coach] .rp-secbar,
-.rp[data-coach] .rp-header,
-.rp[data-coach] .rp-notes-head,
-.rp[data-coach] .rp-toggle { transition: box-shadow 260ms ease; }
-.rp[data-coach="script"] .rp-secbar,
-.rp[data-coach="header"] .rp-header,
-.rp[data-coach="notes"] .rp-notes-head,
-.rp[data-coach="transport"] .rp-toggle {
-  box-shadow: 0 0 0 1.5px rgb(77 163 255 / 45%), 0 0 22px rgb(77 163 255 / 18%);
-  border-radius: 8px;
+/* White while it is Next, green when it becomes Got it — the last press is
+   the one that hands the panel over, and it should not look like the six
+   before it. */
+.rp-tips-go {
+  flex: none;
+  height: 28px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 15px;
+  background: #fff;
+  color: #1e1e1e;
+  font-family: Inter, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.12px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
 }
+.rp-tips-go:hover { background: #ececea; }
+.rp-tips-go:active { transform: scale(0.97); }
+.rp-tips-go:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp-tips.is-last .rp-tips-go { background: #00823a; color: #c3ffde; }
+.rp-tips.is-last .rp-tips-go:hover { background: #009544; }
 
 @media (prefers-reduced-motion: reduce) {
   .rp-tips, .rp-tips.is-going { animation-duration: 1ms; }
+  .rp-tips-card, .rp-tips-ring { transition: none; }
 }
 
 /* --- Live transcript ------------------------------------------------------

@@ -356,20 +356,20 @@
        Everything the card says is written from research-panel.js, so the
        copy lives in one place. -->
   <div class="rp-tips" id="rp-tips" hidden>
-    <div class="rp-tips-card" role="dialog" aria-labelledby="rp-tips-title"
-         aria-describedby="rp-tips-body">
-      <p class="rp-tips-step" id="rp-tips-step"></p>
-      <h2 class="rp-tips-title" id="rp-tips-title"></h2>
+    <span class="rp-tips-ring" id="rp-tips-ring" aria-hidden="true"></span>
+    <div class="rp-tips-card" id="rp-tips-card" role="dialog"
+         aria-labelledby="rp-tips-title" aria-describedby="rp-tips-body">
+      <span class="rp-tips-notch" aria-hidden="true"></span>
+      <p class="rp-tips-title" id="rp-tips-title"></p>
       <p class="rp-tips-body" id="rp-tips-body"></p>
       <dl class="rp-tips-keys" id="rp-tips-keys"></dl>
       <p class="rp-tips-note" id="rp-tips-note" hidden>You can start/pause recording after clicking &lsquo;Got it&rsquo;</p>
 
       <div class="rp-tips-foot">
+        <span class="rp-tips-step" id="rp-tips-step"></span>
+        <button class="rp-tips-back" id="rp-tips-back" type="button">Back</button>
         <button class="rp-tips-skip" id="rp-tips-skip" type="button">Skip</button>
-        <span class="rp-tips-nav">
-          <button class="rp-tips-back" id="rp-tips-back" type="button">Back</button>
-          <button class="rp-tips-go" id="rp-tips-go" type="button">Next</button>
-        </span>
+        <button class="rp-tips-go" id="rp-tips-go" type="button">Next</button>
       </div>
     </div>
   </div>
