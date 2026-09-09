@@ -1002,6 +1002,14 @@
     } else {
       elDoc.blur();
     }
+    /* The pad is one of the things the walk rings, and it just changed size.
+       The ring is measured, not declared, so it has to be told — twice: once
+       now for the height, and again when the drawer's own 420ms slide has
+       finished, because until then the block is still where it was. */
+    if (typeof reposition === 'function') {
+      reposition();
+      window.setTimeout(reposition, 460);
+    }
   }
 
   function para() {
@@ -1601,6 +1609,7 @@
   var elStepBody = document.getElementById('rp-tips-body');
   var elStepKeys = document.getElementById('rp-tips-keys');
   var elStepTry = document.getElementById('rp-tips-try');
+  var elStepBlock = document.getElementById('rp-tips-block');
   var elTipsCard = document.getElementById('rp-tips-card');
   var elTipsRing = document.getElementById('rp-tips-ring');
   var elTipsNotch = elTipsCard.querySelector('.rp-tips-notch');
@@ -1626,9 +1635,16 @@
     },
     {
       title: 'Suggestions as you go',
-      body: 'These are only suggestions, you can ignore them, you are in control',
-      target: '#followup', awaits: true,
-      enter: function () { previewAt(1, 1); window.setTimeout(function () { if (tipsUp()) previewProbe(); }, 520); }
+      body: 'When something is worth digging into, Ria offers a probe. These are only suggestions, you can ignore them, you are in control',
+      /* The chips have an entrance of their own — 11px of rise and a little
+         scale over about 350ms — so a card placed the moment they appear
+         spends that time chasing them. It holds where it was and makes one
+         move, to where they end up. */
+      target: '#followup', awaits: true, settle: 420,
+      /* The chips come up with the step rather than half a second after it.
+         They still animate in on their own — what they no longer do is call
+         the card over once it has already settled somewhere else. */
+      enter: function () { previewAt(1, 1); previewProbe(); }
     },
     {
       title: 'Ria takes notes for you',
@@ -1664,7 +1680,9 @@
         { label: 'Close it again', caps: ['ESC'] },
         { label: 'Quote them', caps: ['Space', 'Space'] }
       ],
-      target: '.rp-notes-head',
+      target: function () {
+        return rp.classList.contains('notes-open') ? '.rp-notes-card' : '.rp-notes-head';
+      },
       /* The pad is not opened for them. N is the thing being taught and it
          has nothing left to do on a pad that is already up. */
       enter: function () { previewAt(1, 1); previewMode('recording'); }
@@ -1727,7 +1745,6 @@
     showChips();
     showFollowUp(beat.chips);
     reveal(sectionIx, beatIx);
-    reposition();
   }
   function previewMode(next) {
     previewEnter();
@@ -1763,7 +1780,7 @@
      when there is not 268 of room. Everything is measured against #viewport,
      which is what the card is positioned inside. */
   var CARD_GAP = 18;
-  var RING_PAD = 16;
+  var RING_PAD = 4;
   var coachTarget = null;
   /* What placeCard last wrote. Writing the same numbers again is free, but
      writing *different* numbers after the card has already come to rest is
@@ -1780,7 +1797,12 @@
      after the step does, and a timed re-place either fires before them or
      races whatever the next step started. */
   function reposition() { if (tipsUp()) placeCard(coachTarget); }
-  function placeCard(sel) {
+  function placeCard(target) {
+    /* A target can be a selector or a function returning one — the notes step
+       rings the bar on its own while the pad is shut and the bar and the pad
+       together once it is open, and which of those is true changes under the
+       card rather than between steps. */
+    var sel = typeof target === 'function' ? target() : target;
     var t = sel && rp.ownerDocument.querySelector(sel);
     var pr0 = rp.getBoundingClientRect();
     var box = t && t.getBoundingClientRect();
@@ -1853,7 +1875,17 @@
     if (side !== 'side-below') top = y + box.height / 2 - ch / 2;
 
     left = Math.max(12, Math.min(left, f.width - cw - 12));
-    top = Math.max(12, Math.min(top, f.height - ch - 12));
+    /* Held between the script's own ceiling and floor rather than the
+       window's. The walk is about the panel, and a card that has drifted
+       above or below it is describing something off its own edge. */
+    var deck = rp.querySelector('.rp-card');
+    var lo = 12, hi = f.height - ch - 12;
+    if (deck) {
+      var dr = deck.getBoundingClientRect();
+      lo = Math.max(lo, dr.top - f.top);
+      hi = Math.min(hi, dr.bottom - f.top - ch);
+    }
+    top = hi >= lo ? Math.max(lo, Math.min(top, hi)) : lo;
     left = Math.round(left);
     top = Math.round(top);
     if (placed.left === left && placed.top === top && placed.side === side) {
@@ -1886,12 +1918,20 @@
     }).join('');
     elStepKeys.hidden = !step.keys;
     elStepTry.hidden = !step.try;
+    elStepBlock.hidden = !step.keys;
+    elStepBlock.classList.toggle('is-boxed', !!step.try);
     btnBack.disabled = stepIx === 0;
     var last = stepIx === STEPS.length - 1;
     btnNext.textContent = last ? 'Got it' : 'Next';
     elTips.classList.toggle('is-last', last);
     coachTarget = step.target;
     if (step.enter) step.enter();
+    if (step.settle) {
+      window.setTimeout(function () {
+        if (tipsUp() && STEPS[stepIx] === step) placeCard(coachTarget);
+      }, step.settle);
+      return;
+    }
     /* After enter(), because a step that opens the pad or brings the chips up
        has just moved the thing the card is pointing at. Two frames: one for
        the layout, one for the transitions those changes started. Anything

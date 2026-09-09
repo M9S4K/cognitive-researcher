@@ -1674,15 +1674,13 @@
 .rp-tips-step,
 .rp-tips-title,
 .rp-tips-body,
-.rp-tips-try,
-.rp-tips-keys {
+.rp-tips-block {
   transition: opacity 190ms ease;
 }
 .rp-tips.is-swapping .rp-tips-step,
 .rp-tips.is-swapping .rp-tips-title,
 .rp-tips.is-swapping .rp-tips-body,
-.rp-tips.is-swapping .rp-tips-try,
-.rp-tips.is-swapping .rp-tips-keys { opacity: 0; }
+.rp-tips.is-swapping .rp-tips-block { opacity: 0; }
 
 .rp-tips-card {
   position: absolute;
@@ -1750,10 +1748,24 @@
   line-height: 1.5;
 }
 
+/* A step that asks you to press something gets its own ground for it — the
+   keys stop being a list under a paragraph and become the part of the card
+   you are meant to act on. Steps that only *name* a key keep it plain. */
+.rp-tips-block[hidden] { display: none; }
+.rp-tips-block { margin-top: 12px; }
+.rp-tips-block.is-boxed {
+  padding: 10px 12px 11px;
+  border: 0.5px solid rgb(255 255 255 / 7%);
+  border-radius: 10px;
+  background: #2e2e2e;
+}
+.rp-tips-block.is-boxed .rp-tips-keys { margin-top: 7px; }
+.rp-tips-block.is-boxed .rp-tips-keys dt { color: #b4b4b2; }
+
 /* The invitation, right above the keys it is inviting you to press. */
 .rp-tips-try[hidden] { display: none; }
 .rp-tips-try {
-  margin: 12px 0 0;
+  margin: 0;
   color: #fff;
   font-family: Inter, sans-serif;
   font-size: 12px;
@@ -1766,9 +1778,8 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
-  margin: 8px 0 0;
+  margin: 0;
 }
-.rp-tips-try:not([hidden]) + .rp-tips-keys { margin-top: 6px; }
 .rp-tips-keys > div {
   display: flex;
   align-items: center;
@@ -1866,7 +1877,7 @@
   .rp-tips, .rp-tips.is-going { animation-duration: 1ms; }
   .rp-tips-card, .rp-tips-ring,
   .rp-tips-step, .rp-tips-title, .rp-tips-body,
-  .rp-tips-try, .rp-tips-keys { transition: none; }
+  .rp-tips-block { transition: none; }
 }
 
 /* --- Live transcript ------------------------------------------------------

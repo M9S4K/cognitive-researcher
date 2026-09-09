@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.19`](#v62119--the-ring-follows-the-pad) | the ring follows the pad |
 | [`v6.21.18`](#v62118--one-move-per-step) | one move per step |
 | [`v6.21.17`](#v62117--carried-rather-than-snapped) | the card is carried rather than snapped |
 | [`v6.21.16`](#v62116--the-walk-answers-back) | the walk answers back |
@@ -34,6 +35,34 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.19 — the ring follows the pad
+
+**Ring padding is 4, not 16.** The radius follows it — 4 outside a straight edge, 20 outside
+the chips' 16px corner, 12 outside the toggle's 8.
+
+**The ring grows with the notepad.** The notes step rings the bar alone while the pad is shut
+and the bar and the pad together once it is open, which is a thing that changes *under* the
+card rather than between steps — so the target is a function now, resolved at placement time,
+and `openNotes` tells the ring twice: once for the height, and again when the drawer's own
+420ms slide has finished, because until then the block is still where it was.
+
+**Cards stay between the script's ceiling and floor** rather than the window's. A card that has
+drifted above or below the panel is describing something off its own edge. Steps 4 and 5 both
+land at 190 now, so there is no move between them at all.
+
+**Steps that ask you to press something get their own ground for it** — the try line and the
+keys sit in a `#2e2e2e` box, so they stop being a list under a paragraph and become the part of
+the card you are meant to act on. Steps that only *name* a key keep it plain.
+
+**Step 3 makes one move, finally.** The chips have an entrance of their own — 11px of rise and
+a little scale over ~350ms — so a card placed the moment they appear spends that time chasing
+them, which was the second and third correction. It holds where it was and moves once, 420ms
+later, to where they end up. **Five moves across six steps**, measured, and two of those steps
+share a position.
+
+**Copy:** step 3 keeps both halves — *"When something is worth digging into, Ria offers a probe.
+These are only suggestions, you can ignore them, you are in control"*.
 
 ## v6.21.18 — one move per step
 
