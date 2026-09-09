@@ -77,13 +77,22 @@
   <div class="wrap archive">
     <h1>AI Research Assistant — Demo</h1>
     <p class="sub">
-      Archived versions. The default experience is
-      <a href="live-participant-testing/windows.html">Live participant testing</a>; everything below is kept for reference.
+      Every version, newest first. The default experience — what
+      <a href="index.html">the plain link</a> opens — is
+      <a href="v6.21/index.html">v6.21, the hi-fi build</a>. This page is not linked
+      from anywhere: it exists so the earlier rounds stay reachable while a
+      participant only ever sees the current one.
     </p>
 
     <div class="cards">
-      <a class="card current" href="live-participant-testing/windows.html">
-        <span class="card-tag">live participant testing · default</span>
+      <a class="card current" href="v6.21/index.html">
+        <span class="card-tag">v6.21 — hi-fi · default</span>
+        <div class="card-title">The panel on a card</div>
+        <div class="card-desc">The build the hi-fi sessions run on. One Research Script panel over a Teams call: a seven-step walk round it on first run, a script that scrolls a section at a time, notes and quotes while you talk, a live transcript, and a session summary at the end — followed by the SUS and NUF questionnaire, which writes one JSON file per participant.</div>
+      </a>
+
+      <a class="card" href="live-participant-testing/windows.html">
+        <span class="card-tag">mid-fi · P21–P25 round</span>
         <div class="card-title">Live participant testing</div>
         <div class="card-desc">Same as v5.2, plus: open a shared session with a ?room= code and both you and your participant see the same screen. Any click, keystroke, or scroll by either person mirrors instantly to the other. If either person reloads, both go back to the start together.</div>
       </a>
@@ -143,12 +152,15 @@
   </div>
 
   <script>
-    // Default: go straight into v5.2. The version picker above is only for when it is
-    // asked for explicitly — `index.html?archive`.
+    // Default: go straight into v6.21, the hi-fi build, so a participant handed
+    // the bare Pages link lands in the thing being tested and nowhere else. The
+    // picker above — every earlier round, the mid-fi one included — is only ever
+    // shown when it is asked for by name: `index.html?archive`. Nothing links to
+    // it, which is the whole point.
     if (new URLSearchParams(window.location.search).has('archive')) {
       document.body.classList.add('show-archive');
     } else {
-      window.location.replace('live-participant-testing/windows.html');
+      window.location.replace('v6.21/index.html');
     }
   </script>
 

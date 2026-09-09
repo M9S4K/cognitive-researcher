@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.27`](#v62127--the-bare-link-opens-the-hi-fi-build) | the bare link opens the hi-fi build |
 | [`v6.21.26`](#v62126--the-questionnaire-turns-the-lights-off) | the questionnaire turns the lights off, and the baselines go |
 | [`v6.21.25`](#v62125--the-sus-goes-back-to-brookes-words) | the SUS goes back to Brooke's words |
 | [`v6.21.24`](#v62124--view-insights-stops-resetting-the-prototype) | View insights stops resetting the prototype |
@@ -42,6 +43,20 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.27 — the bare link opens the hi-fi build
+
+The Pages link at the root of the repo went to `live-participant-testing/windows.html`,
+which was right for the mid-fi round and is now the wrong build to hand a participant. It
+goes to `v6.21/index.html`.
+
+The mid-fi build is still there and still runs; it is one card down on the picker at
+`index.html?archive`, which nothing links to and which a participant has no way of reaching
+by accident. That was already how the archive worked — the only change is which version is
+the default and which one is behind the query string.
+
+Live at <https://m9s4k.github.io/cognitive-researcher/>, mid-fi at
+<https://m9s4k.github.io/cognitive-researcher/?archive>.
 
 ## v6.21.26 — the questionnaire turns the lights off
 
