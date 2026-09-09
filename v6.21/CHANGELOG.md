@@ -13,6 +13,10 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.37`](#v62137--move-to-section-4) | the pill says Move to Section 4 |
+| [`v6.21.36`](#v62136--the-probes-come-into-focus) | the probes come into focus |
+| [`v6.21.35`](#v62135--probe-suggestions-can-be-ignored) | the note names what it is about, and gets some air |
+| [`v6.21.34`](#v62134--the-swipe-hint-goes-when-the-panel-gets-there-itself) | the swipe hint goes when the panel gets there itself |
 | [`v6.21.33`](#v62133--the-offer-says-what-taking-it-does) | the section offer says what taking it does |
 | [`v6.21.32`](#v62132--the-panel-grows-back-the-way-it-shrank) | the panel grows back the way it shrank |
 | [`v6.21.31`](#v62131--suggestions-can-be-ignored) | suggestions can be ignored, said once |
@@ -49,6 +53,39 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.37 — Move to Section 4
+
+"Complete section 4 now" claimed too much: taking the offer moves you to the section, it does
+not finish it. **Move to Section 4** — the name as the script writes it, capital and all.
+
+## v6.21.36 — the probes come into focus
+
+The chips resolve rather than slide: out of focus and a little oversized, settling to sharp
+over 520ms with the stagger widened to match. A suggestion arriving as a thought Ria is coming
+to, rather than a control being pushed onto the screen.
+
+The blur is on `filter`, so the chip's shadow and its text soften together — on `backdrop-filter`
+it would have blurred the call behind them instead.
+
+## v6.21.35 — probe suggestions can be ignored
+
+The word "probe" goes into the note, because "suggestions" on its own could as easily have
+meant the script. And it gets 10px of air above it: hard up against the chips it read as a
+third chip that had lost its background.
+
+## v6.21.34 — the swipe hint goes when the panel gets there itself
+
+"Swipe down to the next section" stayed up even once the panel had scrolled to the end of the
+section on its own. It was pointing at something already on screen.
+
+Two details. "The end" is the hint coming fully into view, not `scrollTop` hitting its maximum
+— a landing stops at the last beat, which is a section's worth of trailing air short of the
+bottom, so the maximum is never reached by the panel's own scrolling and the check would never
+have fired. And this fade leaves the element in the flow: it is the last thing in the section,
+so removing it while that section is still on screen would shorten the scroller and pull
+everything above it down by the hint's own height. It is only taken out when the section
+itself leaves.
 
 ## v6.21.33 — the offer says what taking it does
 

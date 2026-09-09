@@ -777,11 +777,9 @@
     document.getElementById('jumpcue-label').textContent = next.name + ' almost completed';
     /* The button names the section rather than the whole title — the label
        above already carries the name, and the pill has to stay narrow enough
-       to sit clear of the panel floating to its left. It says "Complete
-       section 4 now" rather than "Jump to": the offer is to finish the
-       section, and jumping is only how you get there. */
+       to sit clear of the panel floating to its left. */
     document.getElementById('jumpcue-btn-label').textContent =
-      'Complete ' + next.name.split(' - ')[0].toLowerCase() + ' now';
+      'Move to ' + next.name.split(' - ')[0];
     elJump.hidden = false;
     /* Restart the sweep, and let it be the clock: when it reaches the far
        side of the pill the offer is over. */
