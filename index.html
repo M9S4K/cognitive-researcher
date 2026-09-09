@@ -157,10 +157,15 @@
     // picker above — every earlier round, the mid-fi one included — is only ever
     // shown when it is asked for by name: `index.html?archive`. Nothing links to
     // it, which is the whole point.
+    // The address is carried across, not dropped. The bare link is the one
+    // handed to a participant, and `?room=p27` on the end of it is what puts
+    // two browsers in the same session — a redirect that forgot it left the
+    // session silently not shared, with both sides looking at a prototype
+    // that seemed to be working.
     if (new URLSearchParams(window.location.search).has('archive')) {
       document.body.classList.add('show-archive');
     } else {
-      window.location.replace('v6.21/index.html');
+      window.location.replace('v6.21/index.html' + window.location.search + window.location.hash);
     }
   </script>
 
