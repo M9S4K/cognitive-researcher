@@ -450,6 +450,15 @@
     var far = elBody.scrollHeight - elBody.clientHeight;
     var to = Math.max(0, Math.min(top, far));
     if (Math.abs(elBody.scrollTop - to) < 1) { stopLanding(); return; }
+    /* The panel taking itself to the end of a section answers the swipe
+       hint: what it was pointing at is on screen, and a line asking for a
+       gesture you have already arrived at is just something left on.
+
+       "The end" is the hint coming fully into view, not scrollTop hitting its
+       maximum — a landing stops at the last beat, which is a section's worth
+       of trailing air short of the bottom, so the maximum is never reached by
+       the panel's own scrolling. */
+    if (far > 0 && hintInViewAt(to)) dropSwipeHint(true);
     stopLanding();
     if (now === true) { elBody.scrollTop = to; return; }
     var from = elBody.scrollTop;
@@ -485,11 +494,26 @@
 
   /* Gone for good on the first section change, however it was made — the
      swipe, the countdown, the cue or the jump all count as "the user did
-     that". */
-  function dropSwipeHint() {
+     that".
+
+     keepSpace fades it without taking it out of the flow. It is the last
+     thing in the section, so removing it while that section is still on
+     screen and scrolled to the bottom would shorten the scroller and pull
+     everything above it down by the hint's own height. */
+  /* Where the hint will sit once a landing at `to` has finished: its bottom
+     in the scroller's own coordinates, against the bottom of the view. */
+  function hintInViewAt(to) {
     var hint = document.getElementById('rp-swipehint');
-    if (!hint || hint.classList.contains('is-going')) return;
+    if (!hint || hint.classList.contains('is-going')) return false;
+    var h = hint.getBoundingClientRect(), b = elBody.getBoundingClientRect();
+    return (h.bottom - b.top) + elBody.scrollTop <= to + elBody.clientHeight;
+  }
+
+  function dropSwipeHint(keepSpace) {
+    var hint = document.getElementById('rp-swipehint');
+    if (!hint) return;
     hint.classList.add('is-going');
+    if (keepSpace) return;
     window.setTimeout(function () { if (hint.parentNode) hint.remove(); }, 260);
   }
 
