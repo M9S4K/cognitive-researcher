@@ -247,13 +247,11 @@
 
     payload = collect('P' + num);
     keep(payload);
-    var name = download(payload);
+    download(payload);
 
     form.hidden = true;
     document.querySelector('.sv-top').hidden = true;
     thanks.hidden = false;
-    document.getElementById('sv-thanks-body').textContent =
-      payload.participant + ' recorded. ' + name + ' has been saved to your downloads.';
     thanks.scrollIntoView({ block: 'start' });
   }
 

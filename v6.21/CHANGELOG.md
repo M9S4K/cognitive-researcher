@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.23`](#v62123--the-thank-you-says-thank-you) | the thank you says thank you |
 | [`v6.21.22`](#v62122--what-happens-after-the-session) | the questionnaire the session hands over to |
 | [`v6.21.21`](#v62121--three-things-the-panel-was-not-saying) | three things the panel was not saying |
 | [`v6.21.20`](#v62120--one-line-after-the-walk) | one line after the walk |
@@ -38,6 +39,17 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.23 — the thank you says thank you
+
+The line under it — "P42 recorded. ria-P42-sus-nuf-2026-09-09.json has been saved to your
+downloads" — was a filing receipt read out to the wrong person. The participant is the one
+looking at that screen and the filename is not theirs; the researcher, who it is for, is
+sitting next to them and can see the download. Gone. The tick, the two words, and the two
+things you can do next.
+
+The file it described is unchanged, and "Download the JSON again" still recovers it if the
+browser refused the first one.
 
 ## v6.21.22 — what happens after the session
 
