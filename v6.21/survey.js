@@ -33,14 +33,15 @@
     { id: 'sus10', positive: false, q: 'I needed to learn a lot of things before I could get going with this system.' },
   ];
 
-  /* The three, each with the question it is really asking and the number the
-     mid-fi round produced. The baseline is on the page because a 4 means
-     nothing on its own and everything next to the 4.6 it is being compared
-     with — and it goes into the file for the same reason. */
+  /* The three, each with the question it is really asking. No baseline beside
+     them: a number printed next to the scale is an anchor, and a participant
+     shown 4.6 before answering rates against the 4.6 rather than against the
+     thing. Comparing rounds is the analysis's job, after the fact, where the
+     comparison cannot move the answer it is comparing. */
   var NUF = [
-    { id: 'new',      name: 'New',      sub: 'How different is this from what they use today?', baseline: 3.4 },
-    { id: 'useful',   name: 'Useful',   sub: 'Does it solve a problem they actually have?',     baseline: 4.6 },
-    { id: 'feasible', name: 'Feasible', sub: 'Do they believe it could work like this in a real session?', baseline: 4.4 },
+    { id: 'new',      name: 'New',      sub: 'How different is this from what you use today?' },
+    { id: 'useful',   name: 'Useful',   sub: 'Does it solve a problem you actually have?' },
+    { id: 'feasible', name: 'Feasible', sub: 'Could it work like this in a real session?' },
   ];
 
   var form     = document.getElementById('sv-form');
@@ -119,7 +120,7 @@
       name.textContent = item.name;
       var sub = document.createElement('p');
       sub.className = 'sv-sub';
-      sub.textContent = item.sub + ' · mid-fi baseline ' + item.baseline;
+      sub.textContent = item.sub;
       text.append(name, sub);
 
       row.append(text, scale(item.id, name.id));
@@ -174,7 +175,7 @@
     });
     var nuf = {};
     NUF.forEach(function (item) {
-      nuf[item.id] = { name: item.name, baseline: item.baseline, answer: answer(item.id) };
+      nuf[item.id] = { name: item.name, question: item.sub, answer: answer(item.id) };
     });
     return {
       participant: pid,
@@ -186,7 +187,7 @@
       durationSeconds: Math.round((submittedAt - startedAt) / 1000),
       sus: { scale: '1 strongly disagree – 5 strongly agree', items: sus, score: susScore() },
       nuf: {
-        scale: '1–5 against mid-fi baselines',
+        scale: '1–5',
         items: nuf,
         total: NUF.reduce(function (s, i) { return s + answer(i.id); }, 0),
         why: elWhy.value.trim(),

@@ -1,23 +1,33 @@
 /* ---------------------------------------------------------------------------
    v6.21 — the post-session questionnaire
 
-   The one light screen in a dark prototype, and deliberately so: the panel is
-   the thing being judged, and a form that looks like it would be asking the
-   participant to rate the form. Paper, not product — a grey-green ground,
-   white fields, mono for anything that is a number rather than a sentence.
+   Dark, like everything else in the build. It was light on the argument that
+   the panel is the thing being judged and a form in the panel's own chrome
+   reads as part of it — but a participant who has spent half an hour in a
+   dark call and a dark panel gets a lit page in the face at the one moment
+   you are asking them to think back over it, and that is the louder problem.
+
+   So it is the panel's own greys, one step apart: the script card's #1d1d1d
+   for the ground, the shell's #2d2d2d for anything you can type in or press
+   a number on. Mono for anything that is a number rather than a sentence,
+   as before.
 --------------------------------------------------------------------------- */
 
 :root {
-  --sv-bg:        #eef1f1;   /* the sheet's ground */
-  --sv-ink:       #14201d;   /* headings */
-  --sv-body:      #1d2b27;   /* questions */
-  --sv-mute:      #8e9b96;   /* legends, hints, placeholders */
-  --sv-line:      #dde3e1;   /* hairlines and field borders */
-  --sv-accent:    #3d7a68;   /* the mono numbers */
-  --sv-accent-lo: #7ba496;   /* the section mark */
-  --sv-on:        #1f4f42;   /* a chosen rating */
-  --sv-white:     #fff;
-  --sv-focus:     #1578e9;
+  color-scheme: dark;
+
+  --sv-bg:     #1d1d1d;   /* the ground — the script card's black */
+  --sv-field:  #2d2d2d;   /* anything you act on — the shell's grey */
+  --sv-ink:    #fff;      /* headings */
+  --sv-body:   #e3e3e3;   /* questions */
+  --sv-mute:   #9b9b9b;   /* legends, hints, placeholders — 6.4:1 on the ground */
+  --sv-line:   rgb(255 255 255 / 12%);
+  --sv-accent:    #8fc9b4;   /* the mono numbers */
+  --sv-accent-lo: #6f9c8d;   /* the section mark */
+  --sv-on:     #2f7a63;   /* a chosen rating, and the button — 5.4:1 under white */
+  --sv-on-hi:  #379075;
+  --sv-bad:    #ff8b7a;   /* what is missing — 6.1:1, where #c8503f was 3.1 */
+  --sv-focus:  #4da3ff;   /* the panel's own focus blue */
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -111,7 +121,7 @@ body {
   gap: 24px;
   min-height: 62px;
   padding: 12px 0;
-  border-bottom: 1px solid rgb(0 0 0 / 5%);
+  border-bottom: 1px solid rgb(255 255 255 / 7%);
 }
 .sv-row-t { flex: 1; }
 .sv-q {
@@ -148,7 +158,7 @@ body {
   flex: 0 0 auto;
   border: 1px solid var(--sv-line);
   border-radius: 8px;
-  background: var(--sv-white);
+  background: var(--sv-field);
   overflow: hidden;
 }
 .sv-scale input {
@@ -169,7 +179,7 @@ body {
   width: 52px;
   height: 42px;
   border-left: 1px solid var(--sv-line);
-  color: #55625d;
+  color: #cfcfcf;
   font-family: 'Geist Mono', ui-monospace, monospace;
   font-size: 15px;
   cursor: pointer;
@@ -177,7 +187,7 @@ body {
   transition: background-color 120ms ease, color 120ms ease;
 }
 .sv-scale label:first-of-type { border-left: 0; }
-.sv-scale label:hover { background: #f2f6f4; }
+.sv-scale label:hover { background: #383838; }
 .sv-scale input:checked + label {
   background: var(--sv-on);
   color: #fff;
@@ -188,7 +198,7 @@ body {
 }
 /* Named on the group, not the row, so pointing at what is missing does not
    recolour the question it belongs to. */
-.sv-row.is-missing .sv-scale { border-color: #c8503f; }
+.sv-row.is-missing .sv-scale { border-color: var(--sv-bad); }
 
 /* --- The written answer and the P number --------------------------------- */
 .sv-label {
@@ -204,7 +214,7 @@ body {
   width: 100%;
   border: 1px solid var(--sv-line);
   border-radius: 8px;
-  background: var(--sv-white);
+  background: var(--sv-field);
 }
 .sv-text {
   padding: 16px 18px;
@@ -226,7 +236,7 @@ body {
   max-width: 220px;
   padding: 0 18px;
 }
-.sv-pid.is-missing { border-color: #c8503f; }
+.sv-pid.is-missing { border-color: var(--sv-bad); }
 .sv-pid-p, .sv-pid-in {
   font-family: 'Geist Mono', ui-monospace, monospace;
   font-size: 18px;
@@ -249,7 +259,7 @@ body {
 /* --- What is wrong, and what is next ------------------------------------- */
 .sv-error {
   margin: 24px 0 0;
-  color: #a53c2c;
+  color: var(--sv-bad);
   font-size: 15px;
 }
 .sv-foot {
@@ -261,7 +271,7 @@ body {
 }
 .sv-next {
   padding: 12px 28px;
-  border: 1px solid rgb(0 0 0 / 6%);
+  border: 1px solid rgb(255 255 255 / 12%);
   border-radius: 24px;
   background: var(--sv-on);
   color: #fff;
@@ -271,7 +281,7 @@ body {
   cursor: pointer;
   transition: background-color 160ms ease, transform 160ms ease;
 }
-.sv-next:hover { background: #2a6555; }
+.sv-next:hover { background: var(--sv-on-hi); }
 .sv-next:active { transform: scale(0.97); }
 .sv-back {
   padding: 12px 20px;

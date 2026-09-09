@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.26`](#v62126--the-questionnaire-turns-the-lights-off) | the questionnaire turns the lights off, and the baselines go |
 | [`v6.21.25`](#v62125--the-sus-goes-back-to-brookes-words) | the SUS goes back to Brooke's words |
 | [`v6.21.24`](#v62124--view-insights-stops-resetting-the-prototype) | View insights stops resetting the prototype |
 | [`v6.21.23`](#v62123--the-thank-you-says-thank-you) | the thank you says thank you |
@@ -41,6 +42,31 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.26 — the questionnaire turns the lights off
+
+**Dark, like everything else in the build.** It was light on the argument that the panel is
+the thing being judged and a form wearing the panel's chrome reads as part of what is being
+rated. That argument loses to a simpler one: a participant who has spent half an hour in a
+dark call and a dark panel gets a lit page in the face at the exact moment you are asking
+them to think back over it. It is now the panel's own two greys — `#1d1d1d` for the ground,
+`#2d2d2d` for anything you type in or press a number on — one step apart, so a field is a
+thing you act on rather than a thing drawn on the page.
+
+Three colours had to move rather than invert. The chosen rating and the button go from
+`#1f4f42` to `#2f7a63`, which is 5.4:1 under white where the dark green was unreadable; the
+mono numerals go to `#8fc9b4`; and what-is-missing goes from `#c8503f` to `#ff8b7a`, which is
+6.1:1 on the ground where the red was 3.1 and effectively invisible.
+
+**The mid-fi baselines are off the NUF rows.** A number printed beside the scale is an
+anchor: a participant shown 4.6 before answering rates against the 4.6 rather than against
+the thing in front of them, and the three baselines sat one line above three empty scales.
+Comparing rounds is the analysis's job, done afterwards, where the comparison cannot move
+the answer it is comparing. The three glosses are also in the second person now — the
+participant is reading them, not the researcher.
+
+The JSON drops `baseline` with them and carries each NUF item's question instead, so a file
+still says what was asked. `nuf.scale` is `1–5`.
 
 ## v6.21.25 — the SUS goes back to Brooke's words
 
