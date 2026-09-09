@@ -1197,8 +1197,31 @@
   elDoc.addEventListener('keyup', keepCaretInView);
   elDoc.addEventListener('click', keepCaretInView);
 
+  /* Two spaces takes a quote in the pad as well as outside it. The window
+     handler cannot do this one — it stands aside for anything editable, and
+     rightly, or every shortcut would fight the typing.
+
+     The first space is allowed to land, because at that point it is just a
+     space. The second is swallowed and the first taken back out, so what the
+     gesture leaves behind is the quote and not two stray spaces in the
+     middle of a sentence. */
   elDoc.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { e.preventDefault(); openNotes(false); return; }
+
+    if (e.key === ' ' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      var now = Date.now();
+      if (now - lastSpace < DOUBLE_MS) {
+        lastSpace = 0;
+        e.preventDefault();
+        eatSpaceBehindCaret();
+        takeQuote(true);
+        return;
+      }
+      lastSpace = now;
+      return;
+    }
+    lastSpace = 0;
+
     var mod = e.metaKey || e.ctrlKey;
     if (!mod || !e.shiftKey) return;
     var tag = (e.key === '8' || e.code === 'Digit8') ? 'ul'
@@ -1211,6 +1234,28 @@
     else toList(tag, line);
     stampBlocks();
   });
+
+  /* Take back the space the first tap left. Selection surgery rather than
+     execCommand, which is deprecated and would also put an edit the
+     researcher never made on the undo stack. */
+  function eatSpaceBehindCaret() {
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount || !sel.isCollapsed) return;
+    var r = sel.getRangeAt(0);
+    var node = r.startContainer;
+    if (node.nodeType !== 3 || r.startOffset < 1) return;
+    if (node.nodeValue.charAt(r.startOffset - 1) !== ' ') return;
+    var at = r.startOffset - 1;
+    var cut = document.createRange();
+    cut.setStart(node, at);
+    cut.setEnd(node, r.startOffset);
+    cut.deleteContents();
+    var back = document.createRange();
+    back.setStart(node, Math.min(at, node.nodeValue.length));
+    back.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(back);
+  }
 
   /* The last thing worth quoting: whatever Ria is on, or the last beat
      that had a quote behind it. */
@@ -1617,7 +1662,7 @@
       title: 'Ready when you are',
       body: 'Nothing records until you say so. Press enter to begin your session.',
       keys: [{ label: 'Start recording', caps: ['&crarr;'] }],
-      target: null,
+      target: null, alignTop: true,
       enter: function () { previewExit(); }
     }
   ];
@@ -1715,6 +1760,7 @@
   function reposition() { if (tipsUp()) placeCard(coachTarget); }
   function placeCard(sel) {
     var t = sel && rp.ownerDocument.querySelector(sel);
+    var pr0 = rp.getBoundingClientRect();
     var box = t && t.getBoundingClientRect();
     if (box && !box.width) box = null;         /* a hidden target points at nothing */
     var f = frame.getBoundingClientRect();
@@ -1725,6 +1771,17 @@
     if (!box) {
       elTipsRing.hidden = true;
       elTips.classList.add('side-none');
+      /* The sign-off has nothing to point at, so it stands where the script
+         does: beside the panel with its top on the script card's. That reads
+         as the walk handing the panel back, rather than as a last card
+         floating in the middle of the call. */
+      var scriptCard = rp.querySelector('.rp-card');
+      if (STEPS[stepIx] && STEPS[stepIx].alignTop && scriptCard) {
+        var sc = scriptCard.getBoundingClientRect();
+        elTipsCard.style.left = Math.round(pr0.right - f.left + CARD_GAP) + 'px';
+        elTipsCard.style.top = Math.round(sc.top - f.top) + 'px';
+        return;
+      }
       elTipsCard.style.left = Math.round((f.width - cw) / 2) + 'px';
       elTipsCard.style.top = Math.round((f.height - ch) / 2) + 'px';
       return;
@@ -1805,7 +1862,7 @@
     /* One backstop, as the height transition lands: placement clamps against
        the card's height, and a card measured mid-resize can sit past the
        bottom of the window for a frame. */
-    window.setTimeout(function () { if (tipsUp() && STEPS[stepIx] === step) placeCard(coachTarget); }, 360);
+    window.setTimeout(function () { if (tipsUp() && STEPS[stepIx] === step) placeCard(coachTarget); }, 640);
   }
 
   /* A step change is three things at once and none of them is a cut: what
@@ -1832,9 +1889,9 @@
       elTips.classList.remove('is-swapping');
       heightTimer = window.setTimeout(function () {
         elTipsCard.style.height = '';
-      }, 340);
+      }, 640);
       btnNext.focus({ preventScroll: true });
-    }, 150);
+    }, 180);
   }
 
   /* The first paint has nothing to fade from. */

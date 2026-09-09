@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.17`](#v62117--carried-rather-than-snapped) | the card is carried rather than snapped |
 | [`v6.21.16`](#v62116--the-walk-answers-back) | the walk answers back |
 | [`v6.21.15`](#v62115--the-tour-card) | the tutorial becomes a tour card |
 | [`v6.21.14`](#v62114--the-tutorial-card-takes-live-participant-testings-size) | ~~the tutorial card takes live-participant-testing's size~~ — wrong card, superseded by .15 |
@@ -32,6 +33,31 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.17 — carried rather than snapped
+
+**The foot loses its rule and the arrow goes back to saying Back.** Skip leaves the walk and
+Back moves inside it; the gap between them says that without a line having to.
+
+**The travel is slower and softer.** The card was on the panel's own `0.16 / 1 / 0.3 / 1` at
+380ms — a curve for something snapping into place. A card crossing the screen is not snapping
+anywhere, it is being carried, so it is **560ms on a quartic ease-out**: it leaves at a walk
+rather than a bolt and settles without a hard stop. The **ring travels on the same curve**, so
+the two read as one movement. The content fade goes 150 → 190 and the swap holds 180 before
+repainting.
+
+**Two spaces takes a quote inside the notepad too.** The window handler cannot do this one — it
+stands aside for anything editable, and rightly, or every shortcut would fight the typing. So
+the pad has its own: the first space is allowed to land, because at that point it is just a
+space; the second is swallowed and **the first taken back out**, so what the gesture leaves
+behind is the quote and not two stray spaces mid-sentence. The undo is selection surgery rather
+than `execCommand`, which is deprecated and would put an edit the researcher never made on the
+undo stack.
+
+**"Ready when you are" lines up with the script.** The sign-off has nothing to point at, so it
+stands where the script does — beside the panel with its top on the script card's, at 190. That
+reads as the walk handing the panel back rather than as a last card floating in the middle of
+the call.
 
 ## v6.21.16 — the walk answers back
 
