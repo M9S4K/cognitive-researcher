@@ -242,6 +242,7 @@ Nothing else in the file changed. Every other measurement it takes, it takes fro
 | `research-panel.css` | the skin — the card, the shell, the cut, the two fades, the bar's two shapes |
 | `research-panel.js` | v6.2's, less two numbers |
 | `survey.html` / `survey.css` / `survey.js` | the post-session questionnaire — SUS, then NUF, then the JSON |
+| `live-session.js` / `live-config.js` | the shared session — inert without `?room=` on the address |
 | `assets/` | v6.2's, unchanged |
 
 Desktop only, as with the rest of v6: below 1100px the page scrolls sideways rather than
@@ -249,6 +250,38 @@ reflowing to a phone layout.
 
 The questionnaire is the exception: it reflows under 720px, because a form is filled in
 wherever the participant happens to be sitting. It is dark, on the panel's own two greys.
+
+## Running it with a participant
+
+Both of you open the **same link with the same room code** on the end, and whatever one of
+you does the other sees:
+
+```
+https://m9s4k.github.io/cognitive-researcher/v6.21/index.html?room=p27
+```
+
+Any code will do — one per participant is the habit worth keeping, since a room is only a
+name two browsers agree on. Without `?room=` nothing is shared and the prototype behaves
+exactly as it always has.
+
+It does not send pictures of the screen. Both browsers run the prototype themselves and
+`live-session.js` keeps them in step by passing along what a person did: a click, typing —
+the notepad included — the shortcuts, how far the script is scrolled, and where the panel was
+dragged or docked. The questionnaire is shared too, which is what makes the file land on
+both machines: Finish writes `ria-P27-…json` to your downloads as well as theirs.
+
+Two things worth knowing before a session:
+
+- **Both open the link before either of you starts.** A click made before the other browser
+  has finished connecting is not applied — the room's backlog is deliberately discarded on
+  arrival, or a latecomer would have the whole session replayed at them at once.
+- **Reloading is shared.** It is the one thing that cannot be mirrored, so instead of trying
+  to catch up, a reload sends the other side back to the start too and you carry on
+  together. Walking from the panel to the questionnaire is not a reload, and does not.
+
+Messages go through the Firebase Realtime Database named in `live-config.js` — the same one
+the mid-fi round used. Rooms are separate, so a hi-fi session and an old mid-fi one cannot
+hear each other.
 
 ## After the session
 

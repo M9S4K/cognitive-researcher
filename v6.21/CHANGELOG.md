@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.28`](#v62128--two-people-one-screen) | two people, one screen |
 | [`v6.21.27`](#v62127--the-bare-link-opens-the-hi-fi-build) | the bare link opens the hi-fi build |
 | [`v6.21.26`](#v62126--the-questionnaire-turns-the-lights-off) | the questionnaire turns the lights off, and the baselines go |
 | [`v6.21.25`](#v62125--the-sus-goes-back-to-brookes-words) | the SUS goes back to Brooke's words |
@@ -43,6 +44,48 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.28 — two people, one screen
+
+`?room=p27` on the address and two browsers run this build in step, the way
+live-participant-testing's has since the mid-fi round. It is that file, ported, and the port
+is four things.
+
+**The thing that gets dragged is the panel.** `#rp` rather than `#research-toolbar`, and its
+dock travels with its position, because which side it is docked to is a class rather than a
+left and a top.
+
+**Only the dock classes travel.** The first version sent the whole class attribute and the
+session ate its own tail: pressing N changes the class, so the class arrived first and opened
+the notes, then the keypress arrived and shut them again. What a person did travels as what
+they did; only the position, which nothing else can express, travels as itself.
+
+**The notepad is a contenteditable.** It has no `value` for the mid-fi mirror to copy, so its
+contents travel as marked-up HTML — the panel's own time stamps included, or the other side
+would re-stamp each line with its own clock.
+
+**The shortcuts are this build's.** Enter, Space, N, Escape and the two transport keys, with
+two rules that stop them doubling up with the typing: while the caret is in something
+editable only the transport keys travel, and Space Space is sent as one message rather than
+two, because the pair only counts as a quote if the second lands within 400ms of the first
+and two messages crossing the internet separately cannot promise that.
+
+**The room survives the walk to the questionnaire.** Every link that stays inside the
+prototype takes the code with it, so Next does not drop one of you out of the session at the
+moment the other walks into the SUS.
+
+**The questionnaire mirrors as well**, which is what makes the file land on both machines:
+Finish writes the JSON to the researcher's downloads as well as the participant's.
+
+Two things this shook out of the questionnaire itself:
+
+- **The thank you no longer waits on the download.** It used to be shown after the file was
+  fetched, so a browser that refused the download left the participant on a filled-in form
+  with no sign anything had happened — while the answers were, in fact, already saved. The
+  screen changes first now and the file is fetched second.
+- **Enter in the P number is handled by the page.** It was leaning on the browser's habit of
+  submitting a form when Enter is pressed in one of its fields, and that habit wants a
+  keypress the browser itself made — which is exactly what the watching side does not have.
 
 ## v6.21.27 — the bare link opens the hi-fi build
 

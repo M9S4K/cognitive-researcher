@@ -206,6 +206,10 @@
   }
 
   function download(data) {
+    try { return save(data); } catch (e) { return null; }
+  }
+
+  function save(data) {
     var name = 'ria-' + data.participant + '-sus-nuf-'
              + data.submittedAt.slice(0, 10) + '.json';
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -253,12 +257,20 @@
 
     payload = collect('P' + num);
     keep(payload);
-    download(payload);
 
+    /* The screen changes first and the file is fetched second, because the two
+       can fail apart. A browser that refuses the download — a policy, a sandbox,
+       an embedded viewer — used to leave the participant sitting on a filled-in
+       form with no sign anything had happened, while the answers were in fact
+       already saved. What was asked of them is over either way, so say so, then
+       try for the file; the thank you keeps a Download again for when it did
+       not come. */
     form.hidden = true;
     document.querySelector('.sv-top').hidden = true;
     thanks.hidden = false;
     thanks.scrollIntoView({ block: 'start' });
+
+    download(payload);
   }
 
   /* Submit is the one route out of a step, so Enter anywhere in the form —
@@ -280,6 +292,19 @@
   });
   elPid.addEventListener('input', function () {
     elPid.parentNode.classList.remove('is-missing');
+  });
+
+  /* The hint under the field promises Enter finishes it, so the field says so
+     itself rather than leaning on the browser's habit of submitting a form when
+     Enter is pressed in one of its boxes. That habit is real but conditional —
+     it wants a form with a submit button and a keypress the browser itself
+     made — and in a shared session the second condition is not met on the side
+     that is only watching: a key that arrived over the wire is not a key
+     somebody pressed here. */
+  elPid.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    form.requestSubmit();
   });
 
   document.getElementById('sv-download').addEventListener('click', function () {

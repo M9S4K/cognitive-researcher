@@ -388,6 +388,11 @@
 </div>
 
 <script src="research-panel.js"></script>
+<!-- Shared session. Does nothing without ?room= on the address; with it,
+     two browsers run this same page in step. After research-panel.js so the
+     panel is already wired when the mirror starts replaying into it. -->
+<script src="live-config.js"></script>
+<script src="live-session.js"></script>
 <script>
 /* Motion dials — DialKit, for tuning the section transition by hand.
    Loaded only for ?dials=1, so the shipped page fetches none of it. */
