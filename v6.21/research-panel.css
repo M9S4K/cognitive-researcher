@@ -1621,6 +1621,34 @@
   }
 }
 
+/* --- The one thing the walk did not say -----------------------------------
+   The panel can be moved, and nothing on it announces that. This sits in the
+   air above it after Got it, at the same weight as the panel's own quiet
+   chrome, and leaves on the first pull of the header. */
+.rp-draghint[hidden] { display: none; }
+.rp-draghint {
+  position: absolute;
+  z-index: 25;
+  margin: 0;
+  color: rgb(255 255 255 / 46%);
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 11px;
+  letter-spacing: -0.11px;
+  line-height: 1.4;
+  text-align: center;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 55%);
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% 0;
+  animation: rp-draghint-in 420ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+.rp-draghint.is-going { animation: rp-draghint-out 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes rp-draghint-in  { from { opacity: 0; translate: -50% 4px; } to { opacity: 1; translate: -50% 0; } }
+@keyframes rp-draghint-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .rp-draghint, .rp-draghint.is-going { animation-duration: 1ms; }
+}
+
 /* --- First run — the tour ------------------------------------------------
    live-participant-testing's tour card, at its own size: 268 wide, 14px
    radius, a notch that makes it point rather than float, and a ring drawn

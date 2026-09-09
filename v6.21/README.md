@@ -161,6 +161,13 @@ you to press a key has to answer when you do, and `previewExit` puts the mode an
 back either way. `↵` is the exception and stays held: it is the one that starts something real,
 and you cannot take that back and press it again to see what it did.
 
+**One thing is said after the walk, not in it.** The panel can be dragged and docked to either
+edge, and that is the one affordance a coach mark cannot point at — the pointing gets in the
+way of the gesture. So **Got it** leaves a line in the air above the panel, *Drag and dock the
+script on the left or right*, and it goes on the first pull of the header. **Skip** does not
+raise it: a researcher who skipped the walk has said they do not want to be taught, and one
+more hint after that is not listening.
+
 **Escape is off the card's dismiss list** for the same reason: pressed there it should close
 the notepad you just opened with **N**, not put the lesson away mid-sentence. **Got it** and
 **Skip** are the ways out.

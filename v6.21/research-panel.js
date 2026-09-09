@@ -1610,6 +1610,7 @@
   var elStepKeys = document.getElementById('rp-tips-keys');
   var elStepTry = document.getElementById('rp-tips-try');
   var elStepBlock = document.getElementById('rp-tips-block');
+  var elDragHint = document.getElementById('rp-draghint');
   var elTipsCard = document.getElementById('rp-tips-card');
   var elTipsRing = document.getElementById('rp-tips-ring');
   var elTipsNotch = elTipsCard.querySelector('.rp-tips-notch');
@@ -1988,8 +1989,37 @@
     btnNext.focus({ preventScroll: true });
   }
 
-  function closeTips() {
+  /* --- The drag hint -------------------------------------------------------
+     Seven cards and none of them said the panel moves, because none of them
+     could: it is the one thing you cannot point at without the pointing
+     getting in the way. So it is said afterwards, in the air above the panel,
+     and it leaves on the first pull of the header — the gesture it describes
+     is its own dismissal.
+
+     Only after Got it. Skip is a researcher saying they do not want to be
+     taught, and one more hint after that is not listening. */
+  var dragHintTimer = 0;
+  function showDragHint() {
+    var f = frame.getBoundingClientRect();
+    var pr = rp.getBoundingClientRect();
+    window.clearTimeout(dragHintTimer);
+    elDragHint.classList.remove('is-going');
+    elDragHint.hidden = false;
+    elDragHint.style.left = Math.round(pr.left - f.left + pr.width / 2) + 'px';
+    elDragHint.style.top = Math.round(pr.top - f.top - 26) + 'px';
+  }
+  function hideDragHint() {
+    if (elDragHint.hidden || elDragHint.classList.contains('is-going')) return;
+    elDragHint.classList.add('is-going');
+    dragHintTimer = window.setTimeout(function () {
+      elDragHint.hidden = true;
+      elDragHint.classList.remove('is-going');
+    }, 220);
+  }
+
+  function closeTips(done) {
     if (elTips.hidden) return;
+    if (done) showDragHint();
     previewExit();
     elTips.classList.add('is-going');
     window.setTimeout(function () {
@@ -2006,11 +2036,13 @@
   }
 
   btnNext.addEventListener('click', function () {
-    if (stepIx === STEPS.length - 1) return closeTips();
+    if (stepIx === STEPS.length - 1) return closeTips(true);
     goStep(stepIx + 1);
   });
   btnBack.addEventListener('click', function () { goStep(stepIx - 1); });
-  btnSkip.addEventListener('click', closeTips);
+  /* Not `closeTips` bare: the listener would hand it the click event, which
+     is truthy, and Skip would raise the drag hint that only Got it earns. */
+  btnSkip.addEventListener('click', function () { closeTips(false); });
   /* Clicking off the card does not count as "got it": the card stands beside
      the panel and the panel is what you are being invited to press keys at,
      so a click on it would put the instructions away at the moment you
@@ -2082,6 +2114,7 @@
 
     head.addEventListener('pointerdown', function (e) {
       if (e.button !== 0 || e.target.closest('button')) return;
+      hideDragHint();
       ox = e.clientX - rp.offsetLeft;
       oy = e.clientY - rp.offsetTop;
       /* contract around the grab point rather than the panel's corner */

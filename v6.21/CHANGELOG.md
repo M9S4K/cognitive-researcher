@@ -13,6 +13,7 @@ git revert <sha>              # undo one tweak and keep the ones after it
 
 | Version | What changed |
 | --- | --- |
+| [`v6.21.20`](#v62120--one-line-after-the-walk) | one line after the walk |
 | [`v6.21.19`](#v62119--the-ring-follows-the-pad) | the ring follows the pad |
 | [`v6.21.18`](#v62118--one-move-per-step) | one move per step |
 | [`v6.21.17`](#v62117--carried-rather-than-snapped) | the card is carried rather than snapped |
@@ -35,6 +36,24 @@ git revert <sha>              # undo one tweak and keep the ones after it
 | [`v6.21.0`](#v6210--the-panel-on-a-card) | the panel on a card |
 
 ---
+
+## v6.21.20 — one line after the walk
+
+Seven cards and none of them said the panel moves — because none of them could. Dragging is the
+one affordance a coach mark cannot point at: the card would be standing in the gesture.
+
+So it is said afterwards. **Got it** leaves a line in the air 26px above the panel, centred on
+it — *Drag and dock the script on the left or right* — at the same weight as the panel's own
+quiet chrome. It goes on the first `pointerdown` on the header, which is the gesture it is
+describing: the hint's dismissal *is* the thing being taught.
+
+**Skip does not raise it.** A researcher who skipped the walk has said they do not want to be
+taught, and one more hint after that is not listening. That took a fix of its own — the Skip
+listener was `closeTips` bare, so the click event arrived as the "was this Got it?" argument,
+and an event is truthy.
+
+*It stays until the panel is dragged.* If nobody ever drags, it sits there for the session —
+say if it should also go when recording starts.
 
 ## v6.21.19 — the ring follows the pad
 
