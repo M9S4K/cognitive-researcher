@@ -2107,6 +2107,12 @@
   (function draggable() {
     var head = rp.querySelector('.rp-header');
     var ox = 0, oy = 0, side = null, dragging = false;
+    /* The panel grows back over 220ms, and it has to grow around the same
+       point it shrank around — so the grab-point origin is held until the
+       transition has landed rather than cleared with the class. Clearing it
+       at once put the origin back to the corner mid-grow and the panel
+       swung across the screen on its way to full size. */
+    var originTimer = 0;
 
     function W() { return frame.clientWidth; }
     function H() { return frame.clientHeight; }
@@ -2144,7 +2150,9 @@
       if (!dragging) return;
       dragging = false;
       rp.classList.remove('is-dragging');
-      rp.style.transformOrigin = '';
+      originTimer = window.setTimeout(function () {
+        rp.style.transformOrigin = '';
+      }, 260);
       zones.classList.remove('is-on');
       Array.prototype.forEach.call(zones.querySelectorAll('.dock-zone'), function (z) {
         z.classList.remove('is-armed');
@@ -2157,6 +2165,9 @@
     head.addEventListener('pointerdown', function (e) {
       if (e.button !== 0 || e.target.closest('button')) return;
       hideDragHint();
+      /* Grabbed again before the last grow finished: the pending reset would
+         land mid-drag and move the origin out from under this one. */
+      window.clearTimeout(originTimer);
       ox = e.clientX - rp.offsetLeft;
       oy = e.clientY - rp.offsetTop;
       /* contract around the grab point rather than the panel's corner */

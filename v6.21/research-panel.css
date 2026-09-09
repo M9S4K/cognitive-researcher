@@ -624,8 +624,13 @@
     0 32px 64px rgb(0 0 0 / 22%),
     0 12px 28px rgb(0 0 0 / 16%),
     0 3px 8px rgb(0 0 0 / 12%);
+  /* transform is in here for the way back up out of a drag: is-dragging
+     shrinks it over 220ms, and without a transition on the base rule letting
+     go snapped it back to full size in one frame. Same duration and curve
+     both ways, so it grows the way it shrank. */
   transition: left 320ms cubic-bezier(0.16, 1, 0.3, 1),
               top 320ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow 260ms ease;
   font-family: Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
