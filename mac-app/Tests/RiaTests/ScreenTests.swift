@@ -161,7 +161,7 @@ import Testing
 /// Draws every screen, which catches views that crash, and keeps the pictures when
 /// RIA_SNAPSHOTS names a folder.
 @MainActor
-@Suite(.serialized) struct ScreenTests {
+@Suite struct ScreenTests {
     static let script = InterviewScript(
         text: """
             ET - Semi structured interview
@@ -190,8 +190,15 @@ import Testing
 
     let model = AppModel()
 
-    init() throws {
+    /// The tests need AppKit's own event loop. Without it, the first click or key press that
+    /// reaches a window ends the whole run early, and it still counts as a pass.
+    private static let app: Void = {
         _ = NSApplication.shared
+        RunLoop.main.perform(inModes: [.common]) { MainActor.assumeIsolated { NSApp.run() } }
+    }()
+
+    init() throws {
+        Self.app
         let fonts = URL(filePath: #filePath).deletingLastPathComponent()
             .appending(path: "../../Support/Fonts").standardizedFileURL
         for font in try FileManager.default.contentsOfDirectory(at: fonts, includingPropertiesForKeys: nil)
@@ -221,92 +228,92 @@ import Testing
         Meeting(id: "1", title: "User Interview with Sarah Chen", start: .now + 15 * 60, end: .now + 45 * 60, link: nil)
     }
 
-    @Test func floatingCards() throws {
+    @Test func floatingCards() async throws {
         let up = Presence()
         up.stage = .up
-        try draw(
+        try await draw(
             MeetingCard(
                 meeting: meeting, scriptName: "ET - Semi structured interview.doc", presence: up,
                 onReview: {}, onChange: {}, onSnooze: {}),
             "1-meeting", nil)
-        try draw(
+        try await draw(
             PreflightBar(detail: "ET - Semi structured interview · 2 sections · 6 questions", join: "Join meeting", presence: up) {},
             "4-preflight", nil)
     }
 
-    @Test func beforeTheInterview() throws {
+    @Test func beforeTheInterview() async throws {
         let size = CGSize(width: 760, height: 620)
-        try draw(SetupView(model: model).background(Color.riaShell), "0-setup", size)
-        try draw(HomeView(model: model).background(Color.riaShell), "0-home", size)
-        try draw(PickerView(picker: model.picker, model: model), "2-picker", CGSize(width: 685, height: 500))
+        try await draw(SetupView(model: model).background(Color.riaShell), "0-setup", size)
+        try await draw(HomeView(model: model).background(Color.riaShell), "0-home", size)
+        try await draw(PickerView(picker: model.picker, model: model), "2-picker", CGSize(width: 685, height: 500))
 
         let file = URL.temporaryDirectory.appending(path: "ria-\(UUID()).txt")
         try "1. What do you do?\n2. Where are you from?".write(to: file, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: file) }
         model.picker.select(ScriptDocument(url: file, edited: .now - 1800))
         #expect(model.picker.isUsable)
-        try draw(PickerView(picker: model.picker, model: model), "2-picker-chosen", CGSize(width: 685, height: 500))
+        try await draw(PickerView(picker: model.picker, model: model), "2-picker-chosen", CGSize(width: 685, height: 500))
 
-        try draw(ScriptPage(script: Self.script), "3-page", CGSize(width: 629, height: 800))
-        try draw(ReviewView(model: model), "3-review", CGSize(width: 648, height: 800))
+        try await draw(ScriptPage(script: Self.script), "3-page", CGSize(width: 629, height: 800))
+        try await draw(ReviewView(model: model), "3-review", CGSize(width: 648, height: 800))
         for page in 0..<Introduction.count {
-            try draw(
+            try await draw(
                 IntroductionView(introduction: Introduction(page: page), model: model), "4-introduction-\(page + 1)",
                 CGSize(width: 770, height: 579))
         }
-        try draw(SettingsView {}, "9-settings", SettingsView.size)
+        try await draw(SettingsView {}, "9-settings", SettingsView.size)
     }
 
-    private func drawPanel(_ interview: Interview, _ name: String, notes: Bool = false, transcript: Bool = false, _ change: (PanelState) -> Void = { _ in }) throws {
+    private func drawPanel(_ interview: Interview, _ name: String, notes: Bool = false, transcript: Bool = false, _ change: (PanelState) -> Void = { _ in }) async throws {
         let state = PanelState(interview: interview, showsNotes: notes, showsTranscript: transcript)
         change(state)
-        try draw(ScriptPanelView(state: state, model: model), name, PanelDock.size)
+        try await draw(ScriptPanelView(state: state, model: model), name, PanelDock.size)
     }
 
-    @Test func theScriptPanel() throws {
-        try drawPanel(interview(.idle), "5-panel-idle")
+    @Test func theScriptPanel() async throws {
+        try await drawPanel(interview(.idle), "5-panel-idle")
         let live = interview(.recording)
-        try drawPanel(live, "5-panel-live")
-        try draw(CueView(probes: live.freshProbes, showsNote: true), "6-cue", nil)
+        try await drawPanel(live, "5-panel-live")
+        try await draw(CueView(probes: live.freshProbes, showsNote: true), "6-cue", nil)
         let jump = CueView.Jump(section: Self.script.sections[2], onTake: {}, onExpire: {})
-        try draw(CueView(jump: jump), "6-jump", nil)
+        try await draw(CueView(jump: jump), "6-jump", nil)
         live.takeQuote()
         live.setNotes(live.notes + [ResearcherNote(text: "• Ask about the studio later", time: 300, isQuote: false)])
-        try drawPanel(live, "5-panel-notes", notes: true)
-        try drawPanel(live, "5-panel-notes-transcript", notes: true, transcript: true)
-        try drawPanel(interview(.paused), "5-panel-paused")
-        try drawPanel(interview(.paused), "5-panel-transcript", transcript: true)
-        try drawPanel(interview(.recording), "5-panel-docked") { $0.dockedAt = .left }
+        try await drawPanel(live, "5-panel-notes", notes: true)
+        try await drawPanel(live, "5-panel-notes-transcript", notes: true, transcript: true)
+        try await drawPanel(interview(.paused), "5-panel-paused")
+        try await drawPanel(interview(.paused), "5-panel-transcript", transcript: true)
+        try await drawPanel(interview(.recording), "5-panel-docked") { $0.dockedAt = .left }
         let ending = interview(.recording)
         for question in ending.section.items where ending.progress.state(of: question.id) != .done { ending.toggle(question) }
         #expect(ending.isMovingOn)
-        try drawPanel(ending, "5-panel-countdown")
-        try drawPanel(interview(.finished), "7-complete")
+        try await drawPanel(ending, "5-panel-countdown")
+        try await drawPanel(interview(.finished), "7-complete")
         let zones = DockZones()
         zones.isShown = true
         zones.armed = .right
-        try draw(DockZonesView(zones: zones).background(.black), "5-dock-zones", CGSize(width: 1440, height: 860))
+        try await draw(DockZonesView(zones: zones).background(.black), "5-dock-zones", CGSize(width: 1440, height: 860))
     }
 
-    @Test func theTourPlaysThePanelAndLeavesNoTrace() throws {
+    @Test func theTourPlaysThePanelAndLeavesNoTrace() async throws {
         let controller = PanelController(interview: interview(.idle), model: model)
         controller.panel.setFrameOrigin(CGPoint(x: 60, y: 60))
         controller.panel.orderFrontRegardless()
         let tour = Tour(controller, onProbe: { _ in nil }, onEnd: {})
         tour.begin()
         for step in TourStep.all.indices {
-            settle(0.5)
+            try await settle()
             #expect(tour.index == step)
-            try draw(TourCard(tour: tour).fixedSize(horizontal: false, vertical: true), "6-tour-\(step + 1)", nil)
+            try await draw(TourCard(tour: tour).fixedSize(horizontal: false, vertical: true), "6-tour-\(step + 1)", nil)
             tour.next()
         }
-        settle(0.3)
+        try await settle(0.4)
         #expect(controller.state.rehearsal == nil && controller.state.showsDragHint)
         #expect(controller.state.interview.session.phase == .idle)
         controller.close()
     }
 
-    @Test func insights() throws {
+    @Test func insights() async throws {
         var progress = ScriptProgress()
         for (number, time) in [(1, 31.0), (2, 254.0)] {
             progress.ask(try #require(Self.script.question(number)), at: time, in: Self.script)
@@ -335,15 +342,15 @@ import Testing
         let document = InsightsDocument(saved)
         document.show(268)
         #expect(document.quote(for: try #require(record.insights?.insights.last)) == Self.lines[3].text)
-        try draw(InsightsView(document: document, model: model), "8-insights", size)
+        try await draw(InsightsView(document: document, model: model), "8-insights", size)
         var bare = saved
         bare.record.insights = nil
-        try draw(InsightsView(document: InsightsDocument(bare), model: model), "8-insights-none", size)
+        try await draw(InsightsView(document: InsightsDocument(bare), model: model), "8-insights-none", size)
     }
 
     /// Opens the app's own windows, which the pictures don't use, and checks they keep their
     /// size. It can't stand in for launching the app: a layout crash seen there passed here.
-    @Test func realWindowsSettle() {
+    @Test func realWindowsSettle() async throws {
         // So an exception AppKit catches fails the test instead of only being logged.
         UserDefaults.standard.register(defaults: ["NSApplicationCrashOnExceptions": true])
         let live = interview(.recording)
@@ -360,14 +367,14 @@ import Testing
         for window in windows {
             let size = window.frame.size
             window.makeKeyAndOrderFront(nil)
-            settle()
+            try await settle()
             #expect(window.frame.size == size)
             window.close()
         }
         let card = CardPanel(margin: 40, content: CueView(probes: live.freshProbes))
         var measured = CGSize.zero
         card.show { measured = $0; return .zero }
-        settle()
+        try await settle()
         #expect(measured.width > 100 && measured.height > 40)
         // Windows round up to whole points.
         #expect(abs(card.panel.frame.width - 80 - measured.width) <= 1)
@@ -376,30 +383,23 @@ import Testing
     }
 
     /// The real window, dragged by its header the way a mouse does it.
-    @Test func draggingShrinksThePanelAndDocksIt() throws {
+    @Test func draggingShrinksThePanelAndDocksIt() async throws {
         let controller = PanelController(interview: interview(.recording), model: model)
         let screen = controller.screen
         controller.open(on: screen)
-        settle(0.9)
+        try await settle(0.9)
         #expect(controller.panel.frame.minX == screen.minX + 97)
         #expect(controller.panel.frame.size == PanelDock.panelSize(on: screen))
         controller.dockForTesting(.right)
-        settle(0.6)
+        try await settle(0.6)
         #expect(controller.panel.frame == PanelDock.docked(.right, on: screen))
         #expect(controller.state.dockedAt == .right && !controller.state.isDragging)
         controller.close()
     }
 
-    private func settle(_ seconds: TimeInterval = 0.7) {
-        let end = Date.now + seconds
-        while Date.now < end {
-            if let event = NSApp.nextEvent(matching: .any, until: end, inMode: .default, dequeue: true) {
-                NSApp.sendEvent(event)
-            }
-        }
-    }
+    private func settle(_ seconds: TimeInterval = 0.7) async throws { try await Task.sleep(for: .seconds(seconds)) }
 
-    private func draw(_ view: some View, _ name: String, _ size: CGSize?) throws {
+    private func draw(_ view: some View, _ name: String, _ size: CGSize?) async throws {
         let host = NSHostingView(rootView: view)
         let size = size ?? host.fittingSize
         host.frame = CGRect(origin: .zero, size: size)
@@ -408,7 +408,7 @@ import Testing
         window.contentView = host
         window.orderBack(nil)
         host.layoutSubtreeIfNeeded()
-        RunLoop.main.run(until: .now + 1)
+        try await settle(1)
         let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
         host.cacheDisplay(in: host.bounds, to: bitmap)
         window.close()
