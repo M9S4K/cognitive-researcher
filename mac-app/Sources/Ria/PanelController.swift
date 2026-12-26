@@ -17,12 +17,13 @@ final class PanelController {
     private static let slide = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
 
     private let sheet = SheetView()
-    private let shadow: FloatingPanel
+    let shadow: FloatingPanel
     private let shadowSheet = SheetView()
-    private let zones = DockZones()
-    private var zonesPanel: FloatingPanel?
+    let zones = DockZones()
+    private(set) var zonesPanel: FloatingPanel?
     private var grab = CGPoint.zero
     private var hotKey: HotKey?
+    private var elsewhere: Any?
 
     init(interview: Interview, model: AppModel) {
         state = PanelState(interview: interview)
@@ -42,6 +43,10 @@ final class PanelController {
         panel.onScroll = { [weak self] event in
             guard let self, let point = sheet.point(of: event) else { return false }
             return state.wheel(event, at: point)
+        }
+        panel.onClick = { [weak self] event in
+            guard let self else { return }
+            state.clicked(at: sheet.point(of: event))
         }
         sheet.onDrag = { [weak self] in self?.drag($0, $1) }
         followPhase()
@@ -65,6 +70,10 @@ final class PanelController {
         place(rest.offsetBy(dx: screen.width, dy: 0))
         shadow.orderFrontRegardless()
         panel.makeKeyAndOrderFront(nil)
+        // Clicks on the call count too. Seeing them needs no permission.
+        elsewhere = elsewhere ?? NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] _ in
+            MainActor.assumeIsolated { self?.state.clicked(at: nil) }
+        }
         slide(to: rest, over: 0.62, CAMediaTimingFunction(controlPoints: 0.32, 0.72, 0, 1))
     }
 
@@ -75,6 +84,8 @@ final class PanelController {
 
     func close() {
         hotKey = nil
+        elsewhere.map(NSEvent.removeMonitor)
+        elsewhere = nil
         for window in [panel, shadow, zonesPanel] { window?.orderOut(nil) }
     }
 
@@ -105,7 +116,7 @@ final class PanelController {
 
     // MARK: - Dragging
 
-    private func drag(_ phase: SheetView.Drag, _ pointer: CGPoint) {
+    func drag(_ phase: SheetView.Drag, _ pointer: CGPoint) {
         let screen = (NSScreen.screens.first { $0.frame.contains(pointer) } ?? panel.screen ?? NSScreen.main)?.visibleFrame ?? screen
         switch phase {
         case .began:

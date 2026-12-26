@@ -39,6 +39,7 @@ final class PanelState {
     /// The section `scroll` belongs to.
     private var scrolledSection = 0
     @ObservationIgnored var transcriptFrame = CGRect.zero
+    @ObservationIgnored var transcriptButton = CGRect.zero
     @ObservationIgnored private var rows: [Int: CGRect] = [:]
     @ObservationIgnored private var landing: Task<Void, Never>?
     @ObservationIgnored private var letGo: Task<Void, Never>?
@@ -201,6 +202,13 @@ final class PanelState {
         let open = open ?? !isTranscriptOpen
         guard open != isTranscriptOpen else { return }
         withAnimation(Motion.swap(open ? 0.26 : 0.22)) { isTranscriptOpen = open }
+    }
+
+    /// A click anywhere but on the transcript or its button puts it away. It covers the
+    /// script, so the way out has to be the first thing anyone tries.
+    func clicked(at point: CGPoint?) {
+        if let point, transcriptFrame.contains(point) || transcriptButton.contains(point) { return }
+        openTranscript(false)
     }
 
     /// Space Space keeps the quote and says so. The button opens the notepad on it.

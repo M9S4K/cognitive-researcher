@@ -258,6 +258,7 @@ import Testing
         try await draw(PickerView(picker: model.picker, model: model), "2-picker-chosen", CGSize(width: 685, height: 500))
 
         try await draw(ScriptPage(script: Self.script), "3-page", CGSize(width: 629, height: 800))
+        (model.script, model.scriptName) = (Self.script, "ET - Semi structured interview.doc")
         try await draw(ReviewView(model: model), "3-review", CGSize(width: 648, height: 800))
         for page in 0..<Introduction.count {
             try await draw(
@@ -398,6 +399,139 @@ import Testing
         #expect(controller.panel.frame == PanelDock.docked(.right, on: screen))
         #expect(controller.state.dockedAt == .right && !controller.state.isDragging)
         controller.close()
+    }
+
+    @Test func aDragKeepsItsSizeAndShowsWhereItWillLand() async throws {
+        let controller = PanelController(interview: interview(.recording), model: model)
+        let (screen, size) = (controller.screen, PanelDock.panelSize(on: controller.screen))
+        controller.open(on: screen)
+        try await settle(0.9)
+        let start = CGPoint(x: controller.panel.frame.midX, y: controller.panel.frame.maxY - 20)
+        controller.drag(.began, start)
+        let outline = try #require(controller.zonesPanel)
+        /// Asks the window server, which has the last word on what covers what.
+        func isOver() throws -> Bool {
+            let windows = try #require(NSWindow.windowNumbers(options: []))
+            let (above, below) = (windows.firstIndex(of: outline.windowNumber as NSNumber), windows.firstIndex(of: controller.panel.windowNumber as NSNumber))
+            return try #require(above) < #require(below)
+        }
+        /// Moves the panel's left edge there in small steps, as a hand would.
+        func carry(to x: CGFloat) async throws {
+            let from = controller.panel.frame.minX
+            for step in 1...20 {
+                let edge = from + (x - from) * CGFloat(step) / 20
+                controller.drag(.moved, CGPoint(x: start.x + edge - screen.minX - 97, y: start.y))
+                #expect(controller.panel.frame.size == size)
+                #expect(controller.shadow.frame.midX == controller.panel.frame.midX)
+                try await settle(0.01)
+            }
+        }
+        #expect(controller.zones.armed == nil)
+        #expect(try !isOver())
+        try await carry(to: screen.minX + 30)
+        #expect(controller.zones.armed == .left)
+        #expect(try isOver())
+        try await settle(0.3)
+        try await photograph(controller.panel.frame.union(PanelDock.docked(.left, on: screen)), below: controller.shadow, "5-dock-armed")
+        try await carry(to: screen.minX + 200)
+        #expect(controller.zones.armed == nil)
+        #expect(try !isOver())
+        try await carry(to: screen.maxX - size.width - 40)
+        #expect(controller.zones.armed == .right)
+        #expect(try isOver())
+        controller.drag(.ended, CGPoint(x: start.x + screen.maxX - size.width - 40 - screen.minX - 97, y: start.y))
+        try await settle(0.6)
+        #expect(controller.panel.frame == PanelDock.docked(.right, on: screen))
+        #expect(controller.panel.frame.maxX == screen.maxX)
+        #expect(controller.shadow.frame.maxY > screen.maxY)
+        #expect(controller.shadow.frame == controller.panel.frame.insetBy(dx: -120 * size.width / 397, dy: -120 * size.width / 397))
+        #expect(!outline.isVisible)
+        controller.close()
+    }
+
+    @Test func oneKeyPressActsOnce() async throws {
+        let controller = PanelController(interview: interview(.recording), model: model)
+        controller.open(on: controller.screen)
+        try await settle(0.9)
+        func press(_ key: String, _ code: UInt16, _ flags: NSEvent.ModifierFlags = []) throws {
+            // Tests share the keyboard.
+            controller.panel.makeKey()
+            #expect(controller.panel.isKeyWindow)
+            NSApp.sendEvent(try #require(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: controller.panel.windowNumber, context: nil, characters: key,
+                charactersIgnoringModifiers: key, isARepeat: false, keyCode: code)))
+        }
+        try press("p", 35, .command)
+        #expect(controller.state.phase == .paused)
+        try press("p", 35, .control)
+        #expect(controller.state.phase == .recording)
+        try press("n", 45)
+        #expect(controller.state.isNotesOpen)
+        try press("\u{1b}", 53)
+        #expect(!controller.state.isNotesOpen)
+        controller.close()
+    }
+
+    @Test func aClickElsewherePutsTheTranscriptAway() async throws {
+        let controller = PanelController(interview: interview(.paused), model: model)
+        controller.open(on: controller.screen)
+        controller.state.openTranscript(true)
+        try await settle(0.9)
+        let state = controller.state
+        #expect(state.transcriptFrame.width == 272 && state.transcriptButton.width == 31)
+        state.clicked(at: CGPoint(x: state.transcriptFrame.midX, y: state.transcriptFrame.midY))
+        state.clicked(at: CGPoint(x: state.transcriptButton.midX, y: state.transcriptButton.midY))
+        #expect(state.isTranscriptOpen)
+        state.clicked(at: CGPoint(x: 100, y: 300))
+        #expect(!state.isTranscriptOpen)
+        controller.close()
+    }
+
+    @Test func clicksPassThroughWhatIsNotDrawn() async throws {
+        let controller = PanelController(interview: interview(.idle), model: model)
+        controller.open(on: controller.screen)
+        let tour = Tour(controller, onProbe: { _ in nil }, onEnd: {})
+        tour.begin()
+        try await settle(1.2)
+        let cardWindow = try #require(tour.card)
+        // Other tests have windows on the same screen, so these go above them.
+        for window in [controller.shadow, controller.panel, cardWindow] {
+            window.level = .popUpMenu
+            window.orderFrontRegardless()
+        }
+        try await settle(0.1)
+        func window(at point: CGPoint) -> Int { NSWindow.windowNumber(at: point, belowWindowWithWindowNumber: 0) }
+        let panel = controller.panel.frame
+        #expect(window(at: CGPoint(x: panel.midX, y: panel.midY)) == controller.panel.windowNumber)
+        // The panel's shadow, and the tour's outline over the whole screen.
+        #expect(![controller.shadow.windowNumber, controller.panel.windowNumber].contains(window(at: CGPoint(x: panel.midX, y: panel.minY - 10))))
+        // The clear room around the tour's card.
+        let card = cardWindow.frame.insetBy(dx: Tour.margin, dy: Tour.margin)
+        #expect(window(at: CGPoint(x: card.midX, y: card.midY)) == cardWindow.windowNumber)
+        #expect(window(at: CGPoint(x: card.midX, y: card.maxY + 40)) != cardWindow.windowNumber)
+        tour.skip()
+        try await settle(0.4)
+        controller.close()
+    }
+
+    /// Keeps a picture of the real screen over a plain backdrop, where macOS already allows it.
+    private func photograph(_ area: CGRect, below window: NSWindow, _ name: String) async throws {
+        guard let folder = ProcessInfo.processInfo.environment["RIA_SNAPSHOTS"], CGPreflightScreenCaptureAccess(),
+            let top = NSScreen.screens.first?.frame.maxY
+        else { return }
+        let backdrop = NSWindow(contentRect: area, styleMask: .borderless, backing: .buffered, defer: false)
+        backdrop.isReleasedWhenClosed = false
+        backdrop.level = window.level
+        backdrop.backgroundColor = .gray
+        backdrop.order(.below, relativeTo: window.windowNumber)
+        defer { backdrop.close() }
+        try await settle(0.2)
+        let camera = Process()
+        camera.executableURL = URL(filePath: "/usr/sbin/screencapture")
+        camera.arguments = ["-x", "-R\(Int(area.minX)),\(Int(top - area.maxY)),\(Int(area.width)),\(Int(area.height))", "\(folder)/\(name).png"]
+        try camera.run()
+        camera.waitUntilExit()
     }
 
     private func settle(_ seconds: TimeInterval = 0.7) async throws { try await Task.sleep(for: .seconds(seconds)) }

@@ -87,6 +87,9 @@ struct ScriptPanelView: View {
                 .opacity(state.isFlashing ? 1 : 0)
                 .blur(radius: state.isFlashing ? 0 : 3)
                 .animation(Motion.swap(state.isFlashing ? 0.22 : 0.52), value: state.isFlashing)
+                // It rises as it arrives, and drops back only once it can't be seen.
+                .offset(y: state.isFlashing ? 0 : 4)
+                .animation(state.isFlashing ? Motion.swap(0.22) : .linear(duration: 0.01).delay(0.52), value: state.isFlashing)
                 .padding(.trailing, 20.5)
                 .padding(.bottom, state.isTranscriptOpen ? 184 : 8)
                 .allowsHitTesting(false)
@@ -402,12 +405,30 @@ private struct ItemView: View {
     let probes: [String]
     let onClick: () -> Void
 
+    private static let font = NSFont(name: "Inter-Regular", size: 20) ?? .systemFont(ofSize: 20)
+
+    /// Fills each line as v6.21 does. Left alone, macOS moves a word down so that the last
+    /// line never holds just one.
+    static func wrapped(_ text: String, width: CGFloat) -> String {
+        let words = NSAttributedString(string: text, attributes: [.font: font])
+        let setter = CTTypesetterCreateWithAttributedString(words)
+        var (lines, start) = ([String](), 0)
+        while start < words.length {
+            let count = max(1, CTTypesetterSuggestLineBreak(setter, start, width))
+            let line = (text as NSString).substring(with: NSRange(location: start, length: count))
+            lines.append(line.trimmingCharacters(in: .whitespacesAndNewlines))
+            start += count
+        }
+        return lines.joined(separator: "\n")
+    }
+
     var body: some View {
         Button(action: onClick) {
             HStack(alignment: .top, spacing: 0) {
                 if let number = item.number { Text("\(number).").frame(width: 30, alignment: .leading) }
-                Text(item.text)
+                Text(Self.wrapped(item.text, width: item.number == nil ? 333 : 303))
                     .multilineTextAlignment(.leading)
+                    .accessibilityLabel(item.text)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
@@ -515,7 +536,6 @@ private struct NotesDrawer: View {
                     Text("Take Quote")
                         .font(.inter(10, .medium))
                         .tracking(-0.05)
-                        .foregroundStyle(Color(hex: 0xE3E3E3))
                         .padding(.horizontal, 8)
                         .frame(height: 19)
                 }
@@ -533,6 +553,7 @@ private struct NotesDrawer: View {
                 .buttonStyle(tool(
                     .rect(cornerRadii: .init(topLeading: 6, bottomLeading: 6, bottomTrailing: 10, topTrailing: 6)),
                     isOn: state.isTranscriptOpen))
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("panel")) } action: { state.transcriptButton = $0 }
                 .help("Live transcript")
                 .accessibilityLabel("Live transcript")
                 .accessibilityValue(state.isTranscriptOpen ? "Shown" : "Hidden")
@@ -552,6 +573,15 @@ private struct NotesDrawer: View {
             NotePadView(pad: state.pad)
                 .padding(EdgeInsets(top: 2, leading: 8, bottom: 7, trailing: 8))
                 .frame(height: 149)
+                // Lines dissolve at the pad's edges instead of being sliced.
+                .mask {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0), .init(color: .black, location: 3 / 149),
+                            .init(color: .black, location: 146 / 149), .init(color: .clear, location: 1),
+                        ],
+                        startPoint: .top, endPoint: .bottom)
+                }
                 .background(Color.riaShell)
                 .clipShape(.rect(topLeadingRadius: 12, bottomLeadingRadius: 20, bottomTrailingRadius: 20, topTrailingRadius: 12))
                 .opacity(isOpen ? 1 : 0)
@@ -564,7 +594,7 @@ private struct NotesDrawer: View {
     private func tool(_ shape: UnevenRoundedRectangle, isOn: Bool) -> FillButtonStyle<UnevenRoundedRectangle> {
         FillButtonStyle(
             fill: Color(hex: isOn ? 0x565656 : 0x3A3A3A), hover: Color(hex: isOn ? 0x565656 : 0x4A4A4A),
-            border: .white.opacity(isOn ? 0.22 : 0.1), shape: shape)
+            border: .white.opacity(isOn ? 0.22 : 0.1), text: Color(hex: 0xE3E3E3), hoverText: .white, shape: shape)
     }
 }
 

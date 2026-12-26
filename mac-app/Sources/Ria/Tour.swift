@@ -67,13 +67,13 @@ final class Tour {
     @ObservationIgnored private let controller: PanelController
     @ObservationIgnored private let onProbe: ([String]) -> CGRect?
     @ObservationIgnored private let onEnd: () -> Void
-    @ObservationIgnored private var card: FloatingPanel?
+    @ObservationIgnored private(set) var card: FloatingPanel?
     @ObservationIgnored private var outline: FloatingPanel?
     @ObservationIgnored private var moving: Task<Void, Never>?
     @ObservationIgnored private var cueFrame: CGRect?
 
     private static let width: CGFloat = 268
-    private static let margin: CGFloat = 60
+    static let margin: CGFloat = 60
     private static let curve = CAMediaTimingFunction(controlPoints: 0.25, 1, 0.35, 1)
 
     var step: TourStep { TourStep.all[index] }
@@ -284,7 +284,7 @@ struct TourCard: View {
             }
             .padding(.top, 14)
         }
-        .padding(EdgeInsets(top: 14, leading: 16, bottom: 12, trailing: 16))
+        .padding(EdgeInsets(top: 14.5, leading: 16.5, bottom: 12.5, trailing: 16.5))
         .frame(width: 268, alignment: .leading)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color(hex: 0x252525))
@@ -314,11 +314,14 @@ struct TourCard: View {
                 .font(.custom("MonaSans-SemiBold", fixedSize: 14))
                 .tracking(-0.14)
                 .foregroundStyle(.white)
+                .frame(height: 18.9)
                 .padding(.bottom, 4)
             Text(step.text)
                 .font(.inter(13))
                 .tracking(-0.13)
-                .lineSpacing(3.8)
+                // macOS rounds each line up to 16.23. v6.21's is 19.5, with the difference on both sides.
+                .lineSpacing(3.27)
+                .padding(.vertical, 1.635)
                 .foregroundStyle(Color(hex: 0xC9C9C7))
                 .fixedSize(horizontal: false, vertical: true)
             if !step.shortcuts.isEmpty { shortcuts.padding(.top, 12) }
@@ -329,7 +332,7 @@ struct TourCard: View {
     private var shortcuts: some View {
         VStack(alignment: .leading, spacing: 5) {
             if step.canTry {
-                Text("Try the shortcuts out.").font(.inter(12, .medium)).tracking(-0.12).foregroundStyle(.white).padding(.bottom, 2)
+                Text("Try the shortcuts out.").font(.inter(12, .medium)).tracking(-0.12).foregroundStyle(.white).frame(height: 16.8).padding(.bottom, 2)
             }
             ForEach(step.shortcuts, id: \.label) { shortcut in
                 HStack(spacing: 3) {
@@ -356,7 +359,7 @@ struct TourCard: View {
                 .frame(minHeight: 18)
             }
         }
-        .padding(step.canTry ? EdgeInsets(top: 10, leading: 12, bottom: 11, trailing: 12) : EdgeInsets())
+        .padding(step.canTry ? EdgeInsets(top: 10.5, leading: 12.5, bottom: 11.5, trailing: 12.5) : EdgeInsets())
         .background(Color(hex: 0x2E2E2E).opacity(step.canTry ? 1 : 0), in: .rect(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(step.canTry ? 0.07 : 0), lineWidth: 0.5))
     }
@@ -365,10 +368,9 @@ struct TourCard: View {
         Button(action: action) {
             Text(title)
                 .font(.inter(12, .medium))
-                .foregroundStyle(Color(hex: 0xABABAB))
                 .padding(.horizontal, 8)
                 .frame(height: 27)
         }
-        .buttonStyle(FillButtonStyle(fill: .clear, hover: Color(hex: 0x2D2D2D), pressedScale: 1, shape: .rect(cornerRadius: 9)))
+        .buttonStyle(FillButtonStyle(fill: .clear, hover: Color(hex: 0x2D2D2D), text: Color(hex: 0xABABAB), hoverText: .white, pressedScale: 1, shape: .rect(cornerRadius: 9)))
     }
 }

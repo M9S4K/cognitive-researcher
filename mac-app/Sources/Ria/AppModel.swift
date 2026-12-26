@@ -20,8 +20,8 @@ final class AppModel {
     private(set) var screen = Screen.home
     private(set) var step: Step?
     private(set) var meeting: Meeting?
-    private(set) var script: InterviewScript?
-    private(set) var scriptName = ""
+    var script: InterviewScript?
+    var scriptName = ""
     private(set) var interview: Interview?
     private(set) var pastInterviews: [SavedInterview] = []
     var problem: String?

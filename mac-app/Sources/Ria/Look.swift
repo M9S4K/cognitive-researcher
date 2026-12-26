@@ -98,6 +98,9 @@ struct FillButtonStyle<S: InsettableShape>: ButtonStyle {
     var fill: Color
     var hover: Color
     var border = Color.clear
+    /// Only for labels that leave their colour to the button.
+    var text: Color?
+    var hoverText: Color?
     var pressedScale: CGFloat = 0.96
     var shape: S
 
@@ -113,6 +116,7 @@ struct FillButtonStyle<S: InsettableShape>: ButtonStyle {
 
         var body: some View {
             configuration.label
+                .foregroundStyle((isHovering && isEnabled ? style.hoverText ?? style.text : style.text).map(AnyShapeStyle.init) ?? AnyShapeStyle(.foreground))
                 .background(isHovering && isEnabled ? style.hover : style.fill, in: style.shape)
                 .overlay(style.shape.strokeBorder(style.border))
                 .contentShape(style.shape)

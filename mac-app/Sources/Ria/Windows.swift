@@ -21,6 +21,8 @@ class FloatingPanel: NSPanel {
     var onKey: ((NSEvent) -> Bool)?
     /// The same for scrolling.
     var onScroll: ((NSEvent) -> Bool)?
+    /// Told about clicks, which then carry on as usual.
+    var onClick: ((NSEvent) -> Void)?
 
     init(size: CGSize, content: some View, takesClicks: Bool = true) {
         super.init(
@@ -46,9 +48,14 @@ class FloatingPanel: NSPanel {
 
     override var canBecomeKey: Bool { !ignoresMouseEvents }
 
+    /// macOS would push a window back below the menu bar, and the room around a shadow or a
+    /// card has to be able to go past it.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
     override func sendEvent(_ event: NSEvent) {
         if event.type == .keyDown, onKey?(event) == true { return }
         if event.type == .scrollWheel, onScroll?(event) == true { return }
+        if event.type == .leftMouseDown { onClick?(event) }
         super.sendEvent(event)
     }
 
