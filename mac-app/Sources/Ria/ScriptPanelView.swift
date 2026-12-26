@@ -399,17 +399,16 @@ private struct SectionView: View {
     }
 }
 
-private struct ItemView: View {
+struct ItemView: View {
     let item: InterviewScript.Item
     let state: ScriptProgress.State
     let probes: [String]
     let onClick: () -> Void
 
-    private static let font = NSFont(name: "Inter-Regular", size: 20) ?? .systemFont(ofSize: 20)
-
     /// Fills each line as v6.21 does. Left alone, macOS moves a word down so that the last
     /// line never holds just one.
-    static func wrapped(_ text: String, width: CGFloat) -> String {
+    static func wrapped(_ text: String, width: CGFloat, font name: String = "Inter-Regular", size: CGFloat = 20) -> String {
+        let font = NSFont(name: name, size: size) ?? .systemFont(ofSize: size)
         let words = NSAttributedString(string: text, attributes: [.font: font])
         let setter = CTTypesetterCreateWithAttributedString(words)
         var (lines, start) = ([String](), 0)

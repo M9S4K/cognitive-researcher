@@ -22,7 +22,7 @@ final class Introduction {
     init(page: Int = 0) {
         self.page = page
         if page < Self.ledes.count { (lede, showsLede) = (Self.ledes[page], true) }
-        if page > 0 { isReady = true }
+        isReady = true
     }
 
     func open() {
@@ -69,7 +69,11 @@ struct IntroductionView: View {
         ("ria-chart", 30.124, 28.022, "Organise all insights into one place"),
     ]
 
+    /// The last button's old words, until they have faded out.
+    @State private var leavingLabel: String?
+
     private var page: Int { introduction.page }
+    private var nextLabel: String { isLast ? model.joinLabel : "Next" }
     private var isLast: Bool { page == Introduction.count - 1 }
 
     var body: some View {
@@ -79,18 +83,17 @@ struct IntroductionView: View {
                 greets(Text("Ria").font(.wordmark(52.06)).frame(height: 72.9), 0.06)
                 greets(
                     Text("— your \(initial("R"))emote \(initial("I"))nterview \(initial("A"))ssistant")
-                        .font(.serif(18.342, .semibold)),
+                        .font(.serif(18.342, .semibold)).frame(height: 25.7),
                     0.12)
             }
             .offset(x: 64.1, y: 40)
-            words(introduction.lede, 38.212, at: 251, shown: introduction.showsLede, 0)
+            words(introduction.lede, 38.212, at: 251, shown: introduction.showsLede, 0, isAlone: true)
             features
             words("Don’t worry, you’re still in control and can take notes and personalise the panel as you like.", 35.919, at: 220.5, shown: isLast, 0)
             words(joinLine, 35.919, at: 393.35, shown: isLast, 0.09)
             if let left = minutesLeft {
                 steps(Text("\(left)m remaining").font(.inter(12.228)).opacity(0.4), shown: isLast, 0.18)
-                    .frame(width: 752, alignment: .trailing)
-                    .offset(y: 498.8)
+                    .offset(x: 661.7, y: 498.8)
             }
             footer
             close
@@ -123,22 +126,26 @@ struct IntroductionView: View {
     }
 
     /// Comes and goes with its page: up from below going on, down from above going back.
-    private func steps(_ view: some View, shown: Bool, _ delay: Double) -> some View {
+    /// The words on the first two pages come alone. Everything else is in a group, which fades as well.
+    private func steps(_ view: some View, shown: Bool, _ delay: Double, isAlone: Bool = false) -> some View {
         view
             .opacity(shown ? 1 : 0)
             .offset(y: shown ? 0 : introduction.isGoingBack ? -12 : 12)
-            .animation(shown ? Motion.runUp(0.32).delay(delay) : Motion.runUp(0.14), value: shown)
+            .animation(shown ? Motion.runUp(isAlone ? 0.26 : 0.32).delay(delay) : Motion.runUp(0.14), value: shown)
+            .opacity(shown || isAlone ? 1 : 0)
+            .animation(Motion.runUp(shown ? 0.26 : 0.14), value: shown)
             .accessibilityHidden(!shown)
     }
 
-    private func words(_ text: String, _ size: CGFloat, at y: CGFloat, shown: Bool, _ delay: Double) -> some View {
+    private func words(_ text: String, _ size: CGFloat, at y: CGFloat, shown: Bool, _ delay: Double, isAlone: Bool = false) -> some View {
         steps(
             Text(text)
                 .font(.serif(size))
-                .lineSpacing(-size * 0.05)
+                // Lines are 1.2 times the type, as in v6.21. macOS rounds its own up, by a different amount per size.
+                .lineSpacing(size > 37 ? 0 : -1.8)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(width: 665.5, alignment: .leading),
-            shown: shown, delay)
+            shown: shown, delay, isAlone: isAlone)
             .offset(x: 64.1, y: y)
     }
 
@@ -167,7 +174,7 @@ struct IntroductionView: View {
         ZStack(alignment: .bottom) {
             HStack(spacing: 5.35) {
                 ForEach(0..<Introduction.count - 1, id: \.self) { index in
-                    Capsule().fill(Color(hex: index <= page ? 0x898989 : 0xE6E6E6)).animation(.easeInOut(duration: 0.2), value: page)
+                    Capsule().fill(Color(hex: index <= page ? 0x898989 : 0xE6E6E6)).animation(Motion.ease(0.2), value: page)
                 }
             }
             .frame(width: 45, height: 3.8)
@@ -175,15 +182,16 @@ struct IntroductionView: View {
             .animation(Motion.runUp(isLast ? 0.16 : 0.2), value: isLast)
             .padding(.bottom, 36)
             .accessibilityHidden(true)
-            HStack {
+            HStack(alignment: .bottom) {
                 let canGoBack = page > 0 && !isLast
                 Button { _ = introduction.go(-1) } label: {
-                    Image(systemName: "arrow.left")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Color(hex: 0x8D8D8D))
-                        .frame(width: 63, height: 46)
+                    BackArrow()
+                        .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                        .frame(width: 15.17, height: 15.17)
+                        .frame(width: 63.7, height: 45.3)
                 }
-                .buttonStyle(FillButtonStyle(fill: Color(hex: 0xF7F7F7), hover: Color(hex: 0xEFEFEF), border: .black.opacity(0.05), pressedScale: 1, shape: .capsule))
+                .buttonStyle(FillButtonStyle(fill: Color(hex: 0xF7F7F7), hover: Color(hex: 0xF7F7F7), border: .black.opacity(0.05),
+                    text: Color(hex: 0x8D8D8D), hoverText: Color(hex: 0x5C5C5C), pressedScale: 1, fade: nil, shape: .capsule))
                 .accessibilityLabel("Back")
                 .opacity(canGoBack ? 1 : 0)
                 .offset(x: canGoBack ? 0 : -8)
@@ -193,16 +201,18 @@ struct IntroductionView: View {
                 greets(
                     Button { model.nextInIntroduction() } label: {
                         HStack(spacing: 15) {
-                            Text(isLast ? model.joinLabel : "Next")
+                            Text(leavingLabel ?? nextLabel)
                                 .font(.inter(18.342, .semibold))
                                 .tracking(-0.18)
-                                .contentTransition(.opacity)
-                                .animation(Motion.runUp(0.24), value: isLast)
+                                .fixedSize()
+                                // The button changes width while its label can't be seen.
+                                .opacity(leavingLabel == nil ? 1 : 0)
+                                .animation(Motion.runUp(0.12), value: leavingLabel)
                             Keys("⌘", "↵", look: .card)
                         }
                         .foregroundStyle(.white)
-                        .padding(.horizontal, 18.3)
-                        .frame(height: 46)
+                        .padding(.horizontal, 18.84)
+                        .frame(height: 45)
                     }
                     .buttonStyle(FillButtonStyle(fill: Color(hex: 0x1E1E1E), hover: Color(hex: 0x1E1E1E), border: .black.opacity(0.05), pressedScale: 1, shape: .capsule)),
                     0.28)
@@ -210,6 +220,13 @@ struct IntroductionView: View {
             .padding(12)
         }
         .frame(width: 770.353, height: 579.293, alignment: .bottom)
+        .onChange(of: nextLabel) { old, _ in
+            leavingLabel = old
+            Task {
+                try? await Task.sleep(for: .milliseconds(120))
+                leavingLabel = nil
+            }
+        }
     }
 
     private var close: some View {
@@ -219,10 +236,20 @@ struct IntroductionView: View {
                 .frame(width: 11.3, height: 11.3)
                 .frame(width: 29.3, height: 30.6)
         }
-        .buttonStyle(FillButtonStyle(fill: Color(hex: 0xE5E5E5), hover: Color(hex: 0xD8D8D8), pressedScale: 1, shape: .capsule))
+        .buttonStyle(FillButtonStyle(fill: Color(hex: 0xE5E5E5), hover: Color(hex: 0xD8D8D8), pressedScale: 1, fade: nil, shape: .capsule))
         .accessibilityLabel("Close onboarding")
         .frame(width: 758.2, alignment: .trailing)
         .offset(y: 14.7)
+    }
+}
+
+private struct BackArrow: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path {
+            $0.move(to: CGPoint(x: rect.maxX, y: rect.midY))
+            $0.addLine(to: CGPoint(x: rect.minX, y: rect.midY))
+            $0.addLines([CGPoint(x: rect.midX, y: rect.minY), CGPoint(x: rect.minX, y: rect.midY), CGPoint(x: rect.midX, y: rect.maxY)])
+        }
     }
 }
 

@@ -82,10 +82,10 @@ struct PickerView: View {
                     .frame(height: 26)
                     .focused($isSearching)
                     .accessibilityLabel("Search your script")
-                Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white.opacity(0.62))
+                Magnifier()
             }
             HStack(spacing: 8) {
-                caps(model.meeting.map { "For \($0.title)" } ?? "Desktop, Documents and Downloads")
+                caps(model.meeting.map { "For \($0.title)" } ?? "Desktop, Documents and Downloads", 0.45)
                 if model.library.isLooking { ProgressView().controlSize(.mini) }
             }
             .frame(height: 16)
@@ -95,8 +95,8 @@ struct PickerView: View {
         .frame(height: 81, alignment: .top)
     }
 
-    private func caps(_ text: String) -> some View {
-        Text(text.uppercased()).font(.inter(10, .medium)).tracking(1.1).foregroundStyle(.white.opacity(0.42)).lineLimit(1)
+    private func caps(_ text: String, _ strength: Double = 0.42) -> some View {
+        Text(text.uppercased()).font(.inter(10, .medium)).tracking(1.1).foregroundStyle(.white.opacity(strength)).lineLimit(1)
     }
 
     private var list: some View {
@@ -118,7 +118,7 @@ struct PickerView: View {
                             .padding(.top, 4)
                     }
                 }
-                .padding(.top, 14)
+                .padding(.top, picker.search.isEmpty ? 14 : 28)
             }
             Button { model.browseForScript() } label: {
                 Text("Choose another file…")
@@ -139,15 +139,14 @@ struct PickerView: View {
         Button { picker.select(document) } label: {
             HStack(spacing: 9) {
                 fileIcon(document).frame(width: 17, height: 18)
-                Text(document.name).font(.inter(15)).lineLimit(1)
-                Spacer(minLength: 0)
+                Text(document.name).font(.inter(15)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             }
             .foregroundStyle(Color(hex: 0xE9E9EC))
             .padding(.horizontal, 12)
             .frame(width: 229, height: 44)
         }
         .buttonStyle(FillButtonStyle(
-            fill: .white.opacity(document == picker.selected ? 0.09 : 0), hover: .white.opacity(0.09), pressedScale: 1,
+            fill: .white.opacity(document == picker.selected ? 0.09 : 0), hover: .white.opacity(0.09), pressedScale: 1, fade: nil,
             shape: .rect(cornerRadius: 9)))
         .padding(.leading, 12)
         .accessibilityAddTraits(document == picker.selected ? .isSelected : [])
@@ -176,6 +175,7 @@ struct PickerView: View {
                         Text("Edited \(document.edited.formatted(.relative(presentation: .numeric)))").font(.inter(12))
                     }
                     .foregroundStyle(.white.opacity(0.52))
+                    .frame(height: 18.5)
                     .padding(.top, 2)
                     ZStack(alignment: .top) {
                         Color.white
@@ -215,7 +215,7 @@ struct PickerView: View {
                     .padding(.horizontal, 12)
                     .frame(height: 33)
                 }
-                .buttonStyle(FillButtonStyle(fill: .white, hover: Color(hex: 0xE9E9EC), pressedScale: 1, shape: .capsule))
+                .buttonStyle(FillButtonStyle(fill: .white, hover: .white, pressedScale: 1, shape: .capsule))
                 .padding(9)
             }
             .clipped()
@@ -235,5 +235,20 @@ struct PickerView: View {
         guard !all.isEmpty else { return nil }
         let current = document.flatMap(all.firstIndex) ?? (step > 0 ? -1 : all.count)
         return all[min(max(0, current + step), all.count - 1)]
+    }
+}
+
+/// v6.21 draws its own.
+private struct Magnifier: View {
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Circle().strokeBorder(lineWidth: 2).frame(width: 13, height: 13).offset(x: 1, y: 1)
+            RoundedRectangle(cornerRadius: 1.1).frame(width: 8, height: 2.2).rotationEffect(.degrees(45)).offset(x: 12, y: 15.8)
+        }
+        .frame(width: 22, height: 22, alignment: .topLeading)
+        .compositingGroup()
+        .foregroundStyle(.white)
+        .opacity(0.62)
+        .accessibilityHidden(true)
     }
 }

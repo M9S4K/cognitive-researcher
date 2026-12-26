@@ -21,6 +21,8 @@ enum Motion {
     static func swap(_ seconds: Double) -> Animation { curve(0.2, 0, 0, 1, seconds) }
     /// Everything before the call.
     static func runUp(_ seconds: Double) -> Animation { curve(0.23, 1, 0.32, 1, seconds) }
+    /// CSS's own `ease`.
+    static func ease(_ seconds: Double) -> Animation { curve(0.25, 0.1, 0.25, 1, seconds) }
 }
 
 extension View {
@@ -33,6 +35,10 @@ extension View {
             .allowsHitTesting(isShown)
             .accessibilityHidden(!isShown)
             .animation(isShown ? Motion.swap(0.3).delay(delay) : Motion.swap(0.2), value: isShown)
+    }
+
+    @ViewBuilder fileprivate func animation(_ animation: Animation?, isOn: Bool, value: some Equatable) -> some View {
+        if isOn { self.animation(animation, value: value) } else { self }
     }
 
     /// Plays once, when the view first shows.
@@ -64,10 +70,15 @@ struct RiseTransition: Transition {
     var to: CGFloat
     var scale: CGFloat = 1
     var blur: CGFloat = 0
+    /// When it fades quicker than it moves. The dimmed desktop it sits on fades too, so it fades twice.
+    var fades: (own: Double, desktop: Double)?
 
     func body(content: Content, phase: TransitionPhase) -> some View {
         content
             .opacity(phase.isIdentity ? 1 : 0)
+            .animation(fades.map { Motion.runUp($0.own) }, isOn: fades != nil, value: phase.isIdentity)
+            .opacity(fades == nil || phase.isIdentity ? 1 : 0)
+            .animation(fades.map { Motion.runUp($0.desktop) }, isOn: fades != nil, value: phase.isIdentity)
             .scaleEffect(phase.isIdentity ? 1 : scale)
             .offset(y: phase == .willAppear ? from : phase == .didDisappear ? to : 0)
             .blur(radius: phase.isIdentity ? 0 : blur)

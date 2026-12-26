@@ -18,8 +18,8 @@ struct MeetingCard: View {
     let onChange: () -> Void
     let onSnooze: () -> Void
 
-    @State private var isOverSnooze = false
-    @State private var isOverScript = false
+    @State var isOverSnooze = false
+    @State var isOverScript = false
 
     static let margin: CGFloat = 70
 
@@ -51,17 +51,17 @@ struct MeetingCard: View {
                 .padding(.horizontal, 20)
                 .frame(height: 37)
             }
-            .buttonStyle(FillButtonStyle(fill: Color(hex: 0x515C66), hover: Color(hex: 0x5C6874), pressedScale: 1, shape: .capsule))
+            .buttonStyle(FillButtonStyle(fill: Color(hex: 0x515C66), hover: Color(hex: 0x5C6874), pressedScale: 1, fade: Motion.ease(0.15), shape: .capsule))
             .padding(.top, 5)
         }
         .foregroundStyle(.white)
-        .padding(EdgeInsets(top: 16, leading: 18, bottom: 12, trailing: 18))
+        .padding(EdgeInsets(top: 16.5, leading: 18.5, bottom: 12.5, trailing: 18.5))
         .frame(width: 442)
         .frosted(Color(red: 44 / 255, green: 44 / 255, blue: 46 / 255).opacity(0.82), radius: 26)
         .opacity(presence.stage == .up ? 1 : 0)
         .animation(Motion.runUp(0.26), value: presence.stage)
-        .offset(x: away.width, y: away.height)
         .scaleEffect(presence.stage == .up ? 1 : presence.stage == .gone ? 0.97 : 0.96)
+        .offset(x: away.width, y: away.height)
         .animation(Motion.runUp(0.42), value: presence.stage)
         .environment(\.colorScheme, .dark)
     }
@@ -81,8 +81,11 @@ struct MeetingCard: View {
                 Text("Snooze (5m)")
                     .font(.inter(12, .medium))
                     .fixedSize()
-                    .frame(width: isOverSnooze ? nil : 0, alignment: .leading)
+                    // Up to 96, but never wider than the words.
+                    .frame(maxWidth: isOverSnooze ? 96 : 0, alignment: .leading)
+                    .fixedSize()
                     .clipped()
+                    .animation(Motion.ease(0.18), value: isOverSnooze)
                 Cross().stroke(style: StrokeStyle(lineWidth: 1.7, lineCap: .round)).frame(width: 8.4, height: 8.4).frame(width: 10, height: 10)
             }
             .foregroundStyle(.white.opacity(isOverSnooze ? 1 : 0.72))
@@ -93,7 +96,7 @@ struct MeetingCard: View {
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .animation(.easeOut(duration: 0.18), value: isOverSnooze)
+        .animation(Motion.ease(0.16), value: isOverSnooze)
         .onHover { isOverSnooze = $0 }
         .accessibilityLabel("Snooze for 5 minutes")
     }
@@ -103,8 +106,9 @@ struct MeetingCard: View {
             HStack(spacing: 4) {
                 Icon("doc-thumbnail-word.png", 14.7, 15.125).frame(width: 18)
                 Text(name).font(.inter(12)).lineLimit(1).truncationMode(.tail)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: isOverScript ? .bold : .medium))
+                Chevron()
+                    .stroke(style: StrokeStyle(lineWidth: isOverScript ? 1.31 : 0.875, lineCap: isOverScript ? .round : .square, lineJoin: .round))
+                    .frame(width: 7, height: 3.5)
                     .frame(width: 14, height: 14)
             }
             .foregroundStyle(Color(hex: 0xAFAFAF))
@@ -118,20 +122,22 @@ struct MeetingCard: View {
             Text("Choose a different doc")
                 .font(.inter(12, .medium))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
+                .padding(.horizontal, 9)
+                .frame(height: 24.8)
                 .background(Color(hex: 0x2C2C2E), in: .rect(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.12)))
                 .fixedSize()
-                .offset(x: 66, y: isOverScript ? 32 : 30)
                 .opacity(isOverScript ? 1 : 0)
+                .animation(Motion.ease(0.14), value: isOverScript)
+                .offset(x: 66.3, y: isOverScript ? 31.8 : 29.8)
+                .animation(Motion.ease(0.16), value: isOverScript)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
         .frame(maxWidth: 260, alignment: .leading)
         .fixedSize(horizontal: true, vertical: false)
         .padding(.leading, -4)
-        .animation(.easeOut(duration: 0.15), value: isOverScript)
+        .animation(Motion.ease(0.15), value: isOverScript)
         .onHover { isOverScript = $0 }
         .accessibilityHint("Choose a different doc")
     }
@@ -156,7 +162,7 @@ struct PreflightBar: View {
     var body: some View {
         HStack(spacing: 22) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Ready when you are").font(.inter(17, .semibold))
+                Text("Ready when you are").font(.inter(17, .semibold)).frame(height: 22.95)
                 Text(detail).font(.inter(13)).foregroundStyle(.white.opacity(0.62)).lineLimit(1).truncationMode(.middle)
                     .frame(maxWidth: 420, alignment: .leading)
             }
@@ -170,14 +176,15 @@ struct PreflightBar: View {
                 .padding(.horizontal, 14)
                 .frame(height: 35)
             }
-            .buttonStyle(FillButtonStyle(fill: .white, hover: Color(hex: 0xE9E9EC), pressedScale: 1, shape: .capsule))
+            .buttonStyle(FillButtonStyle(fill: .white, hover: Color(hex: 0xE9E9EC), pressedScale: 1, fade: Motion.runUp(0.16), shape: .capsule))
         }
         .foregroundStyle(.white)
-        .padding(EdgeInsets(top: 16, leading: 22, bottom: 16, trailing: 18))
+        .padding(EdgeInsets(top: 16.5, leading: 22.5, bottom: 16.5, trailing: 18.5))
         // Wider for a long script name, so the counts after it stay readable.
         .frame(minWidth: 470)
         .frosted(Color(red: 44 / 255, green: 44 / 255, blue: 46 / 255).opacity(0.88), radius: 18)
         .opacity(presence.stage == .up ? 1 : 0)
+        .animation(Motion.runUp(0.2), value: presence.stage)
         .offset(y: presence.stage == .up ? 0 : -14)
         .animation(Motion.runUp(0.26), value: presence.stage)
         .environment(\.colorScheme, .dark)
@@ -192,6 +199,12 @@ struct Cross: Shape {
             path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
             path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
         }
+    }
+}
+
+private struct Chevron: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { $0.addLines([CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.midX, y: rect.maxY), CGPoint(x: rect.maxX, y: rect.minY)]) }
     }
 }
 

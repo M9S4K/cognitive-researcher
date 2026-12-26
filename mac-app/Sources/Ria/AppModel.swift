@@ -108,7 +108,7 @@ final class AppModel {
     /// One step leaves before the next arrives, as in v6.21.
     private func go(to next: Step?) {
         changingStep?.cancel()
-        let wasShowing = step != nil
+        let wasShowing = step != nil || meetingCard != nil
         step = nil
         guard stage != nil || next != nil else { return }
         if next != nil, stage == nil { openStage() }
@@ -226,8 +226,8 @@ final class AppModel {
     func prepare(_ meeting: Meeting) {
         if let url = suggestedScript(for: meeting) {
             self.meeting = meeting
-            closeMeetingCard()
             open(url)
+            closeMeetingCard()
         } else {
             pickScript(for: meeting)
         }
@@ -235,11 +235,11 @@ final class AppModel {
 
     func pickScript(for meeting: Meeting? = nil) {
         if let meeting { self.meeting = meeting }
-        closeMeetingCard()
         problem = nil
         picker.reset()
         UserDefaults.standard.set(true, forKey: "hasSearched")
         go(to: .picker)
+        closeMeetingCard()
         Task { await library.look() }
     }
 

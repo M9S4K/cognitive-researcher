@@ -22,7 +22,7 @@ final class PanelController {
     let zones = DockZones()
     private(set) var zonesPanel: FloatingPanel?
     private var grab = CGPoint.zero
-    private var hotKey: HotKey?
+    private(set) var hotKey: HotKey?
     private var elsewhere: Any?
 
     init(interview: Interview, model: AppModel) {
@@ -382,6 +382,8 @@ final class HotKey {
 
     private let id: UInt32
     private nonisolated(unsafe) var reference: EventHotKeyRef?
+    /// Whether macOS gave Ria the keys.
+    var isHeld: Bool { reference != nil }
 
     init(key: Int, modifiers: Int, action: @escaping @MainActor () -> Void) {
         id = Self.nextID

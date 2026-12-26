@@ -102,6 +102,8 @@ struct FillButtonStyle<S: InsettableShape>: ButtonStyle {
     var text: Color?
     var hoverText: Color?
     var pressedScale: CGFloat = 0.96
+    /// Nil where v6.21 changes colour at once.
+    var fade: Animation? = .easeOut(duration: 0.16)
     var shape: S
 
     func makeBody(configuration: Configuration) -> some View {
@@ -121,7 +123,7 @@ struct FillButtonStyle<S: InsettableShape>: ButtonStyle {
                 .overlay(style.shape.strokeBorder(style.border))
                 .contentShape(style.shape)
                 .scaleEffect(configuration.isPressed ? style.pressedScale : 1)
-                .animation(.easeOut(duration: 0.16), value: isHovering)
+                .animation(style.fade, value: isHovering)
                 .onHover { isHovering = $0 }
         }
     }
@@ -142,11 +144,11 @@ struct Keys: View {
     private var isCard: Bool { look == .card }
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: isCard ? 3.821 : 4) {
             ForEach(Array(keys.enumerated()), id: \.offset) { _, key in
                 Text(key)
                     .font(.inter(isCard ? 9.171 : 11, .medium))
-                    .padding(.horizontal, isCard ? 3.057 : 4)
+                    .padding(.horizontal, isCard ? 3.557 : 5)
                     .frame(minWidth: isCard ? 14.52 : 17)
                     .frame(height: isCard ? 14.515 : 17)
                     .background(fill, in: .rect(cornerRadius: isCard ? 3.057 : 4))

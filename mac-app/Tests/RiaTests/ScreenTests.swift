@@ -240,6 +240,21 @@ import Testing
                 onReview: {}, onChange: {}, onSnooze: {}),
             "1-meeting", nil)
         try await draw(
+            MeetingCard(
+                meeting: meeting, scriptName: "ET - Semi structured interview.doc", presence: up,
+                onReview: {}, onChange: {}, onSnooze: {}, isOverSnooze: true),
+            "1-meeting-snooze", nil)
+        try await draw(
+            MeetingCard(
+                meeting: meeting, scriptName: "ET - Semi structured interview.doc", presence: up,
+                onReview: {}, onChange: {}, onSnooze: {}, isOverScript: true),
+            "1-meeting-doc", nil)
+        try await draw(
+            MeetingCard(
+                meeting: meeting, scriptName: "Emerging technology - Semi structured interview, second round.doc", presence: up,
+                onReview: {}, onChange: {}, onSnooze: {}),
+            "1-meeting-long", nil)
+        try await draw(
             PreflightBar(detail: "ET - Semi structured interview · 2 sections · 6 questions", join: "Join meeting", presence: up) {},
             "4-preflight", nil)
     }
@@ -256,6 +271,12 @@ import Testing
         model.picker.select(ScriptDocument(url: file, edited: .now - 1800))
         #expect(model.picker.isUsable)
         try await draw(PickerView(picker: model.picker, model: model), "2-picker-chosen", CGSize(width: 685, height: 500))
+
+        model.picker.reset()
+        model.library.documents = [ScriptDocument(url: file.deletingLastPathComponent().appending(path: "ET - Semi structured interview.doc"), edited: .now)]
+        model.picker.search = "ET"
+        #expect(model.picker.selected == nil)
+        try await draw(PickerView(picker: model.picker, model: model), "2-picker-searching", CGSize(width: 685, height: 500))
 
         try await draw(ScriptPage(script: Self.script), "3-page", CGSize(width: 629, height: 800))
         (model.script, model.scriptName) = (Self.script, "ET - Semi structured interview.doc")
@@ -446,6 +467,22 @@ import Testing
         #expect(controller.shadow.frame.maxY > screen.maxY)
         #expect(controller.shadow.frame == controller.panel.frame.insetBy(dx: -120 * size.width / 397, dy: -120 * size.width / 397))
         #expect(!outline.isVisible)
+
+        // And back across the screen to the other side.
+        let again = CGPoint(x: controller.panel.frame.midX, y: controller.panel.frame.maxY - 20)
+        controller.drag(.began, again)
+        for step in 1...20 {
+            let edge = screen.maxX - size.width + (screen.minX + 40 - screen.maxX + size.width) * CGFloat(step) / 20
+            controller.drag(.moved, CGPoint(x: again.x + edge - screen.maxX + size.width, y: again.y))
+            #expect(controller.panel.frame.size == size)
+            try await settle(0.01)
+        }
+        #expect(controller.zones.armed == .left)
+        controller.drag(.ended, CGPoint(x: again.x + screen.minX + 40 - screen.maxX + size.width, y: again.y))
+        try await settle(0.6)
+        #expect(controller.state.dockedAt == .left && !controller.state.isDragging)
+        #expect(controller.panel.frame == PanelDock.docked(.left, on: screen))
+        #expect(controller.panel.frame.minX == screen.minX)
         controller.close()
     }
 
@@ -471,6 +508,30 @@ import Testing
         try press("\u{1b}", 53)
         #expect(!controller.state.isNotesOpen)
         controller.close()
+    }
+
+    /// Presses a real key on this Mac, so it only runs when asked to: RIA_REAL_KEYS=1.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["RIA_REAL_KEYS"] != nil && CGPreflightPostEventAccess()))
+    func controlPPausesFromAnotherApp() async throws {
+        let controller = PanelController(interview: interview(.recording), model: model)
+        controller.open(on: controller.screen)
+        defer { controller.close() }
+        NSApp.deactivate()
+        try await settle(0.9)
+        let session = controller.state.interview.session
+        for phase in [InterviewSession.Phase.paused, .recording] {
+            let front = try #require(NSWorkspace.shared.frontmostApplication)
+            #expect(front.processIdentifier != ProcessInfo.processInfo.processIdentifier && !NSApp.isActive)
+            // Otherwise the key would go to whatever the person is using.
+            try #require(controller.hotKey?.isHeld == true)
+            for isDown in [true, false] {
+                let press = try #require(CGEvent(keyboardEventSource: nil, virtualKey: 35, keyDown: isDown))
+                press.flags = .maskControl
+                press.post(tap: .cghidEventTap)
+            }
+            try await settle(0.4)
+            #expect(session.phase == phase)
+        }
     }
 
     @Test func aClickElsewherePutsTheTranscriptAway() async throws {

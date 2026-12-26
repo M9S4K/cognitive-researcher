@@ -15,7 +15,7 @@ struct ScriptDocument: Identifiable, Hashable, Sendable {
 @MainActor
 @Observable
 final class ScriptLibrary {
-    private(set) var documents: [ScriptDocument] = []
+    var documents: [ScriptDocument] = []
     private(set) var isLooking = false
 
     /// macOS asks the researcher about each folder the first time.
