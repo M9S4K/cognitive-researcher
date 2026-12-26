@@ -100,11 +100,13 @@ final class PanelController {
     }
 
     private func shadowFrame(_ frame: CGRect) -> CGRect {
-        let room = Self.shadowRoom * frame.width / PanelDock.size.width
+        let room = (Self.shadowRoom * frame.width / PanelDock.size.width).rounded()
         return frame.insetBy(dx: -room, dy: -room)
     }
 
     private func place(_ frame: CGRect) {
+        // Off whole points, the panel and its shadow would round apart.
+        let frame = CGRect(origin: CGPoint(x: frame.minX.rounded(), y: frame.minY.rounded()), size: frame.size)
         panel.setFrame(frame, display: true)
         shadow.setFrame(shadowFrame(frame), display: true)
     }

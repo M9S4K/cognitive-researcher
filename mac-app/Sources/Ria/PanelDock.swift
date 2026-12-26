@@ -13,7 +13,8 @@ enum PanelDock {
 
     static func panelSize(on screen: CGRect) -> CGSize {
         let scale = scale(on: screen)
-        return CGSize(width: size.width * scale, height: size.height * scale)
+        // Windows are whole points in size, so anything else would leave the panel off the edge.
+        return CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
     }
 
     /// The side a dragged panel would dock to if it were let go here. It goes by the panel

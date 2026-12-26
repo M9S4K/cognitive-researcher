@@ -27,7 +27,7 @@ import Testing
 
     @Test func shrinksToFitAShortScreen() {
         let short = CGRect(x: 0, y: 0, width: 1200, height: 612)
-        #expect(PanelDock.panelSize(on: short) == CGSize(width: 397 * 0.75, height: 600))
+        #expect(PanelDock.panelSize(on: short) == CGSize(width: 298, height: 600))
         #expect(PanelDock.docked(.right, on: short).maxX == 1200)
     }
 }
@@ -164,7 +164,8 @@ import Testing
 /// Draws every screen, which catches views that crash, and keeps the pictures when
 /// RIA_SNAPSHOTS names a folder.
 @MainActor
-@Suite struct ScreenTests {
+/// One at a time, because the windows share one screen and one keyboard.
+@Suite(.serialized) struct ScreenTests {
     static let script = InterviewScript(
         text: """
             ET - Semi structured interview
@@ -465,7 +466,7 @@ import Testing
         #expect(controller.panel.frame == PanelDock.docked(.right, on: screen))
         #expect(controller.panel.frame.maxX == screen.maxX)
         #expect(controller.shadow.frame.maxY > screen.maxY)
-        #expect(controller.shadow.frame == controller.panel.frame.insetBy(dx: -120 * size.width / 397, dy: -120 * size.width / 397))
+        #expect(controller.shadow.frame == controller.panel.frame.insetBy(dx: -(120 * size.width / 397).rounded(), dy: -(120 * size.width / 397).rounded()))
         #expect(!outline.isVisible)
 
         // And back across the screen to the other side.
