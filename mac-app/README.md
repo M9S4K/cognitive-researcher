@@ -10,7 +10,7 @@ The flow follows the mid-fi prototype and the look follows [`v6.21`](../v6.21/RE
    it by typing its name, or drop a file on the window. Word, PDF,
    Markdown, rich text and plain text all work.
 3. **Review it**, meet Ria, and join the call.
-4. **Research Script** stays on top of the call. Drag it by its top, or to an edge to dock it.
+4. **Research Script** stays on top of the call. Drag it by its top, or to the left or right edge to dock it.
    Questions dim as you ask them.
 5. **Session complete** opens the insights, next to the transcript and the recording.
 
@@ -39,16 +39,18 @@ Add a Claude API key in Settings and Ria can spot questions answered early, sugg
 follow-ups, take notes and write the insights. Without one, Ria still records, transcribes,
 follows your script and keeps your notes and quotes.
 
-## Shortcuts in the panel
+## Shortcuts
+
+Click the panel once to give it the keyboard. The call stays in front.
 
 | | |
 | --- | --- |
-| ⌘↵ | Start recording |
-| ⌘P | Pause or resume |
-| ⌘[ and ⌘] | Previous and next section |
-| ⌘N | Your notes |
-| ⌘K | Take Quote |
-| ⌘T | Live transcript |
+| ⌘P or ⌃P | Pause or resume. While recording, ⌃P works from any app |
+| ⌘↵ | Resume when paused. Before the call, go to the next step |
+| ↵ | Next question |
+| N | Open your notes |
+| Space Space | Take a quote |
+| Esc | Close the transcript, then the notes |
 
 ## What to know before an interview
 
