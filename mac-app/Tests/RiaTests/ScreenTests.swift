@@ -9,10 +9,13 @@ import Testing
 @Suite struct PanelDockTests {
     let screen = CGRect(x: 0, y: 80, width: 1500, height: 870)
 
-    @Test func docksWhenDroppedInAZone() {
-        #expect(PanelDock.side(at: CGPoint(x: 50, y: 500), on: screen) == .left)
-        #expect(PanelDock.side(at: CGPoint(x: 1400, y: 500), on: screen) == .right)
-        #expect(PanelDock.side(at: CGPoint(x: 750, y: 500), on: screen) == nil)
+    @Test func docksWhenAnEdgeOfThePanelNearsTheScreenEdge() {
+        func side(_ x: CGFloat) -> PanelDock.Side? {
+            PanelDock.side(for: CGRect(origin: CGPoint(x: x, y: 100), size: PanelDock.size), on: screen)
+        }
+        #expect(side(-80) == .left && side(59) == .left)
+        #expect(side(97) == nil && side(700) == nil)
+        #expect(side(1500 - 397 - 59) == .right && side(1400) == .right)
         #expect(PanelDock.docked(.left, on: screen) == CGRect(x: 0, y: 150, width: 397, height: 800))
         #expect(PanelDock.docked(.right, on: screen).maxX == 1500)
     }
@@ -383,7 +386,7 @@ import Testing
     }
 
     /// The real window, dragged by its header the way a mouse does it.
-    @Test func draggingShrinksThePanelAndDocksIt() async throws {
+    @Test func draggingThePanelToAnEdgeDocksIt() async throws {
         let controller = PanelController(interview: interview(.recording), model: model)
         let screen = controller.screen
         controller.open(on: screen)

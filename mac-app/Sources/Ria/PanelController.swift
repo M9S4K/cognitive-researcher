@@ -113,17 +113,15 @@ final class PanelController {
             state.isDragging = true
             state.dockedAt = nil
             state.showsDragHint = false
-            carry(true)
             showZones(on: screen)
         case .moved:
             place(CGRect(origin: CGPoint(x: pointer.x - grab.x, y: pointer.y - grab.y), size: panel.frame.size))
             if zones.screen != screen { showZones(on: screen) }
-            zones.armed = PanelDock.side(at: pointer, on: screen)
+            arm(PanelDock.side(for: panel.frame, on: screen))
         case .ended:
-            let side = PanelDock.side(at: pointer, on: screen)
+            let side = PanelDock.side(for: panel.frame, on: screen)
             state.isDragging = false
             state.dockedAt = side
-            carry(false)
             hideZones()
             let frame = side.map { PanelDock.docked($0, on: screen) }
                 ?? PanelDock.free(at: CGPoint(x: panel.frame.minX, y: panel.frame.maxY), on: screen)
@@ -140,22 +138,13 @@ final class PanelController {
         }
     }
 
-    /// A whole drag from the header into a zone, without the mouse.
+    /// A whole drag from the header to one side, without the mouse.
     func dockForTesting(_ side: PanelDock.Side) {
-        let zone = PanelDock.zone(side, on: screen)
-        drag(.began, CGPoint(x: panel.frame.midX, y: panel.frame.maxY - 20))
-        drag(.moved, CGPoint(x: zone.midX, y: zone.midY))
-        drag(.ended, CGPoint(x: zone.midX, y: zone.midY))
-    }
-
-    /// Shrinks the panel around the pointer, or lets it grow back.
-    private func carry(_ isCarried: Bool) {
-        let scale = isCarried ? PanelDock.carriedScale : 1
-        sheet.scale(to: scale, around: grab, over: 0.22, Self.slide)
-        let room = shadowFrame(panel.frame)
-        shadowSheet.scale(
-            to: scale, around: CGPoint(x: grab.x + panel.frame.minX - room.minX, y: grab.y + panel.frame.minY - room.minY),
-            over: 0.22, Self.slide)
+        let start = CGPoint(x: panel.frame.midX, y: panel.frame.maxY - 20)
+        let end = CGPoint(x: start.x + PanelDock.docked(side, on: screen).minX - panel.frame.minX, y: start.y)
+        drag(.began, start)
+        drag(.moved, end)
+        drag(.ended, end)
     }
 
     private func showZones(on screen: CGRect) {
@@ -163,9 +152,17 @@ final class PanelController {
         zonesPanel = window
         zones.screen = screen
         window.setFrame(screen, display: true)
+        zones.armed = nil
         window.order(.below, relativeTo: shadow.windowNumber)
         // The window has to be up before its contents can fade in.
         Task { [zones, state] in if state.isDragging { zones.isShown = true } }
+    }
+
+    /// The spot the panel would land in lies over the panel, so the panel can't hide it.
+    private func arm(_ side: PanelDock.Side?) {
+        guard zones.armed != side else { return }
+        zones.armed = side
+        zonesPanel?.order(side == nil ? .below : .above, relativeTo: side == nil ? shadow.windowNumber : panel.windowNumber)
     }
 
     private func hideZones() {
@@ -199,8 +196,7 @@ final class PanelController {
 
 // MARK: - The sheet
 
-/// Holds the 397 by 800 sheet in a window of any size, shrinks it while it is carried, and
-/// turns pointer moves on the header into drags.
+/// Holds the 397 by 800 sheet in a window of any size, and turns pointer moves on the header into drags.
 final class SheetView: NSView {
     enum Drag { case began, moved, ended }
 
@@ -230,22 +226,6 @@ final class SheetView: NSView {
     func point(of event: NSEvent) -> CGPoint? {
         let point = convert(event.locationInWindow, from: nil)
         return bounds.contains(point) ? CGPoint(x: point.x, y: bounds.height - point.y) : nil
-    }
-
-    func scale(to scale: CGFloat, around point: CGPoint, over seconds: Double, _ curve: CAMediaTimingFunction) {
-        guard let layer else { return }
-        let anchor = CGPoint(
-            x: point.x - layer.bounds.width * layer.anchorPoint.x, y: point.y - layer.bounds.height * layer.anchorPoint.y)
-        var transform = CATransform3DMakeTranslation(anchor.x, anchor.y, 0)
-        transform = CATransform3DScale(transform, scale, scale, 1)
-        transform = CATransform3DTranslate(transform, -anchor.x, -anchor.y, 0)
-        let animation = CABasicAnimation(keyPath: "sublayerTransform")
-        animation.fromValue = layer.presentation()?.sublayerTransform ?? layer.sublayerTransform
-        animation.toValue = transform
-        animation.duration = Motion.isReduced ? 0.001 : seconds
-        animation.timingFunction = curve
-        layer.sublayerTransform = scale == 1 ? CATransform3DIdentity : transform
-        layer.add(animation, forKey: "carry")
     }
 
     func began() {
@@ -335,50 +315,48 @@ final class DockZones {
     @ObservationIgnored var screen = CGRect.zero
 }
 
+/// Outlines exactly where the panel would land on each side.
 struct DockZonesView: View {
     let zones: DockZones
 
     var body: some View {
         GeometryReader { space in
-            HStack {
-                zone(.left, in: space.size)
-                Spacer()
-                zone(.right, in: space.size)
+            let screen = CGRect(origin: .zero, size: space.size)
+            ForEach(PanelDock.Side.allCases, id: \.self) { side in
+                zone(side, size: PanelDock.panelSize(on: screen))
+                    .offset(x: PanelDock.docked(side, on: screen).minX)
             }
-            .padding(.horizontal, 40)
-            .frame(maxHeight: .infinity)
         }
         .opacity(zones.isShown ? 1 : 0)
         .animation(.easeOut(duration: 0.22), value: zones.isShown)
     }
 
-    private func zone(_ side: PanelDock.Side, in space: CGSize) -> some View {
+    private func zone(_ side: PanelDock.Side, size: CGSize) -> some View {
         let isArmed = zones.armed == side
-        let size = PanelDock.zone(side, on: CGRect(origin: .zero, size: space)).size
-        let shape = RoundedRectangle(cornerRadius: 22)
+        let shape = PanelDock.shape(dockedAt: side)
         let blue = Color(hex: 0x3B9DFF)
         return VStack(spacing: 14) {
             HStack(spacing: 0) {
                 if side == .right { Spacer(minLength: 0) }
-                Rectangle().fill(isArmed ? Color(hex: 0x4DA3FF) : .white.opacity(0.45)).frame(width: 8.2)
+                Rectangle().fill(.white.opacity(isArmed ? 1 : 0.45)).frame(width: 8.2)
                 if side == .left { Spacer(minLength: 0) }
             }
             .frame(width: 20, height: 17)
             .clipShape(.rect(cornerRadius: 3))
-            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(isArmed ? Color(hex: 0x4DA3FF) : .white.opacity(0.55), lineWidth: 1.8))
+            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(.white.opacity(isArmed ? 1 : 0.55), lineWidth: 1.8))
             Text(side == .left ? "Dock left" : "Dock right")
                 .font(.inter(15, .semibold))
-                .foregroundStyle(isArmed ? Color(hex: 0x4DA3FF) : .white.opacity(0.68))
-                .shadow(color: .black.opacity(0.55), radius: 3, y: 1)
+                .foregroundStyle(.white.opacity(isArmed ? 1 : 0.68))
+                .shadow(color: .black.opacity(isArmed ? 0 : 0.55), radius: 3, y: 1)
         }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+        // Solid once armed, because it then lies over the script.
+        .background(blue.opacity(isArmed ? 1 : 0), in: .rect(cornerRadius: 16))
         .frame(width: size.width, height: size.height)
-        .background(isArmed ? blue.opacity(0.16) : .white.opacity(0.05), in: shape)
-        .overlay(shape.strokeBorder(isArmed ? blue : .white.opacity(0.24), style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
-        .overlay(shape.inset(by: 2).strokeBorder(blue.opacity(isArmed ? 0.35 : 0)))
-        .background(shape.stroke(blue.opacity(isArmed ? 0.18 : 0), lineWidth: 16).blur(radius: 14))
+        .background(isArmed ? blue.opacity(0.22) : .white.opacity(0.05), in: shape)
+        .overlay(shape.strokeBorder(isArmed ? blue : .white.opacity(0.24), style: StrokeStyle(lineWidth: isArmed ? 3 : 2, dash: isArmed ? [] : [6, 4])))
         .animation(.easeOut(duration: 0.2), value: isArmed)
-        .scaleEffect(zones.isShown ? 1 : 0.97)
-        .animation(Motion.drawer(0.3), value: zones.isShown)
     }
 }
 
