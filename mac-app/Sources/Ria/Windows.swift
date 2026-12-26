@@ -1,6 +1,19 @@
 import AppKit
 import SwiftUI
 
+extension NSWindow {
+    /// Fills the window with a SwiftUI view, inside a plain one. As the contentView itself,
+    /// a hosting view also manages the window's size limits, and doing that in the middle of
+    /// a layout pass can crash the app.
+    func hold(_ host: NSView) {
+        let container = NSView(frame: CGRect(origin: .zero, size: contentRect(forFrameRect: frame).size))
+        host.frame = container.bounds
+        host.autoresizingMask = [.width, .height]
+        container.addSubview(host)
+        contentView = container
+    }
+}
+
 /// A borderless panel that floats over a full-screen call and takes typing without
 /// pulling the researcher out of the app they are in.
 final class FloatingPanel: NSPanel {
@@ -19,7 +32,7 @@ final class FloatingPanel: NSPanel {
         isMovable = false
         let host = NSHostingView(rootView: content)
         host.sizingOptions = []
-        contentView = host
+        hold(host)
     }
 
     override var canBecomeKey: Bool { true }
@@ -34,7 +47,8 @@ final class CardPanel {
     init(content: some View) {
         host = NSHostingView(rootView: AnyView(content.fixedSize()))
         panel = FloatingPanel(size: host.fittingSize, content: EmptyView())
-        panel.contentView = host
+        host.sizingOptions = [.intrinsicContentSize]
+        panel.hold(host)
     }
 
     /// `place` gets the card's size and returns where its bottom-left corner goes.
@@ -62,9 +76,10 @@ func makeWindow(title: String, size: CGSize, minSize: CGSize? = nil, content: so
     window.appearance = NSAppearance(named: .darkAqua)
     window.backgroundColor = NSColor(Color.riaShell)
     if let minSize { window.contentMinSize = minSize }
-    let host = NSHostingView(rootView: content)
+    // Every screen leaves its own room for the title bar.
+    let host = NSHostingView(rootView: content.ignoresSafeArea())
     host.sizingOptions = []
-    window.contentView = host
+    window.hold(host)
     window.setContentSize(size)
     window.center()
     return window

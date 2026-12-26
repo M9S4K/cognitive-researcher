@@ -77,6 +77,7 @@ import Testing
     let model = AppModel()
 
     init() throws {
+        _ = NSApplication.shared
         let fonts = URL(filePath: #filePath).deletingLastPathComponent()
             .appending(path: "../../Support/Fonts").standardizedFileURL
         for font in try FileManager.default.contentsOfDirectory(at: fonts, includingPropertiesForKeys: nil)
@@ -118,7 +119,7 @@ import Testing
         try draw(IntroductionView(model: model, page: 0), "4-introduction-1", size)
         try draw(IntroductionView(model: model, page: 1), "4-introduction-2", size)
         try draw(IntroductionView(model: model, page: 2), "4-introduction-3", size)
-        try draw(SettingsView {}, "9-settings", CGSize(width: 460, height: 400))
+        try draw(SettingsView {}, "9-settings", SettingsView.size)
     }
 
     @Test func theScriptPanel() throws {
@@ -170,6 +171,49 @@ import Testing
         var bare = saved
         bare.record.insights = nil
         try draw(InsightsView(document: InsightsDocument(bare), model: model), "8-insights-none", size)
+    }
+
+    /// Opens the app's own windows, which the pictures don't use, and checks they keep their
+    /// size. It can't stand in for launching the app: a layout crash seen there passed here.
+    @Test func realWindowsSettle() {
+        // So an exception AppKit catches fails the test instead of only being logged.
+        UserDefaults.standard.register(defaults: ["NSApplicationCrashOnExceptions": true])
+        let live = interview(.recording)
+        let size = CGSize(width: 760, height: 620)
+        let windows = [
+            makeWindow(title: "Setup", size: size, content: SetupView(model: model)),
+            makeWindow(title: "Home", size: size, content: MainView(model: model)),
+            makeWindow(title: "Settings", size: SettingsView.size, content: SettingsView {}),
+            makeWindow(
+                title: "Resizable", size: size, minSize: CGSize(width: 500, height: 400),
+                content: HomeView(model: model)),
+            FloatingPanel(size: PanelDock.size, content: ScriptPanelView(interview: live, model: model)),
+        ]
+        for window in windows {
+            let size = window.frame.size
+            window.makeKeyAndOrderFront(nil)
+            settle()
+            #expect(window.frame.size == size)
+            window.close()
+        }
+        let card = CardPanel(content: CueView(interview: live))
+        var measured = CGSize.zero
+        card.show { measured = $0; return .zero }
+        settle()
+        #expect(measured.width > 100 && measured.height > 40)
+        // Windows round up to whole points.
+        #expect(abs(card.panel.frame.width - measured.width) <= 1)
+        #expect(abs(card.panel.frame.height - measured.height) <= 1)
+        card.close()
+    }
+
+    private func settle() {
+        let end = Date.now + 0.7
+        while Date.now < end {
+            if let event = NSApp.nextEvent(matching: .any, until: end, inMode: .default, dequeue: true) {
+                NSApp.sendEvent(event)
+            }
+        }
     }
 
     private func draw(_ view: some View, _ name: String, _ size: CGSize?) throws {
