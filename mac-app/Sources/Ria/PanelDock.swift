@@ -5,8 +5,8 @@ enum PanelDock {
     enum Side: CaseIterable { case left, right }
 
     static let size = CGSize(width: 397, height: 800)
-    /// How small the panel gets while it is being carried.
-    static let carriedScale = 0.34
+    /// How near a side edge of the panel has to come to that edge of the screen to dock there.
+    static let reach: CGFloat = 60
 
     /// The whole panel shrinks a little on a screen too short for it.
     static func scale(on screen: CGRect) -> CGFloat { min(1, (screen.height - 12) / size.height) }
@@ -16,16 +16,12 @@ enum PanelDock {
         return CGSize(width: size.width * scale, height: size.height * scale)
     }
 
-    /// The dashed areas to drop the panel in.
-    static func zone(_ side: Side, on screen: CGRect) -> CGRect {
-        let size = CGSize(width: min(360, screen.width * 0.26), height: min(800, screen.height - 24))
-        return CGRect(
-            x: side == .left ? screen.minX + 40 : screen.maxX - 40 - size.width, y: screen.midY - size.height / 2,
-            width: size.width, height: size.height)
-    }
-
-    static func side(at pointer: CGPoint, on screen: CGRect) -> Side? {
-        Side.allCases.first { zone($0, on: screen).contains(pointer) }
+    /// The side a dragged panel would dock to if it were let go here. It goes by the panel
+    /// rather than the pointer, so it doesn't matter where the header was grabbed.
+    static func side(for panel: CGRect, on screen: CGRect) -> Side? {
+        if panel.minX < screen.minX + reach { return .left }
+        if panel.maxX > screen.maxX - reach { return .right }
+        return nil
     }
 
     static func docked(_ side: Side, on screen: CGRect) -> CGRect {
