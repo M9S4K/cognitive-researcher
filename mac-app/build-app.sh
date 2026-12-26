@@ -9,6 +9,8 @@ app=build/Ria.app
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS"
 cp Support/Info.plist "$app/Contents/Info.plist"
+mkdir -p "$app/Contents/Resources"
+cp -R Support/Fonts Support/Ria.icns "$app/Contents/Resources/"
 cp "$(swift build -c release --show-bin-path)/Ria" "$app/Contents/MacOS/Ria"
 codesign --force --sign - "$app"
 echo "Built $PWD/$app"

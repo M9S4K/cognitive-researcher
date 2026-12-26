@@ -8,5 +8,6 @@ let package = Package(
         .target(name: "RiaKit"),
         .executableTarget(name: "Ria", dependencies: ["RiaKit"]),
         .testTarget(name: "RiaKitTests", dependencies: ["RiaKit"]),
+        .testTarget(name: "RiaTests", dependencies: ["Ria", "RiaKit"]),
     ]
 )

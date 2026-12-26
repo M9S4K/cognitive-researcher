@@ -7,28 +7,42 @@ struct RiaApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
-        Window("Ria", id: "session") {
-            SessionView(session: delegate.session)
-                .task { await delegate.session.prepareModel() }
+        // Ria stays here between interviews so it can say when the next one is close.
+        MenuBarExtra("Ria", systemImage: "waveform") {
+            Button("Open Ria") { delegate.model.showHome() }
+            Button("Settings…") { delegate.model.showSettings() }
+            Divider()
+            Button("Quit Ria") { NSApp.terminate(nil) }
         }
-        .defaultSize(width: 397, height: 700)
-        .windowResizability(.contentMinSize)
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { delegate.model.showSettings() }.keyboardShortcut(",")
+            }
+            CommandGroup(replacing: .newItem) {
+                Button("Choose a Script…") { delegate.model.pickScript() }.keyboardShortcut("o")
+            }
+        }
     }
 }
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let session = InterviewSession()
+    let model = AppModel()
 
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        !session.isUnderway
+    func applicationDidFinishLaunching(_ notification: Notification) { model.launch() }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if !hasVisibleWindows { model.showHome() }
+        return true
     }
 
     /// Quitting mid-interview ends it properly instead of losing the last words.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard session.isUnderway else { return .terminateNow }
+        guard let session = model.interview?.session, session.isUnderway else { return .terminateNow }
         Task {
-            await session.finish()
+            await model.finishInterview()
             while session.phase == .finishing { try? await Task.sleep(for: .milliseconds(100)) }
             sender.reply(toApplicationShouldTerminate: true)
         }

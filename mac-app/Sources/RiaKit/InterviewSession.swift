@@ -16,6 +16,8 @@ public final class InterviewSession {
     public private(set) var isDownloadingModel = false
     /// The folder holding this interview's audio and transcript.
     public private(set) var folderURL: URL?
+    /// Called with every line once its words are settled.
+    @ObservationIgnored var onSettledLine: ((TranscriptLine) -> Void)?
 
     private var folder: SessionFolder?
     private var clock = SessionClock()
@@ -28,6 +30,14 @@ public final class InterviewSession {
     private var keepAwake: (any NSObjectProtocol)?
 
     public init() {}
+
+    /// A session part-way through, for tests.
+    init(phase: Phase, transcript: Transcript, elapsed: TimeInterval) {
+        self.phase = phase
+        self.transcript = transcript
+        clock.resume(at: 0)
+        clock.pause(at: elapsed)
+    }
 
     public var isUnderway: Bool {
         switch phase {
@@ -165,7 +175,9 @@ public final class InterviewSession {
 
     private func receive(_ update: LiveTranscriber.Update) {
         transcript.apply(update.line, isFinal: update.isFinal)
-        if update.isFinal { save() }
+        guard update.isFinal else { return }
+        save()
+        if !update.line.text.isEmpty { onSettledLine?(update.line) }
     }
 
     private func installModel() async throws {
@@ -202,6 +214,8 @@ public final class InterviewSession {
     private func save() {
         do { try folder?.save(transcript) } catch { problem = error.localizedDescription }
     }
+
+    func report(_ error: any Error) { problem = error.localizedDescription }
 
     private func problemReporter() -> ProblemHandler {
         { [weak self] error in

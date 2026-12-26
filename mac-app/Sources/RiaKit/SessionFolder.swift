@@ -25,9 +25,13 @@ struct SessionFolder: Sendable {
     func save(_ transcript: Transcript) throws {
         try Data(transcript.markdown.utf8)
             .write(to: url.appending(path: "transcript.md"), options: .atomic)
+        try Self.write(transcript.lines, to: url)
+    }
+
+    static func write(_ lines: [TranscriptLine], to folder: URL) throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(transcript.lines)
-            .write(to: url.appending(path: "transcript.json"), options: .atomic)
+        try encoder.encode(lines)
+            .write(to: folder.appending(path: "transcript.json"), options: .atomic)
     }
 }
