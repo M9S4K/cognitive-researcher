@@ -63,12 +63,13 @@ struct Claude: Sendable {
         return request
     }
 
+    private struct Reply: Decodable {
+        struct Block: Decodable { var type: String; var text: String? }
+        var stop_reason: String?
+        var content: [Block]
+    }
+
     static func answer<Answer: Decodable>(from data: Data) throws -> Answer {
-        struct Reply: Decodable {
-            struct Block: Decodable { var type: String; var text: String? }
-            var stop_reason: String?
-            var content: [Block]
-        }
         let reply = try JSONDecoder().decode(Reply.self, from: data)
         guard reply.stop_reason == "end_turn",
             let text = reply.content.last(where: { $0.type == "text" })?.text

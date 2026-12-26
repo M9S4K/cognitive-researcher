@@ -126,17 +126,17 @@ extension InterviewScript {
 
         init(_ raw: String) {
             text = raw
-            if let match = raw.firstMatch(of: /^#{1,6}\s+(.+)$/) {
+            if let match = raw.firstMatch(of: #/^#{1,6}\s+(.+)$/#) {
                 text = String(match.1)
                 isMarkedHeading = true
-            } else if let match = raw.wholeMatch(of: /\*\*([^*]+)\*\*/) {
+            } else if let match = raw.wholeMatch(of: #/\*\*([^*]+)\*\*/#) {
                 text = String(match.1)
                 isMarkedHeading = !text.hasSuffix("?")
-            } else if let match = raw.firstMatch(of: /^(?:[Qq]\s?)?\(?\d{1,3}(?:\.\d{1,2})*[.):]?\s+(.+)$/),
-                raw.first?.isNumber != true || raw.contains(/^\d[\d.]*[.):]/) {
+            } else if let match = raw.firstMatch(of: #/^(?:[Qq]\s?)?\(?\d{1,3}(?:\.\d{1,2})*[.):]?\s+(.+)$/#),
+                raw.first?.isNumber != true || raw.contains(#/^\d[\d.]*[.):]/#) {
                 text = String(match.1)
                 marker = .number
-            } else if let match = raw.firstMatch(of: /^(?:[-*•◦▪‣⁃·–]|[a-z][.)])\s+(.+)$/) {
+            } else if let match = raw.firstMatch(of: #/^(?:[-*•◦▪‣⁃·–]|[a-z][.)])\s+(.+)$/#) {
                 text = String(match.1)
                 marker = .bullet
             }
@@ -147,7 +147,7 @@ extension InterviewScript {
         func isHeading(before next: Line?) -> Bool {
             guard let next else { return false }
             if isMarkedHeading { return true }
-            if text.contains(/^(?i)(section|part)\s+\d+\b/), wordCount <= 12 { return true }
+            if text.contains(#/^(?i)(section|part)\s+\d+\b/#), wordCount <= 12 { return true }
             guard let last = text.last, !".?!,;".contains(last), wordCount <= 8 else { return false }
             switch marker {
             case nil: return true
@@ -160,7 +160,7 @@ extension InterviewScript {
         /// "Section 2 - Warm up" and "Warm up:" are both called "Warm up".
         var sectionName: String {
             let name = text
-                .replacing(/^(?i)(section|part)\s+\d+\s*[-–—:.]*\s*/, with: "")
+                .replacing(#/^(?i)(section|part)\s+\d+\s*[-–—:.]*\s*/#, with: "")
                 .trimmingCharacters(in: CharacterSet(charactersIn: ": "))
             return name.isEmpty ? text : name
         }
