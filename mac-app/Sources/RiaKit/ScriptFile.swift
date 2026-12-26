@@ -9,6 +9,11 @@ public enum ScriptFile {
         return named + [.pdf, .rtf, .plainText, .html]
     }()
 
+    public static func canOpen(_ url: URL) -> Bool {
+        guard let type = UTType(filenameExtension: url.pathExtension.lowercased()) else { return false }
+        return types.contains { type.conforms(to: $0) }
+    }
+
     @MainActor
     public static func read(_ url: URL) throws -> InterviewScript {
         let name = url.deletingPathExtension().lastPathComponent
@@ -30,7 +35,7 @@ public enum ScriptFile {
                 var encoding = String.Encoding.utf8
                 return try String(contentsOf: url, usedEncoding: &encoding)
             }
-            guard types.contains(where: type.conforms) else { throw CocoaError(.fileReadUnsupportedScheme) }
+            guard canOpen(url) else { throw CocoaError(.fileReadUnsupportedScheme) }
             return try NSAttributedString(url: url, options: [:], documentAttributes: nil).string
         } catch {
             throw RiaError.unreadableScript(name: url.lastPathComponent)

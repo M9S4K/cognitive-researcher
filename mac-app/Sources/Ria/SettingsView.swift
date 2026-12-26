@@ -2,6 +2,7 @@ import RiaKit
 import SwiftUI
 
 struct SettingsView: View {
+    let onSetup: () -> Void
     @State private var key = ""
     @State private var hasKey = ClaudeKey.load() != nil
     @State private var problem: String?
@@ -32,6 +33,7 @@ struct SettingsView: View {
             if let problem { ProblemText(problem) }
             Text("With a key, the words of the interview and your script are sent to Claude as text. Audio, your own notes, and the names in your calendar stay on this Mac. Anthropic keeps what is sent for 30 days, so cover that in your consent form.")
                 .foregroundStyle(Color.riaQuiet)
+            Button("Calendar…", action: onSetup).buttonStyle(SmallButtonStyle(height: 29))
             Spacer(minLength: 0)
         }
         .font(.inter(13))

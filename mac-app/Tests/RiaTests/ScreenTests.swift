@@ -32,6 +32,16 @@ import Testing
         ])
         #expect(sorted.map(\.name) == ["DT - UT script", "Old interview script", "Invoice"])
     }
+
+    @Test func findsTheScriptAnInviteNames() {
+        let documents = ["ET - interview script", "interview", "Notes"].map {
+            ScriptDocument(url: URL(filePath: "/tmp/\($0).docx"), edited: .now)
+        }
+        var meeting = Meeting(id: "1", title: "Call", start: .now, end: .now, link: nil)
+        #expect(ScriptChoices.named(in: meeting, among: documents) == nil)
+        meeting.notes = "Hi Sarah, we'll use ET - Interview Script.docx on the day."
+        #expect(ScriptChoices.named(in: meeting, among: documents)?.name == "ET - interview script")
+    }
 }
 
 /// Draws every screen, which catches views that crash, and keeps the pictures when
@@ -101,13 +111,14 @@ import Testing
 
     @Test func beforeTheInterview() throws {
         let size = CGSize(width: 760, height: 620)
+        try draw(SetupView(model: model).background(Color.riaShell), "0-setup", size)
         try draw(HomeView(model: model).background(Color.riaShell), "0-home", size)
         try draw(PickerView(model: model), "2-picker", size)
         try draw(ScriptPage(script: Self.script), "3-script", size)
         try draw(IntroductionView(model: model, page: 0), "4-introduction-1", size)
         try draw(IntroductionView(model: model, page: 1), "4-introduction-2", size)
         try draw(IntroductionView(model: model, page: 2), "4-introduction-3", size)
-        try draw(SettingsView(), "9-settings", CGSize(width: 460, height: 400))
+        try draw(SettingsView {}, "9-settings", CGSize(width: 460, height: 400))
     }
 
     @Test func theScriptPanel() throws {

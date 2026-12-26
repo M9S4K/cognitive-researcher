@@ -9,6 +9,7 @@ struct MainView: View {
     var body: some View {
         Group {
             switch model.screen {
+            case .setup: SetupView(model: model)
             case .home: HomeView(model: model)
             case .picker: PickerView(model: model)
             case .review: ReviewView(model: model)
@@ -74,7 +75,7 @@ struct HomeView: View {
                         .foregroundStyle(Color.riaQuiet)
                 }
                 ForEach(model.meetings.upcoming.prefix(4)) { meeting in
-                    MeetingRow(meeting: meeting) { model.prepare(meeting) }
+                    MeetingRow(meeting: meeting, hasScript: model.suggestedScript(for: meeting) != nil) { model.prepare(meeting) }
                 }
             } else {
                 HStack {
@@ -82,14 +83,7 @@ struct HomeView: View {
                         .font(.inter(14))
                         .foregroundStyle(Color.riaQuiet)
                     Spacer()
-                    Button("Connect your calendar") {
-                        if model.meetings.canAsk {
-                            Task { await model.meetings.connect() }
-                        } else if let settings = URL(
-                            string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") {
-                            NSWorkspace.shared.open(settings)
-                        }
-                    }
+                    Button("Connect your calendar") { model.showSetup() }
                     .buttonStyle(SmallButtonStyle(height: 29))
                 }
             }
@@ -133,13 +127,14 @@ struct HomeView: View {
 
 private struct MeetingRow: View {
     let meeting: Meeting
+    let hasScript: Bool
     let onPrepare: () -> Void
 
     var body: some View {
         Button(action: onPrepare) {
             Row(title: meeting.title,
                 detail: meeting.start.formatted(.dateTime.weekday(.wide).hour().minute()),
-                action: ScriptChoices.script(for: meeting) == nil ? "Choose script" : "Review script")
+                action: hasScript ? "Review script" : "Choose script")
         }
         .buttonStyle(.plain)
     }
@@ -266,7 +261,7 @@ struct PickerView: View {
         .foregroundStyle(.white)
         .onAppear { isSearching = true }
         .onChange(of: results) { _, results in
-            if let selected, !results.contains(selected) { select(search.isEmpty ? nil : results.first) }
+            if let selected, selected != invited, !results.contains(selected) { select(search.isEmpty ? nil : results.first) }
             if selected == nil, !search.isEmpty { select(results.first) }
         }
         .onKeyPress(.downArrow) { move(1) }
@@ -303,25 +298,15 @@ struct PickerView: View {
 
     private var list: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if search.isEmpty, let invited {
+                SmallCaps("Named in this invite").padding(.leading, 12)
+                row(invited).padding(.bottom, 10)
+            }
             SmallCaps(search.isEmpty ? "Recent" : "Results").padding(.leading, 12)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(results) { document in
-                        Button { select(document) } label: {
-                            HStack(spacing: 8) {
-                                Image(nsImage: NSWorkspace.shared.icon(forFile: document.url.path(percentEncoded: false)))
-                                    .resizable()
-                                    .frame(width: 18, height: 18)
-                                Text(document.name).font(.inter(14)).lineLimit(1)
-                                Spacer(minLength: 0)
-                            }
-                            .padding(.horizontal, 12)
-                            .frame(height: 34)
-                            .background(.white.opacity(document == selected ? 0.1 : 0), in: .rect(cornerRadius: 8))
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(document == selected ? .isSelected : [])
+                        row(document)
                     }
                 }
             }
@@ -368,6 +353,28 @@ struct PickerView: View {
             .padding(20)
         }
         .background(Color.riaCard)
+    }
+
+    private var invited: ScriptDocument? {
+        model.meeting.flatMap { ScriptChoices.named(in: $0, among: model.library.documents) }
+    }
+
+    private func row(_ document: ScriptDocument) -> some View {
+        Button { select(document) } label: {
+            HStack(spacing: 8) {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: document.url.path(percentEncoded: false)))
+                    .resizable()
+                    .frame(width: 18, height: 18)
+                Text(document.name).font(.inter(14)).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 34)
+            .background(.white.opacity(document == selected ? 0.1 : 0), in: .rect(cornerRadius: 8))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(document == selected ? .isSelected : [])
     }
 
     private func select(_ document: ScriptDocument?) {

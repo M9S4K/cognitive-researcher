@@ -8,7 +8,7 @@ import SwiftUI
 @MainActor
 @Observable
 final class AppModel {
-    enum Screen { case home, picker, review, introduction }
+    enum Screen { case setup, home, picker, review, introduction }
 
     let meetings = Meetings()
     let library = ScriptLibrary()
@@ -37,7 +37,9 @@ final class AppModel {
     func launch() {
         pastInterviews = SavedInterview.all()
         meetings.refresh()
-        showHome()
+        // Only once the researcher has let Ria into their folders, so macOS doesn't ask at launch.
+        if UserDefaults.standard.bool(forKey: "hasSearched") { Task { await library.look() } }
+        if UserDefaults.standard.bool(forKey: "hasSetUp") { showHome() } else { show(.setup) }
         watch = Task { [weak self] in
             while !Task.isCancelled {
                 self?.announceNextMeeting()
@@ -67,11 +69,19 @@ final class AppModel {
 
     func showSettings() {
         let window = settingsWindow ?? makeWindow(
-            title: "Ria Settings", size: CGSize(width: 460, height: 400), content: SettingsView())
+            title: "Ria Settings", size: CGSize(width: 460, height: 400), content: SettingsView { [weak self] in self?.showSetup() })
         settingsWindow = window
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
     }
+
+    func finishSetup() {
+        UserDefaults.standard.set(true, forKey: "hasSetUp")
+        settingsWindow?.close()
+        showHome()
+    }
+
+    func showSetup() { show(.setup) }
 
     // MARK: - The meeting card
 
@@ -85,7 +95,7 @@ final class AppModel {
         }
         guard let next, let screen = NSScreen.main?.visibleFrame else { return }
         let card = CardPanel(content: MeetingCard(
-            meeting: next, scriptName: ScriptChoices.script(for: next)?.lastPathComponent,
+            meeting: next, scriptName: suggestedScript(for: next)?.lastPathComponent,
             onReview: { [weak self] in self?.prepare(next) },
             onChange: { [weak self] in self?.pickScript(for: next) },
             onSnooze: { [weak self] in
@@ -103,9 +113,13 @@ final class AppModel {
 
     // MARK: - Choosing the script
 
-    /// Straight to the review when the meeting already has its script.
+    func suggestedScript(for meeting: Meeting) -> URL? {
+        ScriptChoices.suggestion(for: meeting, among: library.documents)
+    }
+
+    /// Straight to the review when Ria has a script to suggest. It can be changed there.
     func prepare(_ meeting: Meeting) {
-        if let url = ScriptChoices.script(for: meeting) {
+        if let url = suggestedScript(for: meeting) {
             self.meeting = meeting
             closeMeetingCard()
             open(url)
@@ -118,6 +132,7 @@ final class AppModel {
         if let meeting { self.meeting = meeting }
         closeMeetingCard()
         problem = nil
+        UserDefaults.standard.set(true, forKey: "hasSearched")
         show(.picker)
         Task { await library.look() }
     }
@@ -136,7 +151,7 @@ final class AppModel {
             script = try ScriptFile.read(url)
             scriptName = url.lastPathComponent
             problem = nil
-            if let meeting { ScriptChoices.choose(url, for: meeting, among: meetings.upcoming) }
+            ScriptChoices.choose(url, for: meeting, among: meetings.upcoming)
             show(.review)
         } catch {
             problem = error.localizedDescription
