@@ -34,6 +34,21 @@ public struct InterviewScript: Codable, Equatable, Sendable {
     }
 }
 
+extension InterviewScript {
+    /// Sections that ask something. A greeting to read out isn't one the researcher plans by.
+    public var questionSections: Int { sections.count { $0.items.contains(where: \.isQuestion) } }
+
+    /// Roughly how long the interview will take, to the nearest 5 minutes: reading at 140 words
+    /// a minute, with 65 seconds for each answer and 15 after each thing said.
+    public var estimatedMinutes: Int {
+        let seconds = items.reduce(0.0) { total, item in
+            let words = item.text.split(whereSeparator: \.isWhitespace).count
+            return total + Double(words) / 140 * 60 + (item.isQuestion ? 65 : 15)
+        }
+        return max(5, Int((seconds / 300).rounded()) * 5)
+    }
+}
+
 // MARK: - Reading a script out of plain text
 
 extension InterviewScript {

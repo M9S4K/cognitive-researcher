@@ -1,308 +1,398 @@
 import RiaKit
 import SwiftUI
 
-/// The one panel that stays up during the call.
+/// The one panel that stays up during the call. Everything sits where v6.21 puts it, on a
+/// 397 by 800 sheet: the header, the script on its card, and the notes drawer below.
 struct ScriptPanelView: View {
-    let interview: Interview
+    let state: PanelState
     let model: AppModel
-    @State var showsNotes = false
-    @State var showsTranscript = false
-    @State private var quoteFlash: String?
 
-    private var session: InterviewSession { interview.session }
+    private var phase: InterviewSession.Phase { state.phase }
+    private var isDone: Bool { phase == .finished }
+    /// Where the script ends and the notes bar begins.
+    private var floor: CGFloat { state.isNotesOpen ? 623.5 : 769.5 }
+
+    private var shape: UnevenRoundedRectangle { PanelDock.shape(dockedAt: state.dockedAt) }
 
     var body: some View {
-        ZStack {
-            if session.phase == .finished {
-                CompleteView(interview: interview, model: model)
-            } else {
-                VStack(spacing: 0) {
-                    header
-                    card
-                    notes
+        ZStack(alignment: .topLeading) {
+            Group {
+                ScriptCard(state: state)
+                    .frame(width: 388, height: 712)
+                    .offset(x: 4.5, y: 81.5)
+                if state.isMovingOn {
+                    Countdown(interview: state.interview)
+                        .frame(width: 397, height: 18)
+                        .offset(y: state.isNotesOpen ? 591 : 737)
                 }
+                NotesDrawer(state: state)
+                    .frame(width: 387, height: 172)
+                    .offset(x: 5.5, y: floor)
+                aboveNotes
+                PanelHeader(state: state, model: model)
             }
+            .opacity(isDone ? 0 : 1)
+            .allowsHitTesting(!isDone)
+            .animation(Motion.swap(0.2), value: isDone)
+            if isDone { CompleteView(interview: state.interview, model: model) }
         }
+        .animation(Motion.drawer(), value: state.isNotesOpen)
+        .frame(width: 397, height: 800, alignment: .topLeading)
         .foregroundStyle(.white)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.riaShell)
-        .clipShape(.rect(cornerRadius: 26))
-        .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(.white.opacity(0.13)))
-        .preferredColorScheme(.dark)
-        .animation(.spring(duration: 0.4, bounce: 0.05), value: showsNotes)
-        .onChange(of: interview.freshProbes) { model.updateCue() }
-        .onChange(of: interview.suggestedSection) { model.updateCue() }
-        .onChange(of: session.phase) { model.updateCue() }
-    }
-
-    // MARK: - Header
-
-    private var header: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 8) {
-                if session.isUnderway { status }
-                Text("Research Script").font(.mona(20)).allowsHitTesting(false)
-            }
-            Spacer()
-            controls
-        }
-        .padding(.leading, 24)
-        .padding(.trailing, 24)
-        .frame(height: 82)
-        .background(WindowDragArea { model.settlePanel($0) })
-        .overlay(alignment: .top) {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 12))
-                .foregroundStyle(.white.opacity(0.25))
-                .padding(.top, 5)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-    }
-
-    private var status: some View {
-        HStack(spacing: 6) {
-            switch session.phase {
-            case .recording:
-                Image(systemName: "waveform")
-                    .foregroundStyle(Color.riaLive)
-                    .symbolEffect(.variableColor.iterative)
-                Text(interview.takesNotes ? "RIA IS TAKING NOTES" : "RIA IS RECORDING")
-            case .paused:
-                Image(systemName: "pause.fill")
-                Text("RIA IS PAUSED")
-            case .finishing:
-                Text("FINISHING UP")
-            default:
-                Text(session.isDownloadingModel ? "GETTING THE SPEECH MODEL" : "GETTING READY")
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
+        .coordinateSpace(.named("panel"))
+        .environment(\.colorScheme, .dark)
+        .onChange(of: state.sectionIndex) { _, new in state.turned(to: new) }
+        .onChange(of: state.live) {
+            // The new line has to be laid out before it can be scrolled to.
+            Task {
+                try? await Task.sleep(for: .milliseconds(60))
+                state.revealLive()
             }
         }
-        .font(.mona(10, medium: false))
-        .tracking(0.4)
-        .foregroundStyle(Color(hex: 0xD2D2D2))
-        .frame(height: 11)
-        .allowsHitTesting(false)
+        .onChange(of: state.interview.probeOffers) { model.updateCue() }
+        .onChange(of: state.interview.freshProbes.isEmpty) { model.updateCue() }
+        .onChange(of: state.interview.suggestedSection) { model.updateCue() }
+        .onChange(of: state.interview.session.phase) { model.updateCue() }
     }
 
-    @ViewBuilder private var controls: some View {
-        switch session.phase {
-        case .idle:
-            VStack(spacing: 4) {
-                Button("Start Recording") { Task { await interview.start() } }
-                    .buttonStyle(PillButtonStyle(fill: .riaGreen, text: .riaMint))
-                    .keyboardShortcut(.return, modifiers: .command)
-                Text("Always ask for consent").font(.inter(10))
+    /// The transcript, "Quote taken" and anything that has gone wrong, resting on the notes bar.
+    private var aboveNotes: some View {
+        VStack(alignment: .trailing, spacing: 8) {
+            if state.isTranscriptOpen {
+                TranscriptBox(session: state.interview.session, phase: phase)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("panel")) } action: { state.transcriptFrame = $0 }
+                    .transition(.asymmetric(
+                        insertion: .init(RiseTransition(from: 8, to: 8, blur: 4)),
+                        removal: .init(RiseTransition(from: 4, to: 4, blur: 3))))
+                    .padding(.trailing, 11.5)
             }
-        case .preparing, .finishing:
-            ProgressView().controlSize(.small)
-        case .recording, .paused:
-            VStack(alignment: .trailing, spacing: 8) {
-                TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                    Text(session.elapsed.clockText).font(.geistMono(10)).foregroundStyle(Color.riaQuiet)
-                }
-                HStack(spacing: 6) {
-                    if session.phase == .paused {
-                        Button { Task { await model.finishInterview() } } label: {
-                            icon("stop.fill", Color(hex: 0xC0504D), "End")
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.horizontal, 8)
-                        Button { session.resume() } label: { icon("play.fill", .riaLive, "Resume") }
-                            .buttonStyle(SmallButtonStyle(isOn: true, height: 29))
-                            .keyboardShortcut("p")
-                    } else {
-                        Button { session.pause() } label: { icon("pause.fill", .white, "Pause") }
-                            .buttonStyle(SmallButtonStyle(isOn: true, height: 29))
-                            .keyboardShortcut("p")
-                    }
-                }
-            }
-        case .finished:
-            EmptyView()
-        }
-    }
-
-    private func icon(_ name: String, _ color: Color, _ text: String) -> some View {
-        HStack(spacing: 5) {
-            Image(systemName: name).font(.system(size: 9)).foregroundStyle(color)
-            Text(text).font(.inter(11, .medium))
-        }
-        .contentShape(.rect)
-    }
-
-    // MARK: - The script
-
-    private var card: some View {
-        VStack(spacing: 0) {
-            sectionBar
-            ScrollViewReader { scroll in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 44) {
-                        ForEach(interview.section.items) { item in
-                            ItemView(
-                                item: item, state: interview.progress.state(of: item.id),
-                                probes: interview.probes[item.id] ?? []
-                            ) { interview.toggle(item) }
-                            .id(item.id)
-                        }
-                    }
-                    .padding(.horizontal, 26)
-                    .padding(.top, 34)
-                    .padding(.bottom, 90)
-                }
-                .scrollIndicators(.never)
-                .onChange(of: interview.progress.live) { _, live in
-                    guard let live else { return }
-                    withAnimation(.easeOut(duration: 0.4)) { scroll.scrollTo(live, anchor: .center) }
-                }
-            }
-            .id(interview.progress.sectionIndex)
-            .transition(.opacity.combined(with: .offset(y: 6)))
-        }
-        .animation(.easeOut(duration: 0.4), value: interview.progress.sectionIndex)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .bottom) {
-            VStack(alignment: .trailing, spacing: 0) {
-                if showsTranscript { TranscriptBox(transcript: session.transcript).padding(.horizontal, 7) }
-                cardFoot
+            if let problem, !isDone {
+                ProblemText(problem)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 4)
             }
         }
-        .background(Color.riaCard)
-        .clipShape(.rect(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.05)))
-        .padding(.horizontal, 5)
-    }
-
-    private var sectionBar: some View {
-        HStack(spacing: 10) {
-            sectionButton("chevron.left", "Previous section", by: -1)
-                .keyboardShortcut("[")
-            Rectangle().fill(.white.opacity(0.12)).frame(height: 1)
-            Text(interview.section.title)
-                .font(.mona(18))
-                .foregroundStyle(Color(hex: 0xD3D3D3))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .layoutPriority(1)
-                .accessibilityAddTraits(.isHeader)
-            Rectangle().fill(.white.opacity(0.12)).frame(height: 1)
-            sectionButton("chevron.right", "Next section", by: 1)
-                .keyboardShortcut("]")
-        }
-        .padding(.horizontal, 10)
-        .padding(.top, 18)
-    }
-
-    private func sectionButton(_ image: String, _ name: String, by step: Int) -> some View {
-        let isPossible = interview.script.sections.indices.contains(interview.progress.sectionIndex + step)
-        return Button { interview.moveSection(by: step) } label: {
-            Image(systemName: image)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.white.opacity(0.45))
-                .frame(width: 22, height: 22)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .disabled(!isPossible)
-        .opacity(isPossible ? 1 : 0)
-        .help(name)
-        .accessibilityLabel(name)
-    }
-
-    /// The fade at the bottom, and whatever Ria needs to say there.
-    private var cardFoot: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let movesOnAt = interview.movesOnAt {
-                Button { interview.stopMovingOn() } label: {
-                    HStack(spacing: 8) {
-                        Text("Moving to the next section")
-                        TimelineView(.animation) { context in
-                            let left = movesOnAt.timeIntervalSince(context.date) / Interview.moveOnDelay
-                            Circle().trim(from: 0, to: max(0, left))
-                                .stroke(.white, lineWidth: 2)
-                                .rotationEffect(.degrees(-90))
-                                .frame(width: 10, height: 10)
-                        }
-                        Text("Stay here").underline()
-                    }
-                    .font(.inter(11, .medium))
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.plain)
-            }
-            if let footProblem {
-                ProblemText(footProblem)
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.bottom, showsTranscript && isFootEmpty ? 0 : 12)
-        .padding(.top, showsTranscript ? 7 : 50)
-        .frame(maxWidth: .infinity)
-        .background {
-            LinearGradient(colors: [.riaCard.opacity(0), .riaCard], startPoint: .top, endPoint: .init(x: 0.5, y: 0.55))
+        .padding(.bottom, state.isMovingOn ? 34 : 8)
+        .frame(width: 397, height: floor, alignment: .bottomTrailing)
+        .overlay(alignment: .bottomTrailing) {
+            Text(state.flash)
+                .font(.inter(9, .medium))
+                .tracking(0.2)
+                .foregroundStyle(.white.opacity(0.62))
+                .shadow(color: .black.opacity(0.7), radius: 1.5, y: 1)
+                .opacity(state.isFlashing ? 1 : 0)
+                .blur(radius: state.isFlashing ? 0 : 3)
+                .animation(Motion.swap(state.isFlashing ? 0.22 : 0.52), value: state.isFlashing)
+                .padding(.trailing, 20.5)
+                .padding(.bottom, state.isTranscriptOpen ? 184 : 8)
                 .allowsHitTesting(false)
         }
+        .animation(Motion.drawer(0.32), value: state.isMovingOn)
     }
 
-    private var footProblem: String? { session.problem ?? silentCall ?? interview.assistantProblem }
-
-    private var isFootEmpty: Bool { interview.movesOnAt == nil && footProblem == nil }
+    private var problem: String? {
+        guard state.rehearsal == nil else { return nil }
+        return state.interview.session.problem ?? silentCall ?? state.interview.assistantProblem
+    }
 
     /// The likeliest cause of a one-sided recording, said while there's time to fix it.
     private var silentCall: String? {
+        let session = state.interview.session
         guard session.phase == .recording, !session.transcript.lines.isEmpty, session.elapsed > 15,
             !session.hasHeard(.participant)
         else { return nil }
         return "Nothing heard from the call yet. If someone is talking, allow Ria in System Settings, Privacy & Security, Screen & System Audio Recording."
     }
+}
 
-    // MARK: - Your notes
+// MARK: - Header
 
-    private var notes: some View {
-        VStack(spacing: 0) {
+private struct PanelHeader: View {
+    let state: PanelState
+    let model: AppModel
+    @State private var isHovering = false
+
+    private var phase: InterviewSession.Phase { state.phase }
+    private var isIdle: Bool { phase == .idle }
+    private var isPaused: Bool { phase == .paused }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            headline
+            Spacer(minLength: 0)
+            ZStack(alignment: .trailing) {
+                start.swapped(in: isIdle, y: 6)
+                session.swapped(in: phase == .recording || isPaused, y: 6)
+                if phase == .preparing || phase == .finishing { ProgressView().controlSize(.small) }
+            }
+        }
+        .padding(EdgeInsets(top: 20, leading: 24, bottom: 12, trailing: 24))
+        .frame(width: 397, height: 81)
+        .background(PanelDragArea())
+        .background(Color.riaShell)
+        .overlay(alignment: .top) {
+            Icon("handle", 43, 6)
+                .opacity(isHovering || state.isDragging ? 1 : 0.75)
+                .animation(.easeOut(duration: 0.18), value: isHovering)
+                .offset(y: 6)
+                .allowsHitTesting(false)
+        }
+        .onHover { isHovering = $0 }
+    }
+
+    private var headline: some View {
+        VStack(alignment: .leading, spacing: isIdle ? 0 : 8) {
             HStack(spacing: 6) {
-                Button { showsNotes.toggle() } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: showsNotes ? "xmark" : "chevron.up")
-                            .font(.system(size: 9, weight: .bold))
-                            .frame(width: 14)
-                        Text("Your notes").font(.mona(12))
-                        Spacer()
-                    }
-                    .contentShape(.rect)
+                ZStack {
+                    Waveform(isMoving: phase == .recording).swapped(in: !isPaused, scale: 0.25, blur: 4, delay: 0)
+                    Icon("icon-paused", 8.379).swapped(in: isPaused, scale: 0.25, blur: 4, delay: 0)
                 }
-                .buttonStyle(.plain)
-                .keyboardShortcut("n")
-                .accessibilityValue(showsNotes ? "Open" : "Closed")
-                if let quoteFlash {
-                    Text(quoteFlash).font(.inter(10, .medium)).foregroundStyle(.white.opacity(0.62))
-                }
-                Button("Take Quote", action: takeQuote)
-                    .buttonStyle(SmallButtonStyle())
-                    .keyboardShortcut("k")
-                    .disabled(interview.quotable == nil)
-                    .help("Keep the participant’s last words, exactly")
-                Button { showsTranscript.toggle() } label: { Image(systemName: "captions.bubble") }
-                    .buttonStyle(SmallButtonStyle(isOn: showsTranscript))
-                    .keyboardShortcut("t")
-                    .help("Live transcript")
-                    .accessibilityLabel("Live transcript")
+                .frame(width: 9, height: 11)
+                Text(status.uppercased()).fixedSize()
             }
-            .padding(.leading, 12)
-            .padding(.trailing, 10)
-            .frame(height: 35)
-            if showsNotes {
-                NotesView(interview: interview).frame(height: 150)
-            }
+            .font(.mona(10, medium: false))
+            .tracking(0.4)
+            .foregroundStyle(Color(hex: 0xD2D2D2))
+            .padding(.leading, 1)
+            .frame(height: isIdle ? 0 : 11.172)
+            .opacity(isIdle ? 0 : 1)
+            .offset(y: isIdle ? 4 : 0)
+            .blur(radius: isIdle ? 3 : 0)
+            .accessibilityHidden(isIdle)
+            Text("Research Script").font(.mona(20)).frame(height: 24)
+        }
+        .animation(Motion.swap(0.3), value: isIdle)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("panel")) } action: { state.headline = $0 }
+        .allowsHitTesting(false)
+    }
+
+    private var status: String {
+        switch phase {
+        case .paused: "Ria is Paused"
+        case .preparing: state.interview.session.isDownloadingModel ? "Getting the speech model" : "Getting ready"
+        case .finishing: "Finishing up"
+        default: state.rehearsal != nil || state.interview.takesNotes ? "Ria is taking notes" : "Ria is recording"
         }
     }
 
-    private func takeQuote() {
-        quoteFlash = interview.takeQuote() ? "Saved" : "Already saved"
-        Task {
-            try? await Task.sleep(for: .seconds(1.6))
-            quoteFlash = nil
+    private var start: some View {
+        VStack(spacing: 2) {
+            Button { state.start() } label: {
+                Text("Start Recording")
+                    .font(.inter(14, .semibold))
+                    .tracking(-0.14)
+                    .foregroundStyle(Color.riaMint)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(width: 129, height: 35.6)
+            }
+            .buttonStyle(FillButtonStyle(fill: .riaGreen, hover: Color(hex: 0x009544), border: .white.opacity(0.15), shape: .capsule))
+            Text("Always ask for consent").font(.inter(10))
         }
+        .frame(width: 129)
+    }
+
+    private var session: some View {
+        VStack(alignment: .trailing, spacing: 8) {
+            TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+                Text(state.elapsed.clockText)
+                    .font(.geistMono(10))
+                    .tracking(0.2)
+                    .foregroundStyle(Color.riaQuiet.opacity(0.55))
+            }
+            .padding(.horizontal, 9)
+            .frame(height: 11.172)
+            HStack(spacing: 4) {
+                Button { Task { await model.finishInterview() } } label: {
+                    label("icon-end", 12, "End").padding(.horizontal, 9).frame(height: 31)
+                }
+                .buttonStyle(FillButtonStyle(fill: .clear, hover: .white.opacity(0.08), shape: .rect(cornerRadius: 8)))
+                .disabled(state.rehearsal != nil)
+                .swapped(in: isPaused, scale: 0.94)
+                Button { state.togglePause() } label: {
+                    ZStack {
+                        label("icon-pause", 8.379, "Pause").opacity(0.81).swapped(in: !isPaused)
+                        label("icon-resume", 12, "Resume").swapped(in: isPaused)
+                    }
+                    .frame(width: isPaused ? 83 : 79, height: 28.865)
+                }
+                .buttonStyle(FillButtonStyle(
+                    fill: Color(hex: 0x444444), hover: Color(hex: 0x4D4D4D), border: .white.opacity(0.03),
+                    shape: .rect(cornerRadius: 8)))
+                .animation(Motion.swap(0.3), value: isPaused)
+                .accessibilityLabel(isPaused ? "Resume" : "Pause")
+            }
+            .frame(height: 29)
+        }
+    }
+
+    private func label(_ icon: String, _ size: CGFloat, _ text: String) -> some View {
+        HStack(spacing: 4) {
+            Icon(icon, size)
+            Text(text).font(.inter(11, .medium)).fixedSize()
+        }
+    }
+}
+
+/// Three green bars that breathe while Ria listens.
+private struct Waveform: View {
+    let isMoving: Bool
+
+    var body: some View {
+        Icon("icon-waveform", 9, 12.181)
+            .keyframeAnimator(initialValue: 1.0, repeating: isMoving && !Motion.isReduced) { view, height in
+                view.scaleEffect(y: height)
+            } keyframes: { _ in
+                CubicKeyframe(0.62, duration: 0.48)
+                CubicKeyframe(1.12, duration: 0.56)
+                CubicKeyframe(1, duration: 0.56)
+            }
+    }
+}
+
+// MARK: - The script
+
+private struct ScriptCard: View {
+    let state: PanelState
+
+    private var cut: CGFloat { state.isNotesOpen ? 178 : 28 }
+
+    var body: some View {
+        let index = state.drawing(state.sectionIndex)
+        ZStack(alignment: .topLeading) {
+            Color.riaCard
+            ZStack(alignment: .topLeading) {
+                SectionView(state: state, section: state.section, index: index)
+                    .offset(y: state.offset(of: index))
+                    .id(index)
+                    .transition(TurnTransition(state: state, shift: 5))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .animation(Motion.spring, value: state.sectionIndex)
+            LinearGradient(
+                stops: [.init(color: .riaCard, location: 0.34), .init(color: .riaCard.opacity(0), location: 1)],
+                startPoint: .top, endPoint: .bottom)
+                .frame(height: 150)
+                .opacity(state.isScrolled ? 1 : 0)
+                .animation(.easeInOut(duration: 0.2), value: state.isScrolled)
+                .allowsHitTesting(false)
+            sectionBar
+            LinearGradient(
+                stops: [
+                    .init(color: .riaCard.opacity(0), location: 0), .init(color: .riaCard.opacity(0.45), location: 0.3),
+                    .init(color: .riaCard, location: 0.62),
+                ],
+                startPoint: .top, endPoint: .bottom)
+                .frame(height: 84)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, cut)
+                .allowsHitTesting(false)
+            RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.05)).allowsHitTesting(false)
+        }
+        .clipShape(CutCard(cut: cut))
+    }
+
+    private var sectionBar: some View {
+        HStack(spacing: 11) {
+            rule
+            ZStack {
+                Text(state.section.title)
+                    .font(.mona(18))
+                    .foregroundStyle(Color(hex: 0xD3D3D3))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                    .id(state.sectionIndex)
+                    .transition(.asymmetric(insertion: .init(TurnTransition(state: state, shift: 3)), removal: .identity))
+            }
+            .animation(Motion.spring, value: state.sectionIndex)
+            .layoutPriority(1)
+            rule
+        }
+        .padding(.horizontal, 24)
+        .frame(height: 39)
+        .offset(y: 13)
+        .allowsHitTesting(false)
+    }
+
+    private var rule: some View {
+        Rectangle().fill(.white.opacity(0.12)).frame(minWidth: 12, maxWidth: .infinity).frame(height: 1)
+    }
+}
+
+/// The card keeps its size when the notes open. Its bottom edge just moves up.
+private struct CutCard: Shape {
+    var cut: CGFloat
+    var animatableData: CGFloat {
+        get { cut }
+        set { cut = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        Path(roundedRect: CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - cut), cornerRadius: 12)
+    }
+}
+
+/// One section gives way to the next: a cross-fade with a few points of travel, the other
+/// way round when going back.
+private struct TurnTransition: Transition {
+    let state: PanelState
+    let shift: CGFloat
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        let way = phase.value * (state.isGoingBack ? 1 : -1)
+        content
+            .animation(Motion.sectionFade) { $0.opacity(phase.isIdentity ? 1 : 0) }
+            .animation(Motion.spring) { $0.offset(y: way * shift) }
+    }
+}
+
+private struct SectionView: View {
+    let state: PanelState
+    let section: InterviewScript.Section
+    let index: Int
+
+    private var showsSwipeHint: Bool {
+        index == 0 && state.swipeHint != .gone && state.interview.script.sections.count > 1
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 48) {
+                ForEach(section.items) { item in
+                    ItemView(item: item, state: state.state(of: item), probes: state.probes(for: item)) {
+                        // With the notes open, a click on the script only puts them away.
+                        if state.isNotesOpen { state.openNotes(false) } else if state.rehearsal == nil { state.interview.toggle(item) }
+                    }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("section")) } action: {
+                        if index == state.sectionIndex { state.measured(row: item.id, $0) }
+                    }
+                }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                state.measured(lines: height, content: height + (showsSwipeHint ? 31 : 0), in: index)
+            }
+            if showsSwipeHint {
+                Text("Swipe down to the next section")
+                    .font(.inter(12))
+                    .tracking(-0.12)
+                    .foregroundStyle(.white.opacity(0.34))
+                    .frame(height: 17)
+                    .opacity(state.swipeHint == .shown ? 1 : 0)
+                    .offset(y: state.swipeHint == .shown ? 0 : -4)
+            }
+        }
+        .coordinateSpace(.named("section"))
+        .padding(.horizontal, 26)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: 387, alignment: .topLeading)
+        .frame(minHeight: 623, alignment: .topLeading)
+        .contentShape(.rect)
+        .onTapGesture { state.openNotes(false) }
     }
 }
 
@@ -310,203 +400,259 @@ private struct ItemView: View {
     let item: InterviewScript.Item
     let state: ScriptProgress.State
     let probes: [String]
-    let onToggle: () -> Void
+    let onClick: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Button(action: onToggle) {
-                HStack(alignment: .firstTextBaseline, spacing: 0) {
-                    if let number = item.number {
-                        Text("\(number).").monospacedDigit().frame(width: 30, alignment: .leading)
-                    }
-                    Text(item.text).multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
-                }
-                .font(.inter(20))
-                .lineSpacing(6)
-                .contentShape(.rect)
+        Button(action: onClick) {
+            HStack(alignment: .top, spacing: 0) {
+                if let number = item.number { Text("\(number).").frame(width: 30, alignment: .leading) }
+                Text(item.text)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
             }
-            .buttonStyle(.plain)
-            .help(state == .done ? "Click to bring this back" : "Click when this is done")
-            .accessibilityValue(state == .done ? "Done" : state == .live ? "Current question" : "")
+            .font(.inter(20))
+            // Inter's own line is 24.2 tall. v6.21's is 30, with the difference on both sides.
+            .lineSpacing(5.8)
+            .padding(.vertical, 2.9)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(state == .done ? "Done" : state == .live ? "Current question" : "")
+        .accessibilityHint(state == .done ? "Brings this back" : "Puts this away")
+        .overlay(alignment: .bottomLeading) {
             if state == .live, !probes.isEmpty {
-                HStack(spacing: 4) {
-                    ForEach(probes.prefix(3), id: \.self) { probe in
+                HStack(spacing: 4.351) {
+                    ForEach(Array(probes.prefix(3).enumerated()), id: \.element) { index, probe in
                         Text(probe)
                             .font(.inter(10))
                             .foregroundStyle(Color(hex: 0x878787))
                             .lineLimit(1)
-                            .padding(.horizontal, 9)
-                            .frame(height: 18)
+                            .padding(.horizontal, 8.702)
+                            .frame(height: 17.9)
                             .background(Color(hex: 0x202020), in: .rect(cornerRadius: 5))
-                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(0.07)))
+                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(0.05), lineWidth: 0.5))
+                            .arrives(Motion.drawer(0.32), after: Double(index) * 0.07, y: 4)
                     }
                 }
                 .padding(.leading, 25)
-                .transition(.opacity.combined(with: .offset(y: 4)))
+                .offset(y: 20.9)
+                .transition(.identity)
             }
         }
-        .opacity(state == .done ? 0.16 : 1)
-        .animation(.easeOut(duration: 0.48), value: state)
-        .animation(.easeOut(duration: 0.32), value: probes)
+        .opacity(state == .done ? 0.1 : 1)
+        .animation(Motion.curve(0.33, 1, 0.68, 1, 0.48), value: state)
     }
 }
 
-private struct NotesView: View {
+/// Three seconds before the next section. A click goes now.
+private struct Countdown: View {
     let interview: Interview
-    @State private var draft = ""
-    @FocusState private var isTyping: Bool
+    @State private var isHovering = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(interview.notes) { note in
-                    (Text(note.text).font(.inter(12, note.isQuote ? .italic : .regular))
-                        + Text("  \(note.time.clockText)").font(.geistMono(9)).foregroundStyle(Color.riaQuiet))
-                        .lineSpacing(3)
-                        .padding(.leading, note.isQuote ? 10 : 0)
-                        .overlay(alignment: .leading) {
-                            if note.isQuote { Rectangle().fill(.white.opacity(0.25)).frame(width: 2) }
-                        }
-                        .contextMenu { Button("Delete") { interview.removeNote(note.id) } }
-                }
-                TextField("Start typing…", text: $draft)
-                    .textFieldStyle(.plain)
-                    .font(.inter(12))
-                    .focused($isTyping)
-                    .onSubmit {
-                        interview.addNote(draft)
-                        draft = ""
-                        isTyping = true
-                    }
+        HStack(spacing: 5) {
+            Button { interview.moveSection(to: interview.progress.sectionIndex + 1) } label: {
+                Text("Scrolling to next section")
+                    .font(.inter(10))
+                    .frame(height: 18)
+                    .contentShape(.rect)
             }
-            .padding(.horizontal, 14)
-            .padding(.bottom, 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(.plain)
+            .opacity(isHovering ? 0.75 : 1)
+            .animation(.easeInOut(duration: 0.24), value: isHovering)
+            .onHover { isHovering = $0 }
+            TimelineView(.animation(paused: interview.movingOnSince == nil)) { context in
+                Pie(share: interview.movingOnSince.map { context.date.timeIntervalSince($0) / Interview.moveOnDelay } ?? 0)
+                    .fill(Color(hex: 0xF1F1F1))
+            }
+            .frame(width: 14.422, height: 14.422)
+            .accessibilityHidden(true)
         }
-        .defaultScrollAnchor(.bottom)
-        .onAppear { isTyping = true }
-        .onDisappear { interview.addNote(draft) }
+    }
+
+    private struct Pie: Shape {
+        let share: Double
+
+        func path(in rect: CGRect) -> Path {
+            Path { path in
+                let centre = CGPoint(x: rect.midX, y: rect.midY)
+                path.move(to: centre)
+                path.addArc(
+                    center: centre, radius: rect.width / 2, startAngle: .degrees(-90),
+                    endAngle: .degrees(-90 + 360 * min(max(0, share), 1)), clockwise: false)
+                path.closeSubpath()
+            }
+        }
+    }
+}
+
+// MARK: - Your notes
+
+private struct NotesDrawer: View {
+    let state: PanelState
+    @State private var isHovering = false
+
+    private var isOpen: Bool { state.isNotesOpen }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 5) {
+                Button { state.openNotes() } label: {
+                    HStack(spacing: 3) {
+                        Chevron(isCross: isOpen)
+                        Text("Your notes").font(.mona(12)).tracking(-0.12)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(maxHeight: .infinity)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .opacity(isHovering ? 0.75 : 1)
+                .onHover { isHovering = $0 }
+                .accessibilityValue(isOpen ? "Open" : "Closed")
+                Button { state.takeQuote(quietly: false) } label: {
+                    Text("Take Quote")
+                        .font(.inter(10, .medium))
+                        .tracking(-0.05)
+                        .foregroundStyle(Color(hex: 0xE3E3E3))
+                        .padding(.horizontal, 8)
+                        .frame(height: 19)
+                }
+                .buttonStyle(tool(.rect(cornerRadii: .init(topLeading: 6, bottomLeading: 6, bottomTrailing: 6, topTrailing: 6)), isOn: false))
+                .help("Keep the participant’s last words, exactly")
+                Button { state.openTranscript() } label: {
+                    RoundedRectangle(cornerRadius: 2.5)
+                        .strokeBorder(Color(hex: 0xE3E3E3))
+                        .frame(width: 13.999, height: 9.932)
+                        .overlay(alignment: .topLeading) {
+                            Icon("icon-transcript-lines", 8.033, 3.013).offset(x: 3.48, y: 4.8)
+                        }
+                        .frame(width: 31, height: 18.626)
+                }
+                .buttonStyle(tool(
+                    .rect(cornerRadii: .init(topLeading: 6, bottomLeading: 6, bottomTrailing: 10, topTrailing: 6)),
+                    isOn: state.isTranscriptOpen))
+                .help("Live transcript")
+                .accessibilityLabel("Live transcript")
+                .accessibilityValue(state.isTranscriptOpen ? "Shown" : "Hidden")
+            }
+            .padding(.leading, 6)
+            .padding(.trailing, 7)
+            .frame(height: 23)
+            .background {
+                UnevenRoundedRectangle(topLeadingRadius: 6, bottomLeadingRadius: 14, bottomTrailingRadius: 4, topTrailingRadius: 4)
+                    .fill(LinearGradient(
+                        stops: [.init(color: Color(hex: 0x4A4A4A), location: 0), .init(color: Color(hex: 0x4A4A4A).opacity(0), location: 0.54133)],
+                        startPoint: .leading, endPoint: .trailing))
+                    .padding(EdgeInsets(top: -1.02, leading: 0.69, bottom: -3.2, trailing: 3.32))
+                    .opacity(isHovering && !isOpen ? 1 : 0)
+            }
+            .animation(.easeOut(duration: 0.16), value: isHovering)
+            NotePadView(pad: state.pad)
+                .padding(EdgeInsets(top: 2, leading: 8, bottom: 7, trailing: 8))
+                .frame(height: 149)
+                .background(Color.riaShell)
+                .clipShape(.rect(topLeadingRadius: 12, bottomLeadingRadius: 20, bottomTrailingRadius: 20, topTrailingRadius: 12))
+                .opacity(isOpen ? 1 : 0)
+                .animation(.easeOut(duration: 0.22), value: isOpen)
+                .allowsHitTesting(isOpen)
+                .accessibilityHidden(!isOpen)
+        }
+    }
+
+    private func tool(_ shape: UnevenRoundedRectangle, isOn: Bool) -> FillButtonStyle<UnevenRoundedRectangle> {
+        FillButtonStyle(
+            fill: Color(hex: isOn ? 0x565656 : 0x3A3A3A), hover: Color(hex: isOn ? 0x565656 : 0x4A4A4A),
+            border: .white.opacity(isOn ? 0.22 : 0.1), shape: shape)
+    }
+}
+
+/// Two bars: an arrow while the notes are shut, a cross while they are open.
+private struct Chevron: View {
+    let isCross: Bool
+
+    var body: some View {
+        ZStack {
+            bar(-1)
+            bar(1)
+        }
+        .frame(width: 16, height: 16)
+        .animation(Motion.spring, value: isCross)
+    }
+
+    private func bar(_ side: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: 0.75)
+            .frame(width: isCross ? 9.81 : 5.51, height: 1.5)
+            .rotationEffect(.degrees(45 * side))
+            .offset(x: isCross ? 0 : 1.95 * side, y: isCross ? 0 : 0.11)
     }
 }
 
 /// Small on purpose: a transcript you can comfortably read is one you read instead of
 /// the participant.
 private struct TranscriptBox: View {
-    let transcript: Transcript
+    let session: InterviewSession
+    let phase: InterviewSession.Phase
+    @State private var height: CGFloat = 16
+
+    private var isLive: Bool { phase == .recording }
 
     private var turns: [TranscriptLine] {
-        Array((transcript.turns.suffix(6) + transcript.pending.values.sorted { $0.start < $1.start }).suffix(6))
+        let transcript = session.transcript
+        return Array(transcript.turns.suffix(40)) + transcript.pending.values.sorted { $0.start < $1.start }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Circle().fill(Color.riaLive).frame(width: 5, height: 5)
-                Text("TRANSCRIBING").font(.inter(9, .medium)).tracking(0.6).foregroundStyle(Color.riaQuiet)
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 5) {
+                Circle().fill(Color(hex: isLive ? 0x6DFF8A : 0x7A7A7A)).frame(width: 5, height: 5)
+                    .phaseAnimator(isLive && !Motion.isReduced ? [1, 0.35] : [1]) { dot, light in
+                        dot.opacity(light)
+                    } animation: { _ in .easeInOut(duration: 0.8) }
+                Text("TRANSCRIBING").font(.inter(9, .medium)).tracking(0.4).foregroundStyle(.white.opacity(0.5))
             }
             ScrollView {
-                VStack(spacing: 6) {
+                VStack(spacing: 5) {
+                    if turns.isEmpty {
+                        Text(phase == .idle ? "Nothing yet, start recording." : "Listening.")
+                            .font(.inter(11.5, .italic))
+                            .foregroundStyle(.white.opacity(0.48))
+                            .padding(.vertical, 2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     ForEach(turns) { turn in
-                        let isYou = turn.speaker == .you
-                        Text(turn.text)
-                            .font(.inter(11))
-                            .lineSpacing(3)
-                            .foregroundStyle(.white.opacity(isYou ? 0.9 : 0.75))
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 6)
-                            .background(Color(hex: isYou ? 0x232323 : 0x454545), in: .rect(cornerRadius: 8))
-                            .frame(maxWidth: 210, alignment: isYou ? .trailing : .leading)
-                            .frame(maxWidth: .infinity, alignment: isYou ? .trailing : .leading)
-                            .accessibilityLabel("\(turn.speaker.label): \(turn.text)")
+                        bubble(turn, isLast: turn.id == turns.last?.id)
+                            .arrives(Motion.swap(0.26), y: 4)
                     }
                 }
+                .padding(.trailing, 8)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             }
-            .scrollIndicators(.never)
             .defaultScrollAnchor(.bottom)
-            .overlay {
-                if turns.isEmpty {
-                    Text("Words appear here as people talk.").font(.inter(11)).foregroundStyle(Color.riaQuiet)
-                }
-            }
+            .frame(height: min(max(16, height), 161))
         }
-        .padding(10)
-        .frame(width: 272, height: 196)
-        .background(Color(hex: 0x2B2B2B), in: .rect(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.1)))
-        .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
-    }
-}
-
-/// What the panel becomes when the interview ends.
-private struct CompleteView: View {
-    let interview: Interview
-    let model: AppModel
-
-    private var document: InsightsDocument? { interview.saved.map { model.document(for: $0) } }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Image(systemName: "checkmark")
-                .font(.system(size: 38, weight: .bold))
-                .foregroundStyle(Color.riaShell)
-                .frame(width: 88, height: 88)
-                .background(LinearGradient(colors: [.white, Color(hex: 0xBDBDBD)], startPoint: .top, endPoint: .bottom), in: .circle)
-                .accessibilityHidden(true)
-            Text("Session complete\nNice work!")
-                .font(.mona(26))
-                .lineSpacing(8)
-                .multilineTextAlignment(.center)
-                .padding(.top, 18)
-            HStack(alignment: .top, spacing: 26) {
-                metric("Insights") {
-                    if let count = document?.saved.record.insights?.insights.count {
-                        Text("\(count)")
-                    } else if document?.isWriting == true {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Text("0")
-                    }
-                }
-                metric("Questions", note: probes) {
-                    let script = interview.script
-                    Text("\(interview.progress.questionsCovered(in: script))")
-                        + Text("/\(script.questions.count)").font(.mona(17, medium: false))
-                }
-                metric("Duration") { Text(interview.session.elapsed.clockText) }
-            }
-            .padding(.top, 26)
-            if let problem = document?.problem ?? interview.session.problem {
-                ProblemText(problem).padding(.top, 20)
-            }
-            Button("View insights") {
-                if let document { model.viewInsights(document) }
-            }
-            .buttonStyle(PillButtonStyle(fill: .riaBlue, height: 46, fillsWidth: true))
-            .keyboardShortcut(.return, modifiers: .command)
-            .padding(.top, 34)
-            Button("Close") { model.closeInterview() }
-                .buttonStyle(.plain)
-                .font(.inter(13))
-                .foregroundStyle(Color.riaQuiet)
-                .padding(.top, 16)
-        }
-        .padding(.horizontal, 20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(WindowDragArea { model.settlePanel($0) })
+        .padding(EdgeInsets(top: 8, leading: 10, bottom: 9, trailing: 4))
+        .frame(width: 272)
+        .background(Color(red: 46 / 255, green: 46 / 255, blue: 46 / 255).opacity(0.94), in: .rect(cornerRadius: 12))
+        .background(.ultraThinMaterial, in: .rect(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.07), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.38), radius: 12, y: 10)
+        .shadow(color: .black.opacity(0.28), radius: 3, y: 2)
     }
 
-    private var probes: String? {
-        guard let count = interview.saved?.record.probeCount, count > 0 else { return nil }
-        return count == 1 ? "+1 probe" : "+\(count) probes"
-    }
-
-    private func metric(_ name: String, note: String? = nil, @ViewBuilder value: () -> some View) -> some View {
-        VStack(spacing: 2) {
-            value().font(.mona(32, medium: false)).frame(height: 40)
-            Text(name).font(.inter(14)).foregroundStyle(Color(hex: 0xCFCFCF))
-            if let note { Text(note).font(.inter(11)).foregroundStyle(Color.riaQuiet) }
-        }
-        .accessibilityElement(children: .combine)
+    private func bubble(_ turn: TranscriptLine, isLast: Bool) -> some View {
+        let isYou = turn.speaker == .you
+        return Text(turn.text)
+            .font(.inter(11.5))
+            .lineSpacing(2.2)
+            .foregroundStyle(.white.opacity(isLast ? 0.88 : 0.62))
+            .padding(EdgeInsets(top: 6, leading: 9, bottom: 7, trailing: 9))
+            .background(
+                Color(hex: isYou ? 0x262626 : 0x4A4A4A),
+                in: .rect(topLeadingRadius: 12, bottomLeadingRadius: isYou ? 12 : 4, bottomTrailingRadius: isYou ? 4 : 12, topTrailingRadius: 12))
+            .frame(maxWidth: 215, alignment: isYou ? .trailing : .leading)
+            .frame(maxWidth: .infinity, alignment: isYou ? .trailing : .leading)
+            .accessibilityLabel("\(turn.speaker.label): \(turn.text)")
     }
 }

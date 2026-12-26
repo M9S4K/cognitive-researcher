@@ -19,13 +19,15 @@ extension Color {
 }
 
 extension Font {
-    enum RiaWeight { case regular, medium, semibold, italic }
+    enum RiaWeight { case light, regular, medium, semibold, bold, italic }
 
     static func inter(_ size: CGFloat, _ weight: RiaWeight = .regular) -> Font {
         let name = switch weight {
+        case .light: "Inter-Light"
         case .regular: "Inter-Regular"
         case .medium: "Inter-Medium"
         case .semibold: "Inter-SemiBold"
+        case .bold: "Inter-Bold"
         case .italic: "Inter-Italic"
         }
         return .custom(name, fixedSize: size)
@@ -35,8 +37,13 @@ extension Font {
         .custom(medium ? "MonaSans-Medium" : "MonaSans-Regular", fixedSize: size)
     }
 
-    static func serif(_ size: CGFloat, semibold: Bool = false) -> Font {
-        .custom(semibold ? "AncizarSerif-SemiBold" : "AncizarSerif-Regular", fixedSize: size)
+    static func serif(_ size: CGFloat, _ weight: RiaWeight = .regular) -> Font {
+        let name = switch weight {
+        case .medium: "AncizarSerif-Medium"
+        case .semibold: "AncizarSerif-SemiBold"
+        default: "AncizarSerif-Regular"
+        }
+        return .custom(name, fixedSize: size)
     }
 
     static func geistMono(_ size: CGFloat) -> Font { .custom("GeistMono-Regular", fixedSize: size) }
@@ -86,40 +93,121 @@ struct SmallButtonStyle: ButtonStyle {
     }
 }
 
-/// The shortcut shown inside a button.
-struct Keys: View {
-    let keys: [String]
-    init(_ keys: String...) { self.keys = keys }
+/// A button drawn by its label, with v6.21's hover colour and press.
+struct FillButtonStyle<S: InsettableShape>: ButtonStyle {
+    var fill: Color
+    var hover: Color
+    var border = Color.clear
+    var pressedScale: CGFloat = 0.96
+    var shape: S
 
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(keys, id: \.self) { key in
-                Text(key)
-                    .font(.inter(10, .medium))
-                    .frame(minWidth: 16, minHeight: 16)
-                    .background(.white.opacity(0.12), in: .rect(cornerRadius: 4))
-            }
+    func makeBody(configuration: Configuration) -> some View {
+        Look(style: self, configuration: configuration)
+    }
+
+    private struct Look: View {
+        let style: FillButtonStyle
+        let configuration: Configuration
+        @State private var isHovering = false
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            configuration.label
+                .background(isHovering && isEnabled ? style.hover : style.fill, in: style.shape)
+                .overlay(style.shape.strokeBorder(style.border))
+                .contentShape(style.shape)
+                .scaleEffect(configuration.isPressed ? style.pressedScale : 1)
+                .animation(.easeOut(duration: 0.16), value: isHovering)
+                .onHover { isHovering = $0 }
         }
-        .foregroundStyle(.white.opacity(0.75))
-        .accessibilityHidden(true)
     }
 }
 
-struct CloseButton: View {
-    var help = "Close"
-    let action: () -> Void
+/// The shortcut shown inside a button.
+struct Keys: View {
+    enum Look { case light, dark, slate, card }
+
+    let keys: [String]
+    let look: Look
+
+    init(_ keys: String..., look: Look = .slate) {
+        self.keys = keys
+        self.look = look
+    }
+
+    private var isCard: Bool { look == .card }
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: "xmark")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(.white.opacity(0.85))
-                .frame(width: 24, height: 24)
-                .background(.white.opacity(0.14), in: .circle)
+        HStack(spacing: 4) {
+            ForEach(Array(keys.enumerated()), id: \.offset) { _, key in
+                Text(key)
+                    .font(.inter(isCard ? 9.171 : 11, .medium))
+                    .padding(.horizontal, isCard ? 3.057 : 4)
+                    .frame(minWidth: isCard ? 14.52 : 17)
+                    .frame(height: isCard ? 14.515 : 17)
+                    .background(fill, in: .rect(cornerRadius: isCard ? 3.057 : 4))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: isCard ? 3.057 : 4)
+                            .strokeBorder(border, lineWidth: isCard ? 0.764 : 1))
+                    .background {
+                        if isCard {
+                            RoundedRectangle(cornerRadius: 3.057).fill(border).offset(y: 1.528)
+                        }
+                    }
+            }
         }
-        .buttonStyle(.plain)
-        .help(help)
-        .accessibilityLabel(help)
+        .foregroundStyle(isCard ? Color(hex: 0xABABAB) : look == .slate ? .white : Color(hex: 0x1B1B1E))
+        .accessibilityHidden(true)
+    }
+
+    private var fill: Color {
+        switch look {
+        case .light: .clear
+        case .dark: .black.opacity(0.06)
+        case .slate: .white.opacity(0.06)
+        case .card: Color(hex: 0x222121)
+        }
+    }
+
+    private var border: Color {
+        switch look {
+        case .light: .black.opacity(0.18)
+        case .dark: .black.opacity(0.25)
+        case .slate: .white.opacity(0.18)
+        case .card: Color(hex: 0x454545)
+        }
+    }
+}
+
+/// v6.21's own icon files.
+struct Icon: View {
+    @MainActor static var folder = Bundle.main.resourceURL?.appending(path: "Icons")
+    @MainActor private static var loaded: [String: NSImage] = [:]
+
+    let name: String
+    let width: CGFloat
+    let height: CGFloat
+
+    init(_ name: String, _ width: CGFloat, _ height: CGFloat? = nil) {
+        self.name = name
+        self.width = width
+        self.height = height ?? width
+    }
+
+    var body: some View {
+        Image(nsImage: image)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: width, height: height)
+            .accessibilityHidden(true)
+    }
+
+    private var image: NSImage {
+        if let image = Self.loaded[name] { return image }
+        let file = name.contains(".") ? name : name + ".svg"
+        let image = Self.folder.flatMap { NSImage(contentsOf: $0.appending(path: file)) } ?? NSImage()
+        Self.loaded[name] = image
+        return image
     }
 }
 

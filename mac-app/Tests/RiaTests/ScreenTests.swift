@@ -7,18 +7,132 @@ import Testing
 @testable import RiaKit
 
 @Suite struct PanelDockTests {
-    let screen = CGRect(x: 0, y: 0, width: 1500, height: 950)
+    let screen = CGRect(x: 0, y: 80, width: 1500, height: 870)
 
-    @Test func docksAtEitherEdge() {
-        let left = PanelDock.frame(for: CGRect(x: 10, y: 60, width: 397, height: 800), on: screen)
-        #expect(left == CGRect(x: 0, y: 0, width: 397, height: 950))
-        let right = PanelDock.frame(for: CGRect(x: 1120, y: 60, width: 397, height: 800), on: screen)
-        #expect(right.maxX == 1500)
+    @Test func docksWhenDroppedInAZone() {
+        #expect(PanelDock.side(at: CGPoint(x: 50, y: 500), on: screen) == .left)
+        #expect(PanelDock.side(at: CGPoint(x: 1400, y: 500), on: screen) == .right)
+        #expect(PanelDock.side(at: CGPoint(x: 750, y: 500), on: screen) == nil)
+        #expect(PanelDock.docked(.left, on: screen) == CGRect(x: 0, y: 150, width: 397, height: 800))
+        #expect(PanelDock.docked(.right, on: screen).maxX == 1500)
     }
 
-    @Test func shrinksBackAndStaysOnScreen() {
-        let free = PanelDock.frame(for: CGRect(x: 400, y: -300, width: 397, height: 950), on: screen)
-        #expect(free == CGRect(x: 400, y: 0, width: 397, height: 800))
+    @Test func staysWhereItIsDroppedButOnScreen() {
+        #expect(PanelDock.free(at: CGPoint(x: 400, y: 900), on: screen).origin == CGPoint(x: 400, y: 100))
+        #expect(PanelDock.free(at: CGPoint(x: 1450, y: 200), on: screen) == CGRect(x: 1103, y: 80, width: 397, height: 800))
+    }
+
+    @Test func shrinksToFitAShortScreen() {
+        let short = CGRect(x: 0, y: 0, width: 1200, height: 612)
+        #expect(PanelDock.panelSize(on: short) == CGSize(width: 397 * 0.75, height: 600))
+        #expect(PanelDock.docked(.right, on: short).maxX == 1200)
+    }
+}
+
+@MainActor
+@Suite struct PanelKeyTests {
+    private func panel(_ phase: InterviewSession.Phase) -> PanelState {
+        var transcript = Transcript()
+        for line in ScreenTests.lines { transcript.apply(line, isFinal: true) }
+        return PanelState(interview: Interview(
+            title: "Test", script: ScreenTests.script, session: InterviewSession(phase: phase, transcript: transcript, elapsed: 90)))
+    }
+
+    private func press(_ state: PanelState, _ characters: String, _ code: UInt16, _ flags: NSEvent.ModifierFlags = []) throws -> Bool {
+        let event = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+            characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code))
+        return state.key(event, isTyping: false)
+    }
+
+    @Test func nOpensTheNotesAndEscapeClosesWhatIsOpen() throws {
+        let state = panel(.recording)
+        #expect(try press(state, "n", 45))
+        #expect(state.isNotesOpen)
+        state.openTranscript(true)
+        #expect(try press(state, "\u{1b}", 53))
+        #expect(!state.isTranscriptOpen && state.isNotesOpen)
+        #expect(try press(state, "\u{1b}", 53))
+        #expect(!state.isNotesOpen)
+    }
+
+    @Test func twoSpacesTakeAQuote() throws {
+        let state = panel(.recording)
+        #expect(try press(state, " ", 49))
+        #expect(state.interview.notes.isEmpty)
+        #expect(try press(state, " ", 49))
+        #expect(state.interview.notes.count == 1 && state.flash == "Quote taken")
+        #expect(!state.isNotesOpen)
+    }
+
+    @Test func commandOrControlPPauses() throws {
+        let state = panel(.recording)
+        #expect(try press(state, "p", 35, .command))
+        #expect(state.interview.session.phase == .paused)
+        #expect(try !press(panel(.recording), "p", 35))
+        #expect(try press(panel(.recording), "p", 35, .control))
+        #expect(try !press(state, "q", 12, .command))
+    }
+
+    @Test func returnMovesToTheNextQuestion() async throws {
+        let state = panel(.recording)
+        state.interview.moveSection(to: 1)
+        #expect(try press(state, "\r", 36))
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(state.live == state.section.items.first?.id)
+    }
+}
+
+@MainActor
+@Suite struct NotePadTests {
+    private func pad() -> (NotePad, () -> [ResearcherNote]) {
+        final class Box { var notes: [ResearcherNote] = [] }
+        let (pad, box) = (NotePad(), Box())
+        pad.now = { 75 }
+        pad.onChange = { box.notes = $0 }
+        return (pad, { box.notes })
+    }
+
+    private func type(_ words: String, in pad: NotePad) {
+        for letter in words {
+            if letter == "\n" { pad.text.insertNewline(nil) } else {
+                pad.text.insertText(String(letter), replacementRange: pad.text.selectedRange())
+            }
+        }
+    }
+
+    @Test func keepsEachLineWithItsTime() {
+        let (pad, notes) = pad()
+        type("Loves the studio\nAsk about rent", in: pad)
+        #expect(notes().map(\.text) == ["Loves the studio", "Ask about rent"])
+        #expect(notes().map(\.time) == [75, 75])
+        #expect(Set(notes().map(\.id)).count == 2)
+    }
+
+    @Test func makesLists() {
+        let (pad, notes) = pad()
+        type("- one\ntwo\n\nplain\n1. first\nsecond", in: pad)
+        #expect(notes().map(\.text) == ["• one", "• two", "plain", "1. first", "2. second"])
+    }
+
+    @Test func twoSpacesQuoteWithoutLeavingAGap() {
+        let (pad, notes) = pad()
+        var quotes = 0
+        pad.onQuote = { quotes += 1 }
+        type("Hm  ", in: pad)
+        #expect(quotes == 1)
+        #expect(pad.text.string == "Hm")
+        #expect(notes().map(\.text) == ["Hm"])
+    }
+
+    @Test func showsAQuoteAndTypesOnAfterIt() {
+        let (pad, notes) = pad()
+        type("Before", in: pad)
+        pad.show(notes() + [ResearcherNote(text: "I can prove it.", time: 12, isQuote: true)])
+        type("After", in: pad)
+        #expect(notes().map(\.text) == ["Before", "I can prove it.", "After"])
+        #expect(notes().map(\.isQuote) == [false, true, false])
+        #expect(notes()[1].time == 12)
     }
 }
 
@@ -84,6 +198,7 @@ import Testing
         where font.pathExtension == "ttf" {
             CTFontManagerRegisterFontsForURL(font as CFURL, .process, nil)
         }
+        Icon.folder = fonts.deletingLastPathComponent().appending(path: "Icons")
         #expect(NSFont(name: "MonaSans-Medium", size: 12) != nil)
         #expect(NSFont(name: "Inter-SemiBold", size: 12) != nil)
     }
@@ -102,43 +217,93 @@ import Testing
         return interview
     }
 
-    @Test func meetingCard() throws {
-        let meeting = Meeting(
-            id: "1", title: "User Interview with Sarah Chen", start: .now + 15 * 60, end: .now + 45 * 60, link: nil)
+    private var meeting: Meeting {
+        Meeting(id: "1", title: "User Interview with Sarah Chen", start: .now + 15 * 60, end: .now + 45 * 60, link: nil)
+    }
+
+    @Test func floatingCards() throws {
+        let up = Presence()
+        up.stage = .up
         try draw(
-            MeetingCard(meeting: meeting, scriptName: "ET - Semi structured interview.doc", onReview: {}, onChange: {}, onSnooze: {}),
+            MeetingCard(
+                meeting: meeting, scriptName: "ET - Semi structured interview.doc", presence: up,
+                onReview: {}, onChange: {}, onSnooze: {}),
             "1-meeting", nil)
+        try draw(
+            PreflightBar(detail: "ET - Semi structured interview · 2 sections · 6 questions", join: "Join meeting", presence: up) {},
+            "4-preflight", nil)
     }
 
     @Test func beforeTheInterview() throws {
         let size = CGSize(width: 760, height: 620)
         try draw(SetupView(model: model).background(Color.riaShell), "0-setup", size)
         try draw(HomeView(model: model).background(Color.riaShell), "0-home", size)
-        try draw(PickerView(model: model), "2-picker", size)
-        try draw(ScriptPage(script: Self.script), "3-script", size)
-        try draw(IntroductionView(model: model, page: 0), "4-introduction-1", size)
-        try draw(IntroductionView(model: model, page: 1), "4-introduction-2", size)
-        try draw(IntroductionView(model: model, page: 2), "4-introduction-3", size)
+        try draw(PickerView(picker: model.picker, model: model), "2-picker", CGSize(width: 685, height: 500))
+
+        let file = URL.temporaryDirectory.appending(path: "ria-\(UUID()).txt")
+        try "1. What do you do?\n2. Where are you from?".write(to: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: file) }
+        model.picker.select(ScriptDocument(url: file, edited: .now - 1800))
+        #expect(model.picker.isUsable)
+        try draw(PickerView(picker: model.picker, model: model), "2-picker-chosen", CGSize(width: 685, height: 500))
+
+        try draw(ScriptPage(script: Self.script), "3-page", CGSize(width: 629, height: 800))
+        try draw(ReviewView(model: model), "3-review", CGSize(width: 648, height: 800))
+        for page in 0..<Introduction.count {
+            try draw(
+                IntroductionView(introduction: Introduction(page: page), model: model), "4-introduction-\(page + 1)",
+                CGSize(width: 770, height: 579))
+        }
         try draw(SettingsView {}, "9-settings", SettingsView.size)
     }
 
+    private func drawPanel(_ interview: Interview, _ name: String, notes: Bool = false, transcript: Bool = false, _ change: (PanelState) -> Void = { _ in }) throws {
+        let state = PanelState(interview: interview, showsNotes: notes, showsTranscript: transcript)
+        change(state)
+        try draw(ScriptPanelView(state: state, model: model), name, PanelDock.size)
+    }
+
     @Test func theScriptPanel() throws {
-        try draw(ScriptPanelView(interview: interview(.idle), model: model), "5-panel-idle", PanelDock.size)
+        try drawPanel(interview(.idle), "5-panel-idle")
         let live = interview(.recording)
-        try draw(ScriptPanelView(interview: live, model: model), "5-panel-live", PanelDock.size)
-        try draw(CueView(interview: live), "6-cue", nil)
+        try drawPanel(live, "5-panel-live")
+        try draw(CueView(probes: live.freshProbes, showsNote: true), "6-cue", nil)
+        let jump = CueView.Jump(section: Self.script.sections[2], onTake: {}, onExpire: {})
+        try draw(CueView(jump: jump), "6-jump", nil)
         live.takeQuote()
-        live.addNote("Ask about the studio later")
-        try draw(
-            ScriptPanelView(interview: live, model: model, showsNotes: true, showsTranscript: true),
-            "5-panel-notes", PanelDock.size)
-        try draw(ScriptPanelView(interview: interview(.paused), model: model), "5-panel-paused", PanelDock.size)
-        try draw(
-            ScriptPanelView(interview: interview(.paused), model: model, showsTranscript: true),
-            "5-panel-transcript", PanelDock.size)
-        try draw(ScriptPanelView(interview: interview(.finished), model: model), "7-complete", PanelDock.size)
-        try draw(
-            TourCard(step: TourStep.all[1], index: 1, count: 7, onBack: {}, onNext: {}, onSkip: {}), "6-tour", nil)
+        live.setNotes(live.notes + [ResearcherNote(text: "• Ask about the studio later", time: 300, isQuote: false)])
+        try drawPanel(live, "5-panel-notes", notes: true)
+        try drawPanel(live, "5-panel-notes-transcript", notes: true, transcript: true)
+        try drawPanel(interview(.paused), "5-panel-paused")
+        try drawPanel(interview(.paused), "5-panel-transcript", transcript: true)
+        try drawPanel(interview(.recording), "5-panel-docked") { $0.dockedAt = .left }
+        let ending = interview(.recording)
+        for question in ending.section.items where ending.progress.state(of: question.id) != .done { ending.toggle(question) }
+        #expect(ending.isMovingOn)
+        try drawPanel(ending, "5-panel-countdown")
+        try drawPanel(interview(.finished), "7-complete")
+        let zones = DockZones()
+        zones.isShown = true
+        zones.armed = .right
+        try draw(DockZonesView(zones: zones).background(.black), "5-dock-zones", CGSize(width: 1440, height: 860))
+    }
+
+    @Test func theTourPlaysThePanelAndLeavesNoTrace() throws {
+        let controller = PanelController(interview: interview(.idle), model: model)
+        controller.panel.setFrameOrigin(CGPoint(x: 60, y: 60))
+        controller.panel.orderFrontRegardless()
+        let tour = Tour(controller, onProbe: { _ in nil }, onEnd: {})
+        tour.begin()
+        for step in TourStep.all.indices {
+            settle(0.5)
+            #expect(tour.index == step)
+            try draw(TourCard(tour: tour).fixedSize(horizontal: false, vertical: true), "6-tour-\(step + 1)", nil)
+            tour.next()
+        }
+        settle(0.3)
+        #expect(controller.state.rehearsal == nil && controller.state.showsDragHint)
+        #expect(controller.state.interview.session.phase == .idle)
+        controller.close()
     }
 
     @Test func insights() throws {
@@ -190,7 +355,7 @@ import Testing
             makeWindow(
                 title: "Resizable", size: size, minSize: CGSize(width: 500, height: 400),
                 content: HomeView(model: model)),
-            FloatingPanel(size: PanelDock.size, content: ScriptPanelView(interview: live, model: model)),
+            FloatingPanel(size: PanelDock.size, content: ScriptPanelView(state: PanelState(interview: live), model: model)),
         ]
         for window in windows {
             let size = window.frame.size
@@ -199,19 +364,34 @@ import Testing
             #expect(window.frame.size == size)
             window.close()
         }
-        let card = CardPanel(content: CueView(interview: live))
+        let card = CardPanel(margin: 40, content: CueView(probes: live.freshProbes))
         var measured = CGSize.zero
         card.show { measured = $0; return .zero }
         settle()
         #expect(measured.width > 100 && measured.height > 40)
         // Windows round up to whole points.
-        #expect(abs(card.panel.frame.width - measured.width) <= 1)
-        #expect(abs(card.panel.frame.height - measured.height) <= 1)
+        #expect(abs(card.panel.frame.width - 80 - measured.width) <= 1)
+        #expect(abs(card.panel.frame.height - 80 - measured.height) <= 1)
         card.close()
     }
 
-    private func settle() {
-        let end = Date.now + 0.7
+    /// The real window, dragged by its header the way a mouse does it.
+    @Test func draggingShrinksThePanelAndDocksIt() throws {
+        let controller = PanelController(interview: interview(.recording), model: model)
+        let screen = controller.screen
+        controller.open(on: screen)
+        settle(0.9)
+        #expect(controller.panel.frame.minX == screen.minX + 97)
+        #expect(controller.panel.frame.size == PanelDock.panelSize(on: screen))
+        controller.dockForTesting(.right)
+        settle(0.6)
+        #expect(controller.panel.frame == PanelDock.docked(.right, on: screen))
+        #expect(controller.state.dockedAt == .right && !controller.state.isDragging)
+        controller.close()
+    }
+
+    private func settle(_ seconds: TimeInterval = 0.7) {
+        let end = Date.now + seconds
         while Date.now < end {
             if let event = NSApp.nextEvent(matching: .any, until: end, inMode: .default, dequeue: true) {
                 NSApp.sendEvent(event)
@@ -228,7 +408,7 @@ import Testing
         window.contentView = host
         window.orderBack(nil)
         host.layoutSubtreeIfNeeded()
-        RunLoop.main.run(until: .now + 0.7)
+        RunLoop.main.run(until: .now + 1)
         let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
         host.cacheDisplay(in: host.bounds, to: bitmap)
         window.close()

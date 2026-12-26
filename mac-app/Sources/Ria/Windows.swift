@@ -16,8 +16,13 @@ extension NSWindow {
 
 /// A borderless panel that floats over a full-screen call and takes typing without
 /// pulling the researcher out of the app they are in.
-final class FloatingPanel: NSPanel {
-    init(size: CGSize, content: some View) {
+class FloatingPanel: NSPanel {
+    /// Sees keys before anything in the panel does. Returns true to keep one.
+    var onKey: ((NSEvent) -> Bool)?
+    /// The same for scrolling.
+    var onScroll: ((NSEvent) -> Bool)?
+
+    init(size: CGSize, content: some View, takesClicks: Bool = true) {
         super.init(
             contentRect: CGRect(origin: .zero, size: size),
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
@@ -26,39 +31,91 @@ final class FloatingPanel: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         isOpaque = false
         backgroundColor = .clear
-        hasShadow = true
+        // Everything here draws v6.21's own shadow.
+        hasShadow = false
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         isMovable = false
-        let host = NSHostingView(rootView: content)
+        animationBehavior = .none
+        appearance = NSAppearance(named: .darkAqua)
+        if !takesClicks { ignoresMouseEvents = true }
+        let host = ClickThroughHost(rootView: AnyView(content.ignoresSafeArea()))
         host.sizingOptions = []
         hold(host)
     }
 
-    override var canBecomeKey: Bool { true }
+    override var canBecomeKey: Bool { !ignoresMouseEvents }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, onKey?(event) == true { return }
+        if event.type == .scrollWheel, onScroll?(event) == true { return }
+        super.sendEvent(event)
+    }
+
+    // Keys with Command arrive here first.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.type == .keyDown, onKey?(event) == true { return true }
+        return super.performKeyEquivalent(with: event)
+    }
 }
 
-/// A panel whose size follows its content: the meeting card, the cues, the tour.
+/// Buttons work on the first click, even when another app has the keyboard.
+final class ClickThroughHost: NSHostingView<AnyView> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+/// A panel whose size follows its content: the meeting card, the cues, the tour. The margin
+/// leaves room for the card's shadow.
 @MainActor
 final class CardPanel {
     let panel: FloatingPanel
-    private let host: NSHostingView<AnyView>
+    let margin: CGFloat
+    private let host: ClickThroughHost
 
-    init(content: some View) {
-        host = NSHostingView(rootView: AnyView(content.fixedSize()))
-        panel = FloatingPanel(size: host.fittingSize, content: EmptyView())
+    init(margin: CGFloat = 0, takesClicks: Bool = true, content: some View) {
+        self.margin = margin
+        host = ClickThroughHost(rootView: AnyView(content.fixedSize().padding(margin)))
+        panel = FloatingPanel(size: host.fittingSize, content: EmptyView(), takesClicks: takesClicks)
         host.sizingOptions = [.intrinsicContentSize]
         panel.hold(host)
     }
 
+    /// The card's own size, without its margin.
+    var size: CGSize {
+        host.layoutSubtreeIfNeeded()
+        let size = host.fittingSize
+        return CGSize(width: size.width - margin * 2, height: size.height - margin * 2)
+    }
+
     /// `place` gets the card's size and returns where its bottom-left corner goes.
     func show(at place: (CGSize) -> CGPoint) {
-        let size = host.fittingSize
-        panel.setFrame(CGRect(origin: place(size), size: size), display: true)
+        move(to: CGRect(origin: place(size), size: size))
         panel.orderFrontRegardless()
     }
 
+    func move(to frame: CGRect, over seconds: Double = 0, _ curve: CAMediaTimingFunction = CAMediaTimingFunction(name: .default)) {
+        panel.glide(to: frame.insetBy(dx: -margin, dy: -margin), over: seconds, curve)
+    }
+
     func close() { panel.orderOut(nil) }
+}
+
+extension NSWindow {
+    /// Moves along one of v6.21's curves.
+    func glide(to frame: CGRect, over seconds: Double, _ curve: CAMediaTimingFunction, then finish: (@MainActor () -> Void)? = nil) {
+        guard seconds > 0, !Motion.isReduced else {
+            setFrame(frame, display: true)
+            finish?()
+            return
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = seconds
+            context.timingFunction = curve
+            animator().setFrame(frame, display: true)
+        } completionHandler: {
+            MainActor.assumeIsolated { finish?() }
+        }
+    }
 }
 
 /// An ordinary window with the title bar drawn over its content.
@@ -83,52 +140,4 @@ func makeWindow(title: String, size: CGSize, minSize: CGSize? = nil, content: so
     window.setContentSize(size)
     window.center()
     return window
-}
-
-/// Drags the window it is in, and says when the drag is over.
-struct WindowDragArea: NSViewRepresentable {
-    var onEnd: (NSWindow) -> Void
-
-    func makeNSView(context: Context) -> DragView { DragView() }
-    func updateNSView(_ view: DragView, context: Context) { view.onEnd = onEnd }
-
-    final class DragView: NSView {
-        var onEnd: ((NSWindow) -> Void)?
-        private var grab: CGPoint?
-
-        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-        override func mouseDown(with event: NSEvent) { grab = event.locationInWindow }
-
-        override func mouseDragged(with event: NSEvent) {
-            guard let window, let grab else { return }
-            let mouse = NSEvent.mouseLocation
-            window.setFrameOrigin(CGPoint(x: mouse.x - grab.x, y: mouse.y - grab.y))
-        }
-
-        override func mouseUp(with event: NSEvent) {
-            if let window, grab != nil { onEnd?(window) }
-            grab = nil
-        }
-    }
-}
-
-/// Where the script panel rests: free, or filling the height at one edge of the screen.
-enum PanelDock {
-    static let size = CGSize(width: 397, height: 800)
-    static let pull: CGFloat = 28
-
-    static func frame(for frame: CGRect, on screen: CGRect) -> CGRect {
-        let atLeft = frame.minX <= screen.minX + pull
-        let atRight = frame.maxX >= screen.maxX - pull
-        if atLeft || atRight {
-            return CGRect(
-                x: atLeft ? screen.minX : screen.maxX - size.width, y: screen.minY,
-                width: size.width, height: screen.height)
-        }
-        let height = min(size.height, screen.height)
-        // Keep the top edge under the pointer when a docked panel shrinks back.
-        let y = min(max(frame.maxY - height, screen.minY), screen.maxY - height)
-        return CGRect(x: frame.minX, y: y, width: size.width, height: height)
-    }
 }

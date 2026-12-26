@@ -7,6 +7,13 @@ public struct ResearcherNote: Codable, Equatable, Identifiable, Sendable {
     public var text: String
     public var time: TimeInterval
     public var isQuote: Bool
+
+    public init(id: UUID = UUID(), text: String, time: TimeInterval, isQuote: Bool) {
+        self.id = id
+        self.text = text
+        self.time = time
+        self.isQuote = isQuote
+    }
 }
 
 /// Everything about a finished interview except its audio and transcript, which

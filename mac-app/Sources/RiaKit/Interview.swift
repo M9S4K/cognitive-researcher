@@ -13,18 +13,21 @@ public final class Interview {
     public private(set) var progress = ScriptProgress()
     /// Follow-ups to offer, by question.
     public private(set) var probes: [Int: [String]] = [:]
-    /// The follow-ups that just came in. Cleared when they go stale.
+    /// The follow-ups on offer. They stay until the conversation moves to another question.
     public private(set) var freshProbes: [String] = []
     public private(set) var notes: [ResearcherNote] = []
     /// A later section that is mostly answered already.
     public private(set) var suggestedSection: Int?
-    /// When the panel will turn to the next section by itself.
-    public private(set) var movesOnAt: Date?
+    /// How many times Ria has offered follow-ups.
+    public private(set) var probeOffers = 0
+    /// Whether the panel is about to turn to the next section, and since when it has been
+    /// counting down. Pausing stops the clock and resuming starts it over.
+    public private(set) var isMovingOn = false
+    public private(set) var movingOnSince: Date?
     /// Why Ria's live help is off, if it should be on.
     public private(set) var assistantProblem: String?
 
-    public static let moveOnDelay: TimeInterval = 5
-    private static let probeLifetime: Duration = .seconds(14)
+    public static let moveOnDelay: TimeInterval = 3
 
     private var riaNotes: [RiaNote] = []
     private var startedAt = Date.now
@@ -33,7 +36,6 @@ public final class Interview {
     private var readLines = 0
     private var reading: Task<Void, Never>?
     private var movingOn: Task<Void, Never>?
-    private var probesFading: Task<Void, Never>?
     private var offeredSections: Set<Int> = []
 
     public init(title: String, script: InterviewScript, session: InterviewSession = InterviewSession()) {
@@ -57,8 +59,21 @@ public final class Interview {
         save()
     }
 
+    public func pause() {
+        movingOn?.cancel()
+        movingOnSince = nil
+        session.pause()
+    }
+
+    public func resume() {
+        session.resume()
+        if isMovingOn, session.phase == .recording { countDown() }
+    }
+
     public func finish() async {
         stopMovingOn()
+        freshProbes = []
+        suggestedSection = nil
         await session.finish()
         reading?.cancel()
         save()
@@ -88,28 +103,40 @@ public final class Interview {
         moveOnIfFinished()
     }
 
-    public func moveSection(by step: Int) { moveSection(to: progress.sectionIndex + step) }
+    /// The Return key: starts the recording, then moves on by one question. Speech does the
+    /// same by itself, so this is for when Ria didn't catch one.
+    public func advance() async {
+        switch session.phase {
+        case .idle: await start()
+        case .recording:
+            if isMovingOn { return moveSection(to: progress.sectionIndex + 1) }
+            let questions = section.items.filter(\.isQuestion)
+            let items = questions.isEmpty ? section.items : questions
+            if let live = progress.live, items.contains(where: { $0.id == live }) { progress.settle(live) }
+            if let next = items.first(where: { progress.state(of: $0.id) == .ahead }) { ask(next, at: session.elapsed) }
+            moveOnIfFinished()
+        default: break
+        }
+    }
 
     public func moveSection(to index: Int) {
+        guard script.sections.indices.contains(index) else { return }
         stopMovingOn()
         suggestedSection = nil
+        freshProbes = []
         progress.move(to: index, in: script)
     }
 
-    public func stopMovingOn() {
+    private func stopMovingOn() {
         movingOn?.cancel()
-        movesOnAt = nil
+        movingOnSince = nil
+        isMovingOn = false
     }
 
-    public func addNote(_ text: String) {
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        notes.append(ResearcherNote(text: text, time: session.elapsed, isQuote: false))
-        save()
-    }
-
-    public func removeNote(_ id: ResearcherNote.ID) {
-        notes.removeAll { $0.id == id }
+    /// The notepad as it stands now.
+    public func setNotes(_ notes: [ResearcherNote]) {
+        guard notes != self.notes else { return }
+        self.notes = notes
         save()
     }
 
@@ -152,11 +179,16 @@ public final class Interview {
             ?? ScriptMatcher.match(recent(60), in: section.items.filter { !$0.isQuestion && waiting.contains($0) })
         guard let item else { return }
 
+        ask(item, at: line.start)
+        moveOnIfFinished()
+    }
+
+    private func ask(_ item: InterviewScript.Item, at time: TimeInterval) {
         let sectionBefore = progress.sectionIndex
-        progress.ask(item, at: line.start, in: script)
+        if item.isQuestion { freshProbes = [] }
+        progress.ask(item, at: time, in: script)
         if !item.prompts.isEmpty { probes[item.id] = item.prompts }
         if progress.sectionIndex != sectionBefore { stopMovingOn() }
-        moveOnIfFinished()
     }
 
     private func moveOnIfFinished() {
@@ -164,9 +196,15 @@ public final class Interview {
         guard progress.isFinished(section), progress.sectionIndex + 1 < script.sections.count,
             session.phase == .recording
         else { return stopMovingOn() }
-        guard movesOnAt == nil else { return }
+        guard !isMovingOn else { return }
+        isMovingOn = true
+        freshProbes = []
+        countDown()
+    }
 
-        movesOnAt = .now + Self.moveOnDelay
+    private func countDown() {
+        movingOn?.cancel()
+        movingOnSince = .now
         let next = progress.sectionIndex + 1
         movingOn = Task { [weak self] in
             try? await Task.sleep(for: .seconds(Self.moveOnDelay))
@@ -228,17 +266,9 @@ public final class Interview {
             let fresh = Array(result.probes.prefix(2))
             probeCount += fresh.count
             if let live { probes[live] = fresh }
-            show(fresh)
+            freshProbes = fresh
+            probeOffers += 1
         }
         moveOnIfFinished()
-    }
-
-    private func show(_ fresh: [String]) {
-        probesFading?.cancel()
-        freshProbes = fresh
-        probesFading = Task { [weak self] in
-            try? await Task.sleep(for: Self.probeLifetime)
-            if !Task.isCancelled { self?.freshProbes = [] }
-        }
     }
 }

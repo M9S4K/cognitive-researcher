@@ -41,6 +41,13 @@ private let guide = """
         #expect(script.questions.count == 3)
     }
 
+    @Test func estimatesHowLongItTakes() throws {
+        let questions = (1...16).map { "\($0). What do you do on an ordinary day like this?" }
+        let script = try #require(InterviewScript(text: questions.joined(separator: "\n"), title: "file"))
+        #expect(script.estimatedMinutes == 20)
+        #expect(try #require(InterviewScript(text: "Why?", title: "file")).estimatedMinutes == 5)
+    }
+
     @Test func readsAPlainListOfQuestions() throws {
         let script = try #require(InterviewScript(text: "What do you do?\nWhy?", title: "Quick chat"))
         #expect(script.title == "Quick chat")
@@ -167,5 +174,71 @@ private let guide = """
         #expect(interview.progress.state(of: try #require(script.question(4)).id) == .done)
         interview.apply(reading, live: interview.progress.live, at: 14)
         #expect(interview.freshProbes == ["how long?"])
+    }
+
+    @Test func returnWalksThroughTheQuestions() async throws {
+        let interview = interview([])
+        interview.moveSection(to: 1)
+        let questions = interview.section.items.filter(\.isQuestion)
+        await interview.advance()
+        #expect(interview.progress.live == questions[0].id)
+        for _ in questions { await interview.advance() }
+        #expect(questions.allSatisfy { interview.progress.state(of: $0.id) == .done })
+        #expect(interview.isMovingOn)
+        interview.pause()
+        #expect(interview.isMovingOn && interview.movingOnSince == nil)
+    }
+}
+
+@Suite struct SectionScrollTests {
+    private func scroll(content: Double) -> SectionScroll {
+        var scroll = SectionScroll()
+        (scroll.linesBottom, scroll.contentBottom) = (content, content)
+        return scroll
+    }
+
+    /// Sends steady wheel events, 16 ms apart, until something other than `outcome` happens.
+    private func push(_ scroll: inout SectionScroll, _ delta: Double, from time: Double, while outcome: SectionScroll.Outcome, ahead: Int = 1) -> (SectionScroll.Outcome, Double) {
+        for step in 0..<200 {
+            let now = time + Double(step) * 0.016
+            let result = scroll.wheel(delta, at: now, sectionsAhead: ahead, sectionsBehind: 0)
+            if result != outcome { return (result, now - time) }
+        }
+        return (outcome, .infinity)
+    }
+
+    @Test func aPushPastTheEndTurnsOnePage() {
+        var scroll = scroll(content: 300)
+        let (outcome, took) = push(&scroll, 20, from: 0, while: .pulling)
+        #expect(outcome == .turn(1))
+        #expect(took >= 0.14 && took < 0.2)
+        scroll.reset()
+        // The rest of the same swipe does nothing.
+        #expect(push(&scroll, 20, from: took + 0.016, while: .scrolled).0 == .scrolled)
+        #expect(scroll.pull == 0)
+    }
+
+    @Test func theLastSectionOnlyStretches() {
+        var scroll = scroll(content: 300)
+        #expect(push(&scroll, 20, from: 0, while: .pulling, ahead: 0).0 == .pulling)
+        #expect(scroll.pull < -9 && scroll.pull > -12)
+    }
+
+    @Test func aLongSectionScrollsToItsEndFirst() {
+        var scroll = scroll(content: 1200)
+        #expect(scroll.end == 708)
+        #expect(push(&scroll, 20, from: 0, while: .scrolled).0 == .scrolled)
+        #expect(scroll.offset == scroll.end)
+        #expect(push(&scroll, 20, from: 10, while: .pulling).0 == .turn(1))
+    }
+
+    @Test func bringsAHiddenLineIntoView() throws {
+        var scroll = scroll(content: 1200)
+        #expect(scroll.reveal(top: 100, bottom: 160) == nil)
+        let target = try #require(scroll.reveal(top: 600, bottom: 660))
+        #expect(target == 176)
+        scroll.jump(to: target)
+        #expect(scroll.reveal(top: 600, bottom: 660) == nil)
+        #expect(scroll.reveal(top: 0, bottom: 30) == 78)
     }
 }

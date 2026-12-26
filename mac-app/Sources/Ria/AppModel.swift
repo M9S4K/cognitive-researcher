@@ -8,12 +8,17 @@ import SwiftUI
 @MainActor
 @Observable
 final class AppModel {
-    enum Screen { case setup, home, picker, review, introduction }
+    enum Screen { case setup, home }
+    /// What is over the desktop on the way to the call.
+    enum Step { case picker, review, introduction }
 
     let meetings = Meetings()
     let library = ScriptLibrary()
+    let picker = ScriptPicker()
+    let introduction = Introduction()
 
     private(set) var screen = Screen.home
+    private(set) var step: Step?
     private(set) var meeting: Meeting?
     private(set) var script: InterviewScript?
     private(set) var scriptName = ""
@@ -25,11 +30,16 @@ final class AppModel {
     @ObservationIgnored private var settingsWindow: NSWindow?
     @ObservationIgnored private var insightWindows: [URL: NSWindow] = [:]
     @ObservationIgnored private var documents: [URL: InsightsDocument] = [:]
-    @ObservationIgnored private var scriptPanel: FloatingPanel?
-    @ObservationIgnored private var meetingCard: CardPanel?
+    @ObservationIgnored private var scriptPanel: PanelController?
+    @ObservationIgnored private var stage: FloatingPanel?
+    @ObservationIgnored private var changingStep: Task<Void, Never>?
+    @ObservationIgnored private var meetingCard: (card: CardPanel, presence: Presence)?
+    @ObservationIgnored private var preflight: (card: CardPanel, presence: Presence)?
     @ObservationIgnored private var cueCard: CardPanel?
-    @ObservationIgnored private var tourCard: CardPanel?
+    @ObservationIgnored private var tour: Tour?
+    @ObservationIgnored private var screenChanges: (any NSObjectProtocol)?
     @ObservationIgnored private var quietUntil: [Meeting.ID: Date] = [:]
+    @ObservationIgnored private var isTakingJump = false
     @ObservationIgnored private var watch: Task<Void, Never>?
 
     static let noticeBefore: TimeInterval = 15 * 60
@@ -40,6 +50,11 @@ final class AppModel {
         // Only once the researcher has let Ria into their folders, so macOS doesn't ask at launch.
         if UserDefaults.standard.bool(forKey: "hasSearched") { Task { await library.look() } }
         if UserDefaults.standard.bool(forKey: "hasSetUp") { showHome() } else { show(.setup) }
+        screenChanges = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.scriptPanel?.settle() }
+        }
         watch = Task { [weak self] in
             while !Task.isCancelled {
                 self?.announceNextMeeting()
@@ -53,9 +68,11 @@ final class AppModel {
     func showHome() {
         // Mid-interview the panel is the app, so bring that back instead.
         if interview?.session.isUnderway == true {
-            scriptPanel?.makeKeyAndOrderFront(nil)
+            scriptPanel?.bringForward()
             return
         }
+        go(to: nil)
+        closePreflight()
         meeting = nil
         script = nil
         show(.home)
@@ -86,31 +103,116 @@ final class AppModel {
 
     func showSetup() { show(.setup) }
 
+    // MARK: - The steps before the call
+
+    /// One step leaves before the next arrives, as in v6.21.
+    private func go(to next: Step?) {
+        changingStep?.cancel()
+        let wasShowing = step != nil
+        step = nil
+        guard stage != nil || next != nil else { return }
+        if next != nil, stage == nil { openStage() }
+        changingStep = Task { [weak self] in
+            // A new window has to be up before its contents can animate.
+            try? await Task.sleep(for: .milliseconds(wasShowing ? 220 : 30))
+            guard !Task.isCancelled else { return }
+            if let next { self?.step = next } else {
+                try? await Task.sleep(for: .milliseconds(100))
+                guard !Task.isCancelled else { return }
+                self?.stage?.orderOut(nil)
+                self?.stage = nil
+            }
+        }
+    }
+
+    private func openStage() {
+        guard let screen = window?.screen ?? NSScreen.main else { return }
+        let (all, free) = (screen.frame, screen.visibleFrame)
+        let insets = EdgeInsets(
+            top: all.maxY - free.maxY, leading: free.minX - all.minX, bottom: free.minY - all.minY, trailing: all.maxX - free.maxX)
+        let panel = FloatingPanel(size: all.size, content: StageView(model: self, insets: insets))
+        panel.setFrame(all, display: true)
+        panel.onKey = { [weak self] in self?.stageKey($0) ?? false }
+        stage = panel
+        NSApp.activate()
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    private func stageKey(_ event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        let isReturn = event.keyCode == 36 || event.keyCode == 76
+        if isReturn, flags == .command || flags == .control || (flags.isEmpty && step == .picker) {
+            guard !event.isARepeat else { return true }
+            switch step {
+            case .picker: useSelectedScript()
+            case .review: setUpAssistant()
+            case .introduction: nextInIntroduction()
+            case nil: break
+            }
+            return true
+        }
+        guard flags.isEmpty else { return false }
+        switch (event.keyCode, step) {
+        case (53, .introduction): closeIntroduction()
+        case (53, .some): showHome()
+        case (125, .picker), (126, .picker):
+            let all = library.matching(picker.search)
+            picker.select(PickerView.neighbour(of: picker.selected, by: event.keyCode == 125 ? 1 : -1, in: all))
+        default: return false
+        }
+        return true
+    }
+
+    /// Shows a card that animates in, and takes Command Return while it has the keyboard.
+    private func float(_ presence: Presence, _ content: some View, onReturn: @escaping () -> Void, at place: (CGSize) -> CGPoint) -> (CardPanel, Presence) {
+        let card = CardPanel(margin: MeetingCard.margin, content: content)
+        card.panel.onKey = { event in
+            let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])
+            guard event.keyCode == 36, flags == .command || flags == .control else { return false }
+            if !event.isARepeat { onReturn() }
+            return true
+        }
+        card.show(at: place)
+        Task { presence.stage = .up }
+        return (card, presence)
+    }
+
+    private func sink(_ floating: (card: CardPanel, presence: Presence)?) {
+        guard let floating else { return }
+        floating.presence.stage = .gone
+        Task {
+            try? await Task.sleep(for: .milliseconds(420))
+            floating.card.close()
+        }
+    }
+
     // MARK: - The meeting card
 
     private func announceNextMeeting() {
         meetings.refresh()
-        guard interview == nil, meetingCard == nil, screen == .home else { return }
+        guard interview == nil, meetingCard == nil, step == nil, preflight == nil, screen == .home else { return }
         let next = meetings.upcoming.first { meeting in
             meeting.start > .now && meeting.start.timeIntervalSinceNow <= Self.noticeBefore
                 && (meeting.soundsLikeInterview || ScriptChoices.script(for: meeting) != nil)
                 && (quietUntil[meeting.id] ?? .distantPast) <= .now
         }
         guard let next, let area = NSScreen.main?.visibleFrame else { return }
-        let card = CardPanel(content: MeetingCard(
-            meeting: next, scriptName: suggestedScript(for: next)?.lastPathComponent,
+        let presence = Presence()
+        let content = MeetingCard(
+            meeting: next, scriptName: suggestedScript(for: next)?.lastPathComponent, presence: presence,
             onReview: { [weak self] in self?.prepare(next) },
             onChange: { [weak self] in self?.pickScript(for: next) },
             onSnooze: { [weak self] in
                 self?.quietUntil[next.id] = .now + 5 * 60
                 self?.closeMeetingCard()
-            }))
-        meetingCard = card
-        card.show { CGPoint(x: area.maxX - $0.width - 16, y: area.maxY - $0.height - 16) }
+            })
+        meetingCard = float(presence, content, onReturn: { [weak self] in self?.prepare(next) }) {
+            CGPoint(x: area.maxX - $0.width - 18, y: area.maxY - $0.height - 16)
+        }
     }
 
     private func closeMeetingCard() {
-        meetingCard?.close()
+        sink(meetingCard)
         meetingCard = nil
     }
 
@@ -135,9 +237,19 @@ final class AppModel {
         if let meeting { self.meeting = meeting }
         closeMeetingCard()
         problem = nil
+        picker.reset()
         UserDefaults.standard.set(true, forKey: "hasSearched")
-        show(.picker)
+        go(to: .picker)
         Task { await library.look() }
+    }
+
+    /// The script the invite itself names.
+    var invitedScript: ScriptDocument? {
+        meeting.flatMap { ScriptChoices.named(in: $0, among: library.documents) }
+    }
+
+    func useSelectedScript() {
+        if picker.isUsable, let document = picker.selected { open(document.url) }
     }
 
     func browseForScript() {
@@ -155,62 +267,123 @@ final class AppModel {
             scriptName = url.lastPathComponent
             problem = nil
             ScriptChoices.choose(url, for: meeting, among: meetings.upcoming)
-            show(.review)
+            go(to: .review)
         } catch {
             problem = error.localizedDescription
-            if window == nil { show(.home) }
+            if step == .picker { picker.select(nil) } else { show(.home) }
         }
     }
 
-    func setUpAssistant() { show(.introduction) }
+    func setUpAssistant() {
+        go(to: .introduction)
+        introduction.open()
+    }
+
+    func nextInIntroduction() { if !introduction.go(1) { join() } }
+
+    /// Calls without a link Ria knows are joined by the researcher.
+    var joinLabel: String { meeting?.link == nil ? "Open script" : "Join meeting" }
+
+    /// Closing the introduction leaves a way into the call.
+    func closeIntroduction() {
+        go(to: nil)
+        guard let script, let area = NSScreen.main?.visibleFrame else { return }
+        let presence = Presence()
+        let content = PreflightBar(
+            detail: "\(script.title) · \(script.questionSections) sections · \(script.questions.count) questions",
+            join: joinLabel, presence: presence, onJoin: { [weak self] in self?.join() })
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(220))
+            guard let self, preflight == nil, self.script != nil, step == nil else { return }
+            let bar = float(presence, content, onReturn: { [weak self] in self?.join() }) {
+                CGPoint(x: area.midX - $0.width / 2, y: area.maxY - $0.height - 20)
+            }
+            bar.0.panel.makeKey()
+            preflight = bar
+        }
+    }
+
+    private func closePreflight() {
+        sink(preflight)
+        preflight = nil
+    }
 
     // MARK: - The interview
 
     func join() {
-        guard let script else { return }
-        UserDefaults.standard.set(true, forKey: "hasMetRia")
+        guard let script, interview == nil else { return }
         let title = meeting?.title ?? script.title
         let interview = Interview(title: title, script: script)
         self.interview = interview
+        go(to: nil)
+        closePreflight()
         window?.orderOut(nil)
         screen = .home
-        openScriptPanel(for: interview)
-        if let link = meeting?.link { NSWorkspace.shared.open(link) }
-        Task { await interview.session.prepareModel() }
-        if !UserDefaults.standard.bool(forKey: "hasSeenTour") { showTour() }
+        let link = meeting?.link
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(200))
+            self?.openScriptPanel(for: interview)
+            if let link { NSWorkspace.shared.open(link) }
+            await interview.session.prepareModel()
+        }
     }
 
     private func openScriptPanel(for interview: Interview) {
         guard let screen = NSScreen.main?.visibleFrame else { return }
-        let panel = FloatingPanel(
-            size: PanelDock.size, content: ScriptPanelView(interview: interview, model: self))
-        let start = CGRect(
-            x: screen.minX + 48, y: screen.maxY - PanelDock.size.height - 32,
-            width: PanelDock.size.width, height: PanelDock.size.height)
-        panel.setFrame(PanelDock.frame(for: start, on: screen), display: true)
-        panel.makeKeyAndOrderFront(nil)
-        scriptPanel = panel
-    }
-
-    func settlePanel(_ window: NSWindow) {
-        guard let screen = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
-        window.setFrame(PanelDock.frame(for: window.frame, on: screen), display: true, animate: true)
-    }
-
-    /// Follow-ups and "Move to Section 4" sit over the call, low and out of the way.
-    func updateCue() {
-        guard let interview, let screen = (scriptPanel?.screen ?? NSScreen.main)?.visibleFrame,
-            !interview.freshProbes.isEmpty || interview.suggestedSection != nil,
-            interview.session.phase == .recording
-        else {
-            cueCard?.close()
-            cueCard = nil
-            return
+        let controller = PanelController(interview: interview, model: self)
+        scriptPanel = controller
+        controller.open(on: screen)
+        guard !UserDefaults.standard.bool(forKey: "hasSeenTour") else { return }
+        Task { [weak self] in
+            // Once the panel has slid in and had a moment on its own.
+            try? await Task.sleep(for: .milliseconds(700))
+            guard let self, scriptPanel === controller, interview.session.phase == .idle else { return }
+            showTour()
         }
-        let card = CardPanel(content: CueView(interview: interview))
+    }
+
+    /// Follow-ups and "Move to Section 4" sit over the call, just below the middle.
+    func updateCue() {
+        guard tour == nil else { return }
+        guard let interview, interview.session.phase == .recording,
+            !interview.freshProbes.isEmpty || interview.suggestedSection != nil
+        else { return closeCue() }
+        let jump = interview.suggestedSection.map { index in
+            CueView.Jump(
+                section: interview.script.sections[index],
+                onTake: { [weak self] in
+                    self?.isTakingJump = true
+                    interview.moveSection(to: index)
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(340))
+                        self?.isTakingJump = false
+                        self?.updateCue()
+                    }
+                },
+                onExpire: { interview.dismissSuggestedSection() })
+        }
+        showCue(CueView(probes: interview.freshProbes, showsNote: interview.probeOffers == 1, jump: jump))
+    }
+
+    @discardableResult
+    private func showCue(_ cue: CueView) -> CGRect? {
+        guard let screen = scriptPanel?.screen else { return nil }
+        let card = CardPanel(margin: 40, content: cue)
         cueCard?.close()
         cueCard = card
-        card.show { CGPoint(x: screen.midX - $0.width / 2, y: screen.minY + screen.height * 0.16) }
+        var frame = CGRect.zero
+        card.show {
+            frame = CGRect(x: screen.midX - $0.width / 2, y: max(screen.minY + 12, screen.midY - 126 - $0.height), width: $0.width, height: $0.height)
+            return frame.origin
+        }
+        return frame
+    }
+
+    private func closeCue() {
+        // A cue that was just taken fades by itself first.
+        guard !isTakingJump else { return }
+        cueCard?.close()
+        cueCard = nil
     }
 
     /// Saves the interview, then writes the insights while the researcher says goodbye.
@@ -235,7 +408,8 @@ final class AppModel {
     /// Leaves the interview and its panel behind.
     func closeInterview() {
         guard interview?.session.isUnderway != true else { return }
-        endTour()
+        tour?.end(finished: false)
+        closeCue()
         scriptPanel?.close()
         scriptPanel = nil
         interview = nil
@@ -257,31 +431,19 @@ final class AppModel {
 
     // MARK: - The tour
 
-    func showTour() { showTourStep(0) }
-
-    private func showTourStep(_ index: Int) {
-        guard let panel = scriptPanel, TourStep.all.indices.contains(index) else { return endTour() }
-        let step = TourStep.all[index]
-        let card = CardPanel(content: TourCard(
-            step: step, index: index, count: TourStep.all.count,
-            onBack: { [weak self] in self?.showTourStep(index - 1) },
-            onNext: { [weak self] in self?.showTourStep(index + 1) },
-            onSkip: { [weak self] in self?.endTour() }))
-        tourCard?.close()
-        tourCard = card
-        let (frame, screen) = (panel.frame, (panel.screen ?? NSScreen.main)?.visibleFrame ?? panel.frame)
-        card.show { size in
-            let fitsRight = frame.maxX + 12 + size.width <= screen.maxX
-            return CGPoint(
-                x: fitsRight ? frame.maxX + 12 : frame.minX - 12 - size.width,
-                y: max(screen.minY, frame.maxY - frame.height * step.depth - size.height / 2))
+    func showTour() {
+        guard let scriptPanel, tour == nil else { return }
+        let tour = Tour(scriptPanel) { [weak self] probes in
+            guard !probes.isEmpty else {
+                self?.closeCue()
+                return nil
+            }
+            return self?.showCue(CueView(probes: probes, showsNote: true))
+        } onEnd: { [weak self] in
+            self?.tour = nil
+            UserDefaults.standard.set(true, forKey: "hasSeenTour")
         }
-    }
-
-    private func endTour() {
-        guard tourCard != nil else { return }
-        tourCard?.close()
-        tourCard = nil
-        UserDefaults.standard.set(true, forKey: "hasSeenTour")
+        self.tour = tour
+        tour.begin()
     }
 }
