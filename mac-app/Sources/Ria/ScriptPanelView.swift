@@ -67,7 +67,7 @@ struct ScriptPanelView: View {
                 Image(systemName: "waveform")
                     .foregroundStyle(Color.riaLive)
                     .symbolEffect(.variableColor.iterative)
-                Text("RIA IS TAKING NOTES")
+                Text(interview.takesNotes ? "RIA IS TAKING NOTES" : "RIA IS RECORDING")
             case .paused:
                 Image(systemName: "pause.fill")
                 Text("RIA IS PAUSED")
@@ -161,13 +161,15 @@ struct ScriptPanelView: View {
         }
         .animation(.easeOut(duration: 0.4), value: interview.progress.sectionIndex)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .bottom) { cardFoot }
+        .overlay(alignment: .bottom) {
+            VStack(alignment: .trailing, spacing: 0) {
+                if showsTranscript { TranscriptBox(transcript: session.transcript).padding(.horizontal, 7) }
+                cardFoot
+            }
+        }
         .background(Color.riaCard)
         .clipShape(.rect(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.05)))
-        .overlay(alignment: .bottomTrailing) {
-            if showsTranscript { TranscriptBox(transcript: session.transcript).padding(7) }
-        }
         .padding(.horizontal, 5)
     }
 
@@ -234,7 +236,7 @@ struct ScriptPanelView: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
-        .padding(.top, 50)
+        .padding(.top, showsTranscript ? 8 : 50)
         .frame(maxWidth: .infinity)
         .background {
             LinearGradient(colors: [.riaCard.opacity(0), .riaCard], startPoint: .top, endPoint: .init(x: 0.5, y: 0.55))

@@ -43,6 +43,9 @@ public final class Interview {
         session.onSettledLine = { [weak self] in self?.heard($0) }
     }
 
+    /// Without a Claude key Ria records and transcribes, but writes no notes.
+    public var takesNotes: Bool { noteTaker != nil }
+
     public var section: InterviewScript.Section { script.sections[progress.sectionIndex] }
 
     // MARK: - Recording
