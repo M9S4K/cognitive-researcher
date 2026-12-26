@@ -163,7 +163,8 @@ struct PickerView: View {
 
     @ViewBuilder private var preview: some View {
         if let document = picker.selected, picker.problem == nil {
-            ZStack(alignment: .bottomTrailing) {
+            // The page is taller than its pane, so it hangs from the top and is cut off below.
+            Color(hex: 0x1B1B1E).overlay(alignment: .top) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(document.url.lastPathComponent).font(.inter(13, .medium)).lineLimit(1).frame(height: 19)
                     HStack(spacing: 6) {
@@ -178,7 +179,7 @@ struct PickerView: View {
                     .padding(.top, 2)
                     ZStack(alignment: .top) {
                         Color.white
-                        if let page = picker.firstPage { Image(nsImage: page).resizable().scaledToFill().frame(width: 340, alignment: .top) }
+                        if let page = picker.firstPage { Image(nsImage: page).resizable().scaledToFit().frame(width: 340) }
                     }
                     .frame(width: 340, height: 500, alignment: .top)
                     .clipped()
@@ -187,9 +188,13 @@ struct PickerView: View {
                 }
                 .padding(.horizontal, 34)
                 .padding(.top, 13)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .overlay(alignment: .bottom) {
                 LinearGradient(colors: [Color(hex: 0x1B1B1E).opacity(0), Color(hex: 0x1B1B1E)], startPoint: .top, endPoint: .bottom)
                     .frame(height: 55)
+            }
+            .overlay(alignment: .bottomLeading) {
                 if let pages = picker.pageCount {
                     Text("Page 1 of \(pages)")
                         .font(.inter(10, .semibold))
@@ -198,8 +203,9 @@ struct PickerView: View {
                         .background(.white.opacity(0.1), in: .capsule)
                         .padding(.leading, 6)
                         .padding(.bottom, 10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
+            }
+            .overlay(alignment: .bottomTrailing) {
                 Button { model.useSelectedScript() } label: {
                     HStack(spacing: 7) {
                         Text("Use this script").font(.inter(12, .semibold))
@@ -212,7 +218,6 @@ struct PickerView: View {
                 .buttonStyle(FillButtonStyle(fill: .white, hover: Color(hex: 0xE9E9EC), pressedScale: 1, shape: .capsule))
                 .padding(9)
             }
-            .background(Color(hex: 0x1B1B1E))
             .clipped()
         } else {
             Text(picker.problem ?? model.problem ?? "Choose a script to preview it")

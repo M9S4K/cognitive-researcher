@@ -78,7 +78,7 @@ struct IntroductionView: View {
             VStack(alignment: .leading, spacing: 0) {
                 greets(Text("Ria").font(.wordmark(52.06)).frame(height: 72.9), 0.06)
                 greets(
-                    (Text("— your ") + initial("R") + Text("emote ") + initial("I") + Text("nterview ") + initial("A") + Text("ssistant"))
+                    Text("— your \(initial("R"))emote \(initial("I"))nterview \(initial("A"))ssistant")
                         .font(.serif(18.342, .semibold)),
                     0.12)
             }

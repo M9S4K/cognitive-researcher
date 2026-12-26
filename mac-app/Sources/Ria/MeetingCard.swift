@@ -157,7 +157,8 @@ struct PreflightBar: View {
         HStack(spacing: 22) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Ready when you are").font(.inter(17, .semibold))
-                Text(detail).font(.inter(13)).foregroundStyle(.white.opacity(0.62)).lineLimit(1)
+                Text(detail).font(.inter(13)).foregroundStyle(.white.opacity(0.62)).lineLimit(1).truncationMode(.middle)
+                    .frame(maxWidth: 420, alignment: .leading)
             }
             Spacer(minLength: 0)
             Button(action: onJoin) {
@@ -173,7 +174,8 @@ struct PreflightBar: View {
         }
         .foregroundStyle(.white)
         .padding(EdgeInsets(top: 16, leading: 22, bottom: 16, trailing: 18))
-        .frame(width: 470)
+        // Wider for a long script name, so the counts after it stay readable.
+        .frame(minWidth: 470)
         .frosted(Color(red: 44 / 255, green: 44 / 255, blue: 46 / 255).opacity(0.88), radius: 18)
         .opacity(presence.stage == .up ? 1 : 0)
         .offset(y: presence.stage == .up ? 0 : -14)
