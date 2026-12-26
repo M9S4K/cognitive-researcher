@@ -504,6 +504,7 @@ import Testing
         #expect(controller.state.phase == .paused)
         try press("p", 35, .control)
         #expect(controller.state.phase == .recording)
+        #expect(controller.panel.firstResponder !== controller.state.pad.text)
         try press("n", 45)
         #expect(controller.state.isNotesOpen)
         try press("\u{1b}", 53)

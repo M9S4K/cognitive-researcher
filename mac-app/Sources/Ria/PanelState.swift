@@ -57,6 +57,7 @@ final class PanelState {
     init(interview: Interview, showsNotes: Bool = false, showsTranscript: Bool = false) {
         self.interview = interview
         isNotesOpen = showsNotes
+        pad.isOpen = showsNotes
         isTranscriptOpen = showsTranscript
         scroll.notesOpen = showsNotes
         pad.now = { [weak self] in self?.interview.session.elapsed ?? 0 }
@@ -187,6 +188,7 @@ final class PanelState {
         let open = open ?? !isNotesOpen
         guard open != isNotesOpen else { return }
         isNotesOpen = open
+        pad.isOpen = open
         scroll.notesOpen = open
         if !open, scroll.offset > scroll.end { scroll.jump(to: scroll.end) }
         if open { pad.focus() } else { pad.blur() }

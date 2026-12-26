@@ -13,6 +13,8 @@ final class NotePad: NSObject, NSTextViewDelegate {
     var onChange: ([ResearcherNote]) -> Void = { _ in }
     var onQuote: () -> Void = {}
     var onClose: () -> Void = {}
+    /// Whether the notepad can be seen, and so typed in.
+    var isOpen = true
 
     let scroller = NSScrollView()
     let text: PadTextView
@@ -294,6 +296,9 @@ final class PadTextView: NSTextView {
     fileprivate weak var pad: NotePad?
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    /// macOS can hand the keyboard to the first text view it finds, even in a closed notepad.
+    /// N would then be typed out of sight instead of opening it.
+    override var acceptsFirstResponder: Bool { pad?.isOpen != false }
 
     override func insertText(_ string: Any, replacementRange: NSRange) {
         if string as? String == " ", pad?.space() == true { return }
