@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 public enum ScriptFile {
     public static let types: [UTType] = {
         let named = ["docx", "doc", "odt", "md"].compactMap { UTType(filenameExtension: $0) }
-        return named + [.pdf, .rtf, .plainText, .html]
+        return named + [.pdf, .rtf, .plainText]
     }()
 
     public static func canOpen(_ url: URL) -> Bool {

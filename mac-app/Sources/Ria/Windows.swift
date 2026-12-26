@@ -26,11 +26,11 @@ final class FloatingPanel: NSPanel {
 }
 
 /// A panel whose size follows its content: the meeting card, the cues, the tour.
+@MainActor
 final class CardPanel {
     let panel: FloatingPanel
     private let host: NSHostingView<AnyView>
 
-    @MainActor
     init(content: some View) {
         host = NSHostingView(rootView: AnyView(content.fixedSize()))
         panel = FloatingPanel(size: host.fittingSize, content: EmptyView())
@@ -38,14 +38,12 @@ final class CardPanel {
     }
 
     /// `place` gets the card's size and returns where its bottom-left corner goes.
-    @MainActor
     func show(at place: (CGSize) -> CGPoint) {
         let size = host.fittingSize
         panel.setFrame(CGRect(origin: place(size), size: size), display: true)
         panel.orderFrontRegardless()
     }
 
-    @MainActor
     func close() { panel.orderOut(nil) }
 }
 

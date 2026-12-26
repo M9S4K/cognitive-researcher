@@ -67,14 +67,17 @@ struct NoteTaker: Sendable {
         """
     }
 
-    static let schema = Schema.object([
-        "answered": Schema.list(Schema.integer("Question number")),
-        "probes": Schema.list(Schema.string("Short follow-up")),
-        "notes": Schema.list(Schema.object([
-            "question": Schema.integer("Question number, or 0"),
-            "text": Schema.string("One short sentence"),
-        ])),
-    ])
+    static var schema: [String: Any] {
+        Schema.object([
+            "answered": Schema.list(Schema.integer("Question number")),
+            "probes": Schema.list(Schema.string("Short follow-up")),
+            "notes": Schema.list(Schema.object([
+                "question": Schema.integer("Question number, or 0"),
+                "text": Schema.string("One short sentence"),
+            ])),
+        ])
+    }
+
 }
 
 extension InterviewScript {

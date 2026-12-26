@@ -165,7 +165,7 @@ struct InsightsView: View {
                     .font(.inter(12))
                     .foregroundStyle(Color.riaQuiet)
             }
-            ForEach(groups(of: insights), id: \.title) { group in
+            ForEach(Array(groups(of: insights).enumerated()), id: \.offset) { _, group in
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 14) {
                         Text(group.title).font(.mona(18)).fixedSize(horizontal: false, vertical: true)
@@ -379,7 +379,7 @@ private struct PlayerView: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.15)).frame(height: 3)
                 Capsule().fill(.white).frame(width: width * min(1, document.time / duration), height: 3)
-                ForEach(marks, id: \.number) { mark in
+                ForEach(marks) { mark in
                     Circle()
                         .fill(Color.riaOrange)
                         .frame(width: 6, height: 6)
@@ -397,10 +397,16 @@ private struct PlayerView: View {
         .accessibilityHidden(true)
     }
 
-    private var marks: [(number: Int, text: String, time: TimeInterval)] {
+    private struct Mark: Identifiable {
+        let id: Int
+        let text: String
+        let time: TimeInterval
+    }
+
+    private var marks: [Mark] {
         let record = document.saved.record
         return record.script.questions.compactMap { question in
-            record.progress.asked[question.id].map { (question.number ?? 0, question.text, $0) }
+            record.progress.asked[question.id].map { Mark(id: question.id, text: question.text, time: $0) }
         }
     }
 }
@@ -441,6 +447,7 @@ private struct TranscriptColumn: View {
                     .padding(18)
                 }
                 .onChange(of: document.line) { _, line in
+                    guard let line else { return }
                     withAnimation(.easeOut(duration: 0.3)) { scroll.scrollTo(line, anchor: .center) }
                 }
             }

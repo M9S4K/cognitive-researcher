@@ -52,7 +52,10 @@ final class AppModel {
 
     func showHome() {
         // Mid-interview the panel is the app, so bring that back instead.
-        if let interview, interview.session.isUnderway { return scriptPanel?.makeKeyAndOrderFront(nil) ?? () }
+        if interview?.session.isUnderway == true {
+            scriptPanel?.makeKeyAndOrderFront(nil)
+            return
+        }
         meeting = nil
         script = nil
         show(.home)
@@ -93,7 +96,7 @@ final class AppModel {
                 && (meeting.soundsLikeInterview || ScriptChoices.script(for: meeting) != nil)
                 && (quietUntil[meeting.id] ?? .distantPast) <= .now
         }
-        guard let next, let screen = NSScreen.main?.visibleFrame else { return }
+        guard let next, let area = NSScreen.main?.visibleFrame else { return }
         let card = CardPanel(content: MeetingCard(
             meeting: next, scriptName: suggestedScript(for: next)?.lastPathComponent,
             onReview: { [weak self] in self?.prepare(next) },
@@ -103,7 +106,7 @@ final class AppModel {
                 self?.closeMeetingCard()
             }))
         meetingCard = card
-        card.show { CGPoint(x: screen.maxX - $0.width - 16, y: screen.maxY - $0.height - 16) }
+        card.show { CGPoint(x: area.maxX - $0.width - 16, y: area.maxY - $0.height - 16) }
     }
 
     private func closeMeetingCard() {
@@ -216,8 +219,8 @@ final class AppModel {
         updateCue()
         pastInterviews = SavedInterview.all()
         if let saved = interview?.saved, ClaudeKey.load() != nil {
-            let document = document(for: saved)
-            Task { await document.write() }
+            let insights = document(for: saved)
+            Task { await insights.write() }
         }
     }
 

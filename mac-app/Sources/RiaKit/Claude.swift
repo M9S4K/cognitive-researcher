@@ -20,15 +20,15 @@ struct Claude: Sendable {
             maxTokens: maxTokens, timeout: timeout, apiKey: apiKey)
         for attempt in 0... {
             let (data, response) = try await http.data(for: request)
-            let http = response as? HTTPURLResponse
-            switch http?.statusCode ?? 0 {
+            let reply = response as? HTTPURLResponse
+            switch reply?.statusCode ?? 0 {
             case 200:
                 return try Self.answer(from: data)
             case 401, 403:
                 throw RiaError.claudeKeyRefused
             case 429, 500..., 408:
                 guard attempt < 2 else { throw RiaError.claudeUnavailable }
-                let wait = http?.value(forHTTPHeaderField: "retry-after").flatMap(Double.init)
+                let wait = reply?.value(forHTTPHeaderField: "retry-after").flatMap(Double.init)
                 try await Task.sleep(for: .seconds(min(20, wait ?? Double(2 << attempt))))
             default:
                 throw RiaError.claudeRefused(Self.errorMessage(in: data))
@@ -102,15 +102,17 @@ enum Schema {
 
 /// The researcher's Claude API key, kept in their Keychain.
 public enum ClaudeKey {
-    private static let query: [CFString: Any] = [
-        kSecClass: kSecClassGenericPassword,
-        kSecAttrService: "io.github.m9s4k.ria",
-        kSecAttrAccount: "claude-api-key",
-    ]
+    private static var query: [CFString: Any] {
+        [
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrService: "io.github.m9s4k.ria",
+            kSecAttrAccount: "claude-api-key",
+        ]
+    }
 
     public static func load() -> String? {
         var item: CFTypeRef?
-        let search = query.merging([kSecReturnData: true, kSecMatchLimit: kSecMatchLimitOne]) { $1 }
+        let search = query.merging([kSecReturnData: true, kSecMatchLimit: kSecMatchLimitOne]) { _, new in new }
         guard SecItemCopyMatching(search as CFDictionary, &item) == errSecSuccess,
             let data = item as? Data
         else { return nil }
@@ -123,7 +125,7 @@ public enum ClaudeKey {
         let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
         SecItemDelete(query as CFDictionary)
         guard !key.isEmpty else { return true }
-        let item = query.merging([kSecValueData: Data(key.utf8)]) { $1 }
+        let item = query.merging([kSecValueData: Data(key.utf8)]) { _, new in new }
         return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
     }
 }

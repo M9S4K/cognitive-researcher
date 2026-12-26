@@ -58,7 +58,7 @@ struct PillButtonStyle: ButtonStyle {
             .padding(.horizontal, 18)
             .frame(maxWidth: fillsWidth ? .infinity : nil)
             .frame(height: height)
-            .background(fill.brightness(configuration.isPressed ? -0.06 : 0), in: .capsule)
+            .background(fill.mix(with: .black, by: configuration.isPressed ? 0.12 : 0), in: .capsule)
             .overlay(Capsule().strokeBorder(.white.opacity(0.15)))
             .opacity(isEnabled ? 1 : 0.45)
             .contentShape(.capsule)

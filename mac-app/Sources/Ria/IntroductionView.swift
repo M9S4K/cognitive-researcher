@@ -6,12 +6,12 @@ struct IntroductionView: View {
     let model: AppModel
     @State var page = UserDefaults.standard.bool(forKey: "hasMetRia") ? 2 : 0
 
-    private let features = [
-        ("square.and.pencil", "Ria will take notes"),
-        ("checkmark", "Track answered questions"),
-        ("repeat", "Avoid upcoming repeat questions"),
-        ("plus.bubble", "Suggest follow-ups"),
-        ("chart.bar.fill", "Organise all insights into one place"),
+    private let features: KeyValuePairs = [
+        "square.and.pencil": "Ria will take notes",
+        "checkmark": "Track answered questions",
+        "repeat": "Avoid upcoming repeat questions",
+        "plus.bubble": "Suggest follow-ups",
+        "chart.bar.fill": "Organise all insights into one place",
     ]
 
     var body: some View {
@@ -56,13 +56,13 @@ struct IntroductionView: View {
         case 1:
             VStack(alignment: .leading, spacing: 18) {
                 Text("During user interviews:").font(.serif(22))
-                ForEach(features, id: \.1) { icon, text in
+                ForEach(Array(features.enumerated()), id: \.offset) { _, feature in
                     HStack(spacing: 14) {
-                        Image(systemName: icon)
+                        Image(systemName: feature.key)
                             .font(.system(size: 18))
                             .foregroundStyle(Color.riaBlue)
                             .frame(width: 28)
-                        Text(text).font(.serif(21))
+                        Text(feature.value).font(.serif(21))
                     }
                     .padding(.leading, 14)
                 }

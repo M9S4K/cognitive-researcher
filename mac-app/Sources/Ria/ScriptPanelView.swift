@@ -41,7 +41,7 @@ struct ScriptPanelView: View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 8) {
                 if session.isUnderway { status }
-                Text("Research Script").font(.mona(20))
+                Text("Research Script").font(.mona(20)).allowsHitTesting(false)
             }
             Spacer()
             controls
@@ -152,6 +152,7 @@ struct ScriptPanelView: View {
                 }
                 .scrollIndicators(.never)
                 .onChange(of: interview.progress.live) { _, live in
+                    guard let live else { return }
                     withAnimation(.easeOut(duration: 0.4)) { scroll.scrollTo(live, anchor: .center) }
                 }
             }

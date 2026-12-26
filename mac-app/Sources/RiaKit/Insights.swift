@@ -103,18 +103,21 @@ struct InsightWriter: Sendable {
         """
     }
 
-    static let schema = Schema.object([
-        "summary": Schema.string("Two to four sentences"),
-        "insights": Schema.list(Schema.object([
-            "question": Schema.integer("Question number, or 0"),
-            "heading": Schema.string("At most six words"),
-            "text": Schema.string("One or two sentences"),
-            "first_line": Schema.integer("First transcript line that backs it up"),
-            "last_line": Schema.integer("Last transcript line that backs it up"),
-        ])),
-        "suggestions": Schema.list(Schema.object([
-            "heading": Schema.string("At most six words"),
-            "text": Schema.string("One or two sentences"),
-        ])),
-    ])
+    static var schema: [String: Any] {
+        Schema.object([
+            "summary": Schema.string("Two to four sentences"),
+            "insights": Schema.list(Schema.object([
+                "question": Schema.integer("Question number, or 0"),
+                "heading": Schema.string("At most six words"),
+                "text": Schema.string("One or two sentences"),
+                "first_line": Schema.integer("First transcript line that backs it up"),
+                "last_line": Schema.integer("Last transcript line that backs it up"),
+            ])),
+            "suggestions": Schema.list(Schema.object([
+                "heading": Schema.string("At most six words"),
+                "text": Schema.string("One or two sentences"),
+            ])),
+        ])
+    }
+
 }
