@@ -46,6 +46,7 @@ before, and the file that opens it.
 
 ## Status
 
-A prototype, not a product. The data is scripted and the AI is simulated — there is no
+The first native Mac build, which records and transcribes real interviews, is in
+[mac-app](mac-app/README.md). Everything else here is a prototype, not a product. The data is scripted and the AI is simulated — there is no
 transcription, no model, no backend and no auth. It exists to be clicked through and
 argued with.

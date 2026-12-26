@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.m9s4k.ria</string>
+	<key>CFBundleName</key>
+	<string>Ria</string>
+	<key>CFBundleExecutable</key>
+	<string>Ria</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.2</string>
+	<key>CFBundleVersion</key>
+	<string>2</string>
+	<key>CFBundleIconFile</key>
+	<string>Ria</string>
+	<key>ATSApplicationFontsPath</key>
+	<string>Fonts</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>26.0</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Ria looks for upcoming interviews so it can get your script ready. It never changes your calendar.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Ria looks for your interview scripts here.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Ria looks for your interview scripts here.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Ria looks for your interview scripts here.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Ria records your side of the interview. The audio stays on this Mac.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Ria records the participant's side of the call. The audio stays on this Mac.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Ria turns the interview into text on this Mac.</string>
+</dict>
+</plist>
