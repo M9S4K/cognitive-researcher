@@ -133,6 +133,9 @@ import Testing
             ScriptPanelView(interview: live, model: model, showsNotes: true, showsTranscript: true),
             "5-panel-notes", PanelDock.size)
         try draw(ScriptPanelView(interview: interview(.paused), model: model), "5-panel-paused", PanelDock.size)
+        try draw(
+            ScriptPanelView(interview: interview(.paused), model: model, showsTranscript: true),
+            "5-panel-transcript", PanelDock.size)
         try draw(ScriptPanelView(interview: interview(.finished), model: model), "7-complete", PanelDock.size)
         try draw(
             TourCard(step: TourStep.all[1], index: 1, count: 7, onBack: {}, onNext: {}, onSkip: {}), "6-tour", nil)

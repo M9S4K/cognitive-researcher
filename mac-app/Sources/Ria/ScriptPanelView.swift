@@ -230,19 +230,23 @@ struct ScriptPanelView: View {
                 }
                 .buttonStyle(.plain)
             }
-            if let problem = session.problem ?? silentCall ?? interview.assistantProblem {
-                ProblemText(problem)
+            if let footProblem {
+                ProblemText(footProblem)
             }
         }
         .padding(.horizontal, 20)
-        .padding(.bottom, 12)
-        .padding(.top, showsTranscript ? 8 : 50)
+        .padding(.bottom, showsTranscript && isFootEmpty ? 0 : 12)
+        .padding(.top, showsTranscript ? 7 : 50)
         .frame(maxWidth: .infinity)
         .background {
             LinearGradient(colors: [.riaCard.opacity(0), .riaCard], startPoint: .top, endPoint: .init(x: 0.5, y: 0.55))
                 .allowsHitTesting(false)
         }
     }
+
+    private var footProblem: String? { session.problem ?? silentCall ?? interview.assistantProblem }
+
+    private var isFootEmpty: Bool { interview.movesOnAt == nil && footProblem == nil }
 
     /// The likeliest cause of a one-sided recording, said while there's time to fix it.
     private var silentCall: String? {
