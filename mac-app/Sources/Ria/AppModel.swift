@@ -72,7 +72,7 @@ final class AppModel {
 
     func showSettings() {
         let window = settingsWindow ?? makeWindow(
-            title: "Ria Settings", size: CGSize(width: 460, height: 400), content: SettingsView { [weak self] in self?.showSetup() })
+            title: "Ria Settings", size: SettingsView.size, content: SettingsView { [weak self] in self?.showSetup() })
         settingsWindow = window
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()

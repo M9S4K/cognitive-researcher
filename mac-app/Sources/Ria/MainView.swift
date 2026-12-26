@@ -303,14 +303,15 @@ struct PickerView: View {
                 row(invited).padding(.bottom, 10)
             }
             SmallCaps(search.isEmpty ? "Recent" : "Results").padding(.leading, 12)
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(results) { document in
-                        row(document)
+            if !results.isEmpty {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        ForEach(results) { document in
+                            row(document)
+                        }
                     }
                 }
-            }
-            if results.isEmpty, !model.library.isLooking {
+            } else if !model.library.isLooking {
                 Text(search.isEmpty ? "No documents found." : "Nothing called that.")
                     .font(.inter(13))
                     .foregroundStyle(Color.riaQuiet)
@@ -324,6 +325,7 @@ struct PickerView: View {
             .buttonStyle(SmallButtonStyle(height: 29))
             .padding(.leading, 12)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 18)
     }

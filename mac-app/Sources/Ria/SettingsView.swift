@@ -2,6 +2,8 @@ import RiaKit
 import SwiftUI
 
 struct SettingsView: View {
+    static let size = CGSize(width: 460, height: 440)
+
     let onSetup: () -> Void
     @State private var key = ""
     @State private var hasKey = ClaudeKey.load() != nil

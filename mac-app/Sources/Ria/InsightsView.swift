@@ -151,11 +151,15 @@ struct InsightsView: View {
 
     // MARK: - The write-up
 
+    private func count(_ number: Int, _ noun: String) -> String {
+        "\(number) \(noun)\(number == 1 ? "" : "s")"
+    }
+
     @ViewBuilder private var writeUp: some View {
         if let insights = document.insights {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Summary").font(.mona(20))
-                SmallCaps("\(insights.insights.count) insights · \(insights.suggestions.count) suggestions")
+                SmallCaps("\(count(insights.insights.count, "insight")) · \(count(insights.suggestions.count, "suggestion"))")
                 Text(insights.summary)
                     .font(.inter(16))
                     .lineSpacing(7)
